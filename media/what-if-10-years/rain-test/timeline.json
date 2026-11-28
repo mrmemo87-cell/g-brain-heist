@@ -1,11 +1,18 @@
-{"dur":32,"gw":0.66,
+{"dur":28,"gw":0.66,
 "shots":[
- {"img":"img/s1.jpg","a":0,"b":7.2,"fi":0,"fo":0.7,"cam":[0.5,0.5,1.0,0.32,0.55,1.18],"fx":{"rain":1,"ang":0.3,"len":80,"ra":0.55,"fog":0.25,"lightning":[2.6,5.9]}},
- {"img":"img/s2.jpg","a":7.2,"b":12.8,"fi":0.7,"fo":0.7,"cam":[0.6,0.5,1.05,0.72,0.45,1.2],"fx":{"rain":0.35,"ang":0.15,"len":50,"ra":0.3,"glass":1,"lights":[{"x":0.975,"y":0.36,"r":260,"c":"rgba(255,170,80,A)","a":0.35,"f":2}]}},
- {"img":"img/s3.jpg","a":12.8,"b":19.2,"fi":0.7,"fo":0.6,"cam":[0.5,0.55,1.0,0.5,0.62,1.2],"fx":{"rain":1.2,"ang":0.2,"len":90,"ra":0.6,"ripples":0.66,"fog":0.15}},
- {"card":[["1 WEEK LATER",110,"#ffd34d"]],"a":19.2,"b":21.4,"fi":0.6,"fo":0.6},
- {"img":"img/s4.jpg","a":21.4,"b":32,"fi":0.6,"fo":0,"cam":[0.35,0.55,1.15,0.7,0.5,1.05],"fx":{"rain":0.9,"ang":0.25,"len":70,"ra":0.5,"fog":0.2,"lights":[{"x":0.396,"y":0.66,"r":220,"c":"rgba(255,180,90,A)","a":0.45,"f":5}]}}
+ {"img":"img/s1.jpg","a":0,"b":6.2,"fi":0,"fo":0.7,"cam":[0.5,0.5,1.0,0.3,0.56,1.2],"fx":{"rain":1,"ang":0.3,"len":80,"ra":0.55,"fog":0.25,"lightning":[1.3,4.6]}},
+ {"img":"img/s2.jpg","a":6.2,"b":11,"fi":0.7,"fo":0.7,"cam":[0.6,0.5,1.05,0.74,0.45,1.22],"fx":{"rain":0.35,"ang":0.15,"len":50,"ra":0.3,"glass":1,"lights":[{"x":0.975,"y":0.36,"r":260,"c":"rgba(255,170,80,A)","a":0.35,"f":2}]}},
+ {"img":"img/s3.jpg","a":11,"b":18.4,"fi":0.7,"fo":0.6,"cam":[0.5,0.55,1.0,0.5,0.62,1.22],"fx":{"rain":1.25,"ang":0.2,"len":90,"ra":0.6,"ripples":0.66,"fog":0.15,"lightning":[16.6]}},
+ {"card":[["1 WEEK LATER",120,"#ffd34d"]],"a":18.4,"b":20.8,"fi":0.6,"fo":0.6},
+ {"img":"img/s4.jpg","a":20.8,"b":28,"fi":0.6,"fo":0,"cam":[0.3,0.55,1.18,0.68,0.5,1.04],"fx":{"rain":0.9,"ang":0.25,"len":70,"ra":0.5,"fog":0.2,"lights":[{"x":0.396,"y":0.66,"r":220,"c":"rgba(255,180,90,A)","a":0.45,"f":5}]}}
 ],
-"labels":[{"text":"DAY 1","a":3.2,"b":12.6}],
-"titles":[{"lines":[["WHAT IF IT NEVER STOPPED","82"],["RAINING FOR","82"],["10 YEARS?","130","#ffd34d"]],"a":0.2,"b":3.0}],
-"caps":[]}
+"labels":[{"text":"DAY 1","a":3.0,"b":18.2},{"text":"WEEK 1","a":21.5,"b":27.8}],
+"titles":[{"lines":[["WHAT IF IT NEVER STOPPED",86],["RAINING FOR",86],["10 YEARS?",140,"#ffd34d"]],"a":0.15,"b":2.8}],
+"caps":[
+ {"text":"Day one. It starts like any other rainy morning.","a":3.0,"b":5.5},
+ {"text":"By lunch, every drain in the city is full.","a":7.2,"b":9.6},
+ {"text":"By night, the streets have turned into rivers.","a":11.8,"b":14.3},
+ {"text":"And the rain... doesn't stop.","a":15.4,"b":17.1},
+ {"text":"The second floors are gone.","a":22.2,"b":23.3},
+ {"text":"And this is only the beginning.","a":23.3,"b":24.7}
+]}
