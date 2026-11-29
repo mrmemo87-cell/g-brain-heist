@@ -38,7 +38,7 @@ if (FAKE) {
   if (!fs.existsSync('work/words.json') || process.env.REWORDS) execFileSync('python3', ['words.py'], { stdio: 'inherit', env: { ...process.env, HF_HUB_DISABLE_XET: '1' } });
   const ASR = JSON.parse(fs.readFileSync('work/words.json', 'utf8'));
   LINES.forEach((L, i) => {
-    const k = id(i), d = dur(`work/voice/${k}.wav`); t += i ? 0.3 + L.pause * 0.9 : 0; V[k] = { s: r3(t), e: r3(t + d) };
+    const k = id(i), d = dur(`work/voice/${k}.wav`); t += i ? (+(process.env.GAP0 || 0.5)) + L.pause * (+(process.env.GAPK || 1.4)) : 0; V[k] = { s: r3(t), e: r3(t + d) };
     // align script words to ASR words by cumulative character fraction
     const sw = words(L.text), aw = ASR[k].filter((x) => x[0].replace(/[^a-z0-9]/gi, '').length);
     const cum = (arr) => { const tot = arr.reduce((q, x) => q + x.length, 0) || 1; let c = 0; return arr.map((x) => { const f = c / tot; c += x.length; return [f, c / tot]; }); };
