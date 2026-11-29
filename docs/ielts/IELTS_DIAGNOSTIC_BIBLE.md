@@ -1,8 +1,8 @@
 # Brains Heist IELTS Diagnostic Bible
 
 **Status:** LOCKED CANONICAL CONTRACT  
-**Version:** 2.7.5\
-**Effective date:** 2026-11-27\
+**Version:** 2.8.0\
+**Effective date:** 2026-11-29\
 **Scope:** Every Brains Heist IELTS diagnostic, screener, baseline assessment, band estimate, readiness estimate, result interpretation, weakness/strength conclusion, recommendation, school report, scoring service, AI evaluation prompt, question bank, audio asset, attempt table, RPC, migration, analytics event, and related UI.  
 **Audience:** Human developers, Codex/ChatGPT/Claude/other AI agents, content authors, reviewers, school pilot operators, and future maintainers.
 
@@ -99,6 +99,8 @@ Brains Heist must never:
 Teacher review of Writing and Speaking is useful evidence for that judgment. It does not validate the short-form band conversion or establish the predictive accuracy of the screeners. Completion of four screeners alone never triggers an estimate.
 
 This narrowly scoped route is an explicit exception to the calibrated short-form output restriction in sections 1.1 and 9.3. It does not exempt automated estimates or trusted full-baseline claims from section 18.
+
+**Owner-authorized policy (2026-11-29):** For a school's administration only, an authorized IELTS teacher may also record a **Teacher's expected band**: one exact band per skill, under section 9.4A. It is the named teacher's own estimate and is never produced by the platform.
 
 ### 1.5 Indicative band range
 
@@ -786,6 +788,29 @@ This section permits the owner-requested provisional professional judgment under
 Use Gulzada's existing account for the normal authorized pilot under AGENTS.md, without resets, role changes or invented review evidence. Verify all-four completion, finalized review reuse, missing-evidence assignment, withheld range, teacher sharing, student wording, corrections and cross-school denial before broader release. Applicable section 13 reliability/capacity gates remain mandatory; this policy certifies neither deployment nor 500-user capacity.
 
 Continue collecting benchmark comparisons under section 18. Human review supports a professional judgment; it is not a substitute for calibration or independent validation of automated band predictions.
+
+### 9.4A Teacher's expected band for the school's administration (policy bh-teacher-expected-v1) — 2.8.0
+
+**Owner-authorized (2026-11-29).** The school's administration needs to see each IELTS student's current level as one band per skill, including for students who have not yet sat every test. The owner decided that the teacher gives that band as their own estimate. This section is an explicit exception to the range-only rule of section 9.4 and to the "no overall band from completed checks" rule of section 15C.3, for this one staff-only report. Sections 1.4, 1.5, 9.4 and 9.5 are otherwise unchanged.
+
+**What it is.** A **Teacher's expected band** is one exact band (1.0 to 9.0 in half bands) for Listening, Reading, Writing or Speaking that a named, authorized IELTS teacher sets for a student they teach, from the student's tests, marked work and lessons so far. It is a professional estimate of the student's current level. It is not a test score, not a calibrated prediction and not an official IELTS result.
+
+**Who sets it.**
+- Only the teacher sets, changes or clears a band. The platform never sets, changes, publishes or shares one. AI never proposes one.
+- The teacher may set a band for a skill the student has no result for. That band rests on the teacher's judgement alone and every copy of the report marks it so.
+- All four screeners are not required, and no band is withheld for missing evidence: missing evidence is shown, not hidden.
+
+**Starting values.** To save typing, a band box may start from evidence the platform already governs, and only from these: an official IELTS result as recorded (section 18A); the central value of a section 9.5 indicative range from an eligible, non-practice mock; the teacher's own confirmed Writing task band or Speaking interview band. Practice sittings, rewrites, the recorded-examiner mock, screeners, practice sets and AI-only ratings never supply a starting value. The evidence is shown beside the box. A starting value is not an estimate: it is marked "not saved" until the teacher saves it, and nothing unsaved is stored, counted or printed. Showing a central value here, to the teacher, as a starting value for their own judgement is the one permitted use of a central value on its own (section 9.5 otherwise unchanged).
+
+**Overall.** The overall is the average of the teacher's four skill bands with the official rounding rule of section 2.6. It exists only when the teacher has set all four. It is labelled as the overall of the teacher's expected bands, never "overall band score" without that label and never an official result.
+
+**Record.** Each save is stored as a separate, append-only teacher decision with the student, school, the four bands, the overall, an optional short note, the teacher, the time and the policy version. The newest row is current; earlier rows remain as history. Finalized reviews, responses and scoring runs are never changed by it.
+
+**Where it appears.** Only in the staff-only current level report for the school's administration (on screen and in print, section 15.1 access rules). It is never shown to students or parents, never placed in a student report, certificate, export for students or marketing, never mixed into indicative ranges, provisional teacher readiness estimates, the learning record, intervention outcomes or calibration data (sections 8A, 9.4, 9.5, 18), and never used as proof of improvement, for high-stakes selection or as a validated school performance metric.
+
+**Required presentation.** Title the bands **Teacher's expected band**. Every copy shows **Not an official IELTS result**, the teacher's name and the date, that the band is the teacher's own professional estimate and not a test score or calibrated prediction, how the overall is made, and a mark on every band set from the teacher's judgement alone. A student with nothing saved reads "Not yet estimated".
+
+**Acceptance.** Staff-only reads and writes with school and student scope enforced on the server; cross-school and student access denied; half-band validation; append-only history; unsaved starting values never printed; judgement-only marks; smart printing with the school's logo; the wording above on screen and in print.
 
 ---
 
@@ -1938,6 +1963,7 @@ No Grade 9–10 school baseline should be called “ready” until every require
 - [ ] If provisional teacher ranges are enabled, section 9.4 eligibility, provenance, withholding, sharing and distinct low-confidence labeling pass; no automatic screener conversion or validated-accuracy claim is introduced.
 - [ ] Longitudinal labels satisfy section 8A's approved policy, independence, comparability, confidence and teacher-review gates; unavailable policies fail closed.
 - [ ] The section 15B journey separates practice participation from independent improvement and supports missing, mixed, stale and pending evidence states.
+- [ ] If teacher's expected bands are enabled, section 9.4A passes: teacher-set only, staff-only report, judgement-only marks, "Not an official IELTS result", append-only history, nothing unsaved printed and no reuse in ranges, learning records or calibration.
 - [ ] Indicative band ranges follow section 9.5 exactly: eligible full forms only, range display, low confidence, policy version and no single-number headline.
 - [ ] AI practice feedback carries its label, never enters evidence or reports without teacher confirmation, and states when pronunciation was not assessed.
 
@@ -2179,6 +2205,20 @@ The owner requested consistent course Bibles and preparation of Lesson 2 after t
 Affected components to review: teacher lesson packs, course inventory, intake/catch-up and planning sheets, future school-scoped lesson library and report handoff. No migration, live release, change to existing attempts/reviews, or capacity claim follows. Lesson 2 content remains a private review draft until its exact-version gates pass.
 
 ---
+
+### 22.28 Revision record — v2.8.0 (2026-11-29)
+
+**Authority.** Owner decision on 2026-11-29: the school's administration needs a report of each IELTS student's current level as an exact expected band, not a range, given by the teacher as their own estimate even where tests are missing. The owner was shown that section 9.4 required a range and all four screeners, and approved changing the rule (exact band per skill; overall calculated from the four; boxes starting from results where there are any).
+
+**Why the old rules were insufficient.** Section 9.4 allowed only a low-confidence range after all four screeners, and section 9.5 only ranges from eligible full forms. With many tests not yet sat, the administration had no usable picture of current level, and the teacher's own judgement, which schools routinely report as predicted grades, had nowhere to be recorded honestly.
+
+**What changed.** New section 9.4A (policy bh-teacher-expected-v1): a teacher-set exact band per skill, an overall from the teacher's four bands, starting values only from governed evidence, an append-only record, a staff-only report with fixed wording. Section 1.4 points to it; the reporting gate in section 19 gains a line.
+
+**What did not change.** The platform and AI still never produce an exact band. Indicative ranges (9.5) and provisional teacher readiness estimates (9.4) keep every rule, including range-only display to students. Students and parents never see a teacher's expected band. It never enters the learning record, intervention outcomes, improvement claims or calibration. Official-result wording (1.3) is unchanged. School isolation and existing evidence are unchanged.
+
+**Honesty kept.** The band is attributed to a named teacher and dated; bands set without any result are marked; missing evidence is shown beside each box; the report says it is not a test score, not a calibrated prediction and not an official IELTS result.
+
+**Implementation to review.** `supabase/migrations/20261129120000_ielts_teacher_expected_bands.sql`, `services/ieltsExpectedBandService.ts`, `src/lib/ieltsLevelReport.ts`, `src/lib/ieltsLevelReportPrint.ts`, `src/components/ielts/teacher/IeltsLevelReport.tsx`, `src/components/ielts/teacher/IeltsClassReport.tsx`. Validation: `tests/ieltsLevelReport.test.ts`.
 
 ### 22.27 Revision record — v2.7.5 (2026-11-27)
 

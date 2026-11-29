@@ -81,6 +81,7 @@ const DOCUMENT_TYPE_LABELS: Record<string, string> = {
   'class-roster-v1': 'Class roster',
   'class-achievement-v1': 'Class achievement report',
   'class-progress-report-v1': 'Class progress report',
+  'ielts-level-report-v1': 'IELTS current level report',
   'cambridge-performance-v2': 'Cambridge performance report',
   'cambridge-student-overview-v2': 'Cambridge student overview',
   'assignment-student-v2': 'Student learning report',

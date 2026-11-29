@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import IeltsLevelReport from "./IeltsLevelReport";
 import {
   CLASS_REPORT_NOTE, MOCK_SKILLS, classReport, cellState, columnGroups, kindLabel, latestFor, markbookCell, markbookColumns, markbookCsv,
   mockGroupTitle, mockSectionCell, reportColumns, reportCsv, resultText, stateLabel, studentSummary,
@@ -56,6 +57,7 @@ export default function IeltsClassReport({ schoolId, schoolName, onClose }: { sc
   const [printView, setPrintView] = useState<ClassReportPrintView>("class");
   const [printSettings, setPrintSettings] = useState<BookletPrintSettings>(DEFAULT_BOOKLET_PRINT_SETTINGS);
   const [printMessage, setPrintMessage] = useState("");
+  const [levelOpen, setLevelOpen] = useState(false);
   // The school logo and name, as on every Brains Heist school document.
   const { schoolLogoUrl } = useSchoolBranding({ schoolId, schoolName });
 
@@ -95,6 +97,10 @@ export default function IeltsClassReport({ schoolId, schoolName, onClose }: { sc
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
+  if (levelOpen && report) {
+    return <IeltsLevelReport report={report} schoolId={schoolId} schoolName={schoolName} schoolLogoUrl={schoolLogoUrl} scopeName={scopeName} onClose={() => setLevelOpen(false)} />;
+  }
+
   return (
     <section className="itn-cr" aria-labelledby="itn-cr-title">
       <div className="itn-cr-top itn-cr-noprint">
@@ -111,6 +117,7 @@ export default function IeltsClassReport({ schoolId, schoolName, onClose }: { sc
             onClick={() => { setPrintView(view); setPrintMessage(""); setPrinting((v) => !v); }}>
             Print or save as PDF
           </button>
+          <button type="button" className="itn-sd-btn" disabled={!report || loading || !students.length} onClick={() => setLevelOpen(true)}>Level report for administration</button>
           <button type="button" className="itn-sd-btn is-main" disabled={!report || loading} onClick={() => download("list")}>Download for Excel</button>
           {book.length > 0 && <button type="button" className="itn-sd-btn" disabled={!report || loading} onClick={() => download("markbook")}>Download mark book for Excel</button>}
         </div>

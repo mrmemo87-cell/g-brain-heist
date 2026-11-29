@@ -132,6 +132,29 @@ function continuationPage(model: CprModel, brand: string, documentId: string, pa
   ${footer(model, "Plans come from Brains Heist intervention plans.")}</section>`;
 }
 
+export const SMART_PRINT_SHELL_CSS = `
+  @page { size:A4 portrait; margin:0; }
+  * { box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  body { margin:0; background:#e8edf4; font-family:Inter,"Noto Sans",Arial,sans-serif; color:#13213c; }
+  .bar { position:sticky; top:0; background:#172438; color:white; padding:16px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; z-index:2; }
+  .bar button { padding:10px 20px; border:0; border-radius:8px; background:white; color:#172438; font-weight:bold; cursor:pointer; min-height:44px; }
+  .bar button.back { background:transparent; color:white; border:1px solid rgba(255,255,255,.45); }
+  .bar button:disabled { opacity:.65; cursor:wait; }
+  .bar-copy { display:grid; gap:5px; } #printer-reminder { font-size:12px; line-height:1.5; color:#cbd5e1; }
+  .preview-viewport { margin:0 auto; } .preview-stage { width:210mm; transform-origin:top left; } .student-booklet { display:flow-root; }
+  .print-page { width:210mm; height:297mm; margin:20px auto; background:white; overflow:hidden; }
+  .rp-logo { width:12mm; height:12mm; object-fit:contain; }
+  .rp-mark { display:grid; place-items:center; width:12mm; height:12mm; border-radius:3mm; background:#0b2f70; color:white; font-weight:900; font-size:8pt; }
+  .blank-page { display:flex; align-items:center; justify-content:center; color:#68788e; border:2px dashed #b9c4d4; }
+  .blank-page span { font-size:16px; text-align:center; padding:30px; }
+  @media print {
+    html,body { background:white; margin:0; padding:0; } .bar { display:none; }
+    .preview-viewport { width:auto!important; height:auto!important; margin:0; } .preview-stage { width:auto; transform:none!important; }
+    .print-page { margin:0; break-inside:avoid; break-after:page; } .student-booklet:last-child .print-page:last-child { break-after:auto; }
+    .blank-page { display:block; border:0; } .blank-page span { display:none; }
+  }
+  @media screen and (max-width:850px) { .bar { gap:10px; padding:12px; } }`;
+
 const css = `
   @page { size:A4 portrait; margin:0; }
   * { box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
@@ -248,14 +271,13 @@ export function buildClassProgressPrint(model: CprModel, options: ClassProgressP
   return { html, plan, documentId, status, reminder, title, pages: pages.length };
 }
 
-/** Open the smart print preview in a window reserved by the click, wire Print and Back, and register the document. */
-export function openClassProgressPrint(model: CprModel, options: ClassProgressPrintOptions, reserved?: Window | null): Window | null {
-  const doc = buildClassProgressPrint(model, options);
+/** Write a smart print preview into a window reserved by the click, wire Print and Back, and fit it to the screen. */
+export function writeSmartPrintWindow(html: string, reserved?: Window | null): Window | null {
   const win = reserved && !reserved.closed ? reserved : window.open("", "_blank");
   if (!win) return null;
   try { win.opener = null; } catch { /* some browsers forbid it */ }
   win.document.open();
-  win.document.write(doc.html);
+  win.document.write(html);
   win.document.close();
   const d = win.document;
   d.getElementById("print")?.addEventListener("click", () => win.print());
@@ -279,6 +301,14 @@ export function openClassProgressPrint(model: CprModel, options: ClassProgressPr
     const button = d.getElementById("print") as HTMLButtonElement | null;
     if (button) { button.disabled = false; button.textContent = "Print / Save PDF"; }
   });
+  return win;
+}
+
+/** Open the smart print preview in a window reserved by the click, wire Print and Back, and register the document. */
+export function openClassProgressPrint(model: CprModel, options: ClassProgressPrintOptions, reserved?: Window | null): Window | null {
+  const doc = buildClassProgressPrint(model, options);
+  const win = writeSmartPrintWindow(doc.html, reserved);
+  if (!win) return null;
   void registerSchoolDocumentRecord({
     meta: {
       documentId: doc.documentId, templateVersion: "class-progress-report-v1", title: doc.title, schoolName: model.schoolName, schoolLogoUrl: model.schoolLogoUrl,
