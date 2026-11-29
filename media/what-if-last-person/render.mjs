@@ -8,7 +8,7 @@ const url = 'file://' + path.join(dir, process.env.SCENE || 'page.html');
 const [mode, arg] = process.argv.slice(2);
 const browser = await chromium.launch();
 const open = async () => {
-  const p = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+  const p = await browser.newPage({ viewport: /vert/.test(process.env.SCENE || '') ? { width: 1080, height: 1920 } : { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
   p.on('pageerror', (e) => console.error('PAGEERR', e.message));
   await p.goto(url);
   await p.evaluate(() => window.ready);

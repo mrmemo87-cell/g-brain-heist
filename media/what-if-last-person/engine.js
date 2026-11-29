@@ -1,6 +1,9 @@
 // Landscape long-form engine: graded painted plate (bg canvas) -> Bo/Queue SVG -> FX + UI (fg canvas).
 // Shots come from shots.js MAKE(V, WD); everything is anchored in plate coordinates so camera moves carry the characters.
-const W = 1920, H = 1080, PI = Math.PI;
+const Q = new URLSearchParams(location.search), VERT = Q.has('vert'), PI = Math.PI;
+const W = VERT ? 1080 : 1920, H = VERT ? 1920 : 1080;
+const SHORT = Q.has('a') ? { a: +Q.get('a'), b: +Q.get('b'), part: Q.get('part') || '', hook: Q.get('hook') || '' } : null;
+{ const wr = document.getElementById('wrap'); wr.style.width = W + 'px'; wr.style.height = H + 'px'; for (const id of ['bg', 'fg']) { const cv = document.getElementById(id); cv.width = W; cv.height = H; } const sv = document.getElementById('bo'); sv.setAttribute('width', W); sv.setAttribute('height', H); sv.setAttribute('viewBox', `0 0 ${W} ${H}`); }
 const bg = document.getElementById('bg').getContext('2d'), fg = document.getElementById('fg').getContext('2d'), SV = document.getElementById('bo');
 const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, u) => a + (b - a) * u, ease = (u) => { u = cl(u); return u * u * (3 - 2 * u); };
 const seg = (t, a, b) => cl((t - a) / (b - a)), es = (t, a, b) => ease(seg(t, a, b)), n = (v) => (+v).toFixed(1);
@@ -24,6 +27,7 @@ function plateBox(s, t) {
   cx += 0.004 * Math.sin(t * 0.53 + s.a) / z; cy += 0.004 * Math.sin(t * 0.71 + 1.3 * s.a) / z; // handheld drift
   if (s.shake) { const k = typeof s.shake === 'function' ? s.shake(t) : s.shake; cx += k * 0.006 * Math.sin(t * 37); cy += k * 0.006 * Math.sin(t * 29 + 1); }
   for (const p of TL.push) { const d = t - p; if (d > 0 && d < 1.2 && p >= s.a && p < s.b) z *= 1 + 0.06 * Math.sin(Math.min(1, d / 0.3) * PI / 2); }
+  if (VERT) { z = 1 + (z - 1) * 0.45; if (s._fx == null) { const xs = []; const D = s.b - s.a; for (const sp of [s.bo, s.cat]) if (sp) for (const u of [0.2, 0.5, 0.8]) { const o = kf(sp, D * u); if (!o.hide && o.op !== 0) xs.push(o.px ?? 0.5); } s._fx = xs.length ? (Math.min(...xs) + Math.max(...xs)) / 2 : -1; } if (s._fx >= 0) cx = lerp(cx, s._fx, 0.85); }
   const sc = Math.max(W / im.width, H / im.height) * z, dw = im.width * sc, dh = im.height * sc;
   let x = W / 2 - cx * dw, y = H / 2 - cy * dh; x = Math.min(0, Math.max(W - dw, x)); y = Math.min(0, Math.max(H - dh, y));
   return { x, y, dw, dh };
@@ -32,7 +36,7 @@ const PP = (b) => (px, py) => [b.x + px * b.dw, b.y + py * b.dh];
 // ---------- drawing helpers ----------
 function glow(c, x, y, r, col, a) { if (a <= 0) return; const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col.replace('A', a)); g.addColorStop(1, col.replace('A', 0)); c.save(); c.globalCompositeOperation = 'screen'; c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); c.restore(); }
 function grain(c, t, a = 0.05) { const r = rng((t * 30) | 0); c.save(); c.globalAlpha = a; for (let i = 0; i < 1600; i++) { c.fillStyle = r() < 0.5 ? '#fff' : '#000'; c.fillRect(r() * W, r() * H, 2, 2); } c.restore(); }
-function vignette(c, k = 0.5) { const g = c.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.62); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${k})`); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+function vignette(c, k = 0.5) { const M = Math.max(W, H); const g = c.createRadialGradient(W / 2, H / 2, M * 0.33, W / 2, H / 2, M * 0.62); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${k})`); c.fillStyle = g; c.fillRect(0, 0, W, H); }
 function pill(c, x, y, txt, size, fill, col, stroke) { c.save(); c.font = `900 ${size}px Inter`; c.textAlign = 'center'; c.textBaseline = 'middle'; const w = c.measureText(txt).width + size * 1.1; c.fillStyle = fill; c.beginPath(); c.roundRect(x - w / 2, y - size * 0.8, w, size * 1.6, size * 0.8); c.fill(); if (stroke) { c.strokeStyle = stroke; c.lineWidth = 5; c.stroke(); } c.fillStyle = col; c.fillText(txt, x, y + size * 0.05); c.restore(); return w; }
 function bigText(c, x, y, txt, size, col = '#fff', a = 1, sc = 1, font = '900') { if (a <= 0) return; c.save(); c.globalAlpha = a; c.translate(x, y); c.scale(sc, sc); c.font = `${font} ${size}px Inter`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = size * 0.22; c.strokeStyle = 'rgba(0,0,0,.9)'; c.strokeText(txt, 0, 0); c.fillStyle = col; c.fillText(txt, 0, 0); c.restore(); }
 const R5 = rng(5), STARS = []; for (let i = 0; i < 900; i++) STARS.push({ x: R5(), y: R5(), r: R5(), ph: R5() * 7 });
@@ -97,11 +101,11 @@ function defs(L) {
 // ---------- captions / labels / cards ----------
 function caption(c, t) {
   const cap = TL.caps.find((q) => t >= q.a && t < q.b); if (!cap) return;
-  const ws = cap.words, nW = ws.length, size = cap.text.length > 26 ? 66 : cap.text.length > 16 ? 76 : 88;
+  const ws = cap.words, nW = ws.length, size = VERT ? (cap.text.length > 26 ? 72 : cap.text.length > 16 ? 82 : 94) : cap.text.length > 26 ? 66 : cap.text.length > 16 ? 76 : 88;
   c.save(); c.font = `900 ${size}px Inter`; c.textBaseline = 'middle'; c.lineJoin = 'round';
   const gap = size * 0.36, lines = [[]];
-  for (const w of ws) { const L = lines[lines.length - 1]; const wd = [...L, w].reduce((q, x) => q + c.measureText(x.w).width, 0) + L.length * gap; if (wd > 1500 && L.length) lines.push([w]); else L.push(w); }
-  const y0 = (cap.y || 960) - (lines.length - 1) * size * 0.55;
+  for (const w of ws) { const L = lines[lines.length - 1]; const wd = [...L, w].reduce((q, x) => q + c.measureText(x.w).width, 0) + L.length * gap; if (wd > (VERT ? 900 : 1500) && L.length) lines.push([w]); else L.push(w); }
+  const y0 = (VERT ? 1580 : cap.y || 960) - (lines.length - 1) * size * 0.55;
   lines.forEach((L, li) => { const lw = L.reduce((q, w) => q + c.measureText(w.w).width, 0) + (L.length - 1) * gap; let x = W / 2 - lw / 2; const y = y0 + li * size * 1.1;
     for (const w of L) { const ww = c.measureText(w.w).width; if (t >= w.a - 0.04) { const age = t - w.a, k = 1 + 0.16 * Math.max(0, 1 - age / 0.12);
         c.save(); c.translate(x + ww / 2, y); c.scale(k, k); c.lineWidth = size * 0.22; c.strokeStyle = 'rgba(0,0,0,.92)'; c.textAlign = 'center'; c.strokeText(w.w, 0, 0); c.fillStyle = w.hl ? '#ffd34d' : cap.col || '#ffffff'; c.fillText(w.w, 0, 0); c.restore(); }
@@ -111,17 +115,18 @@ function caption(c, t) {
 function dayLabel(c, t) {
   let cur = null; for (const L of TL.labels) if (t >= L.t) cur = L; if (!cur || t > TT.end) return;
   const age = t - cur.t, mv = es(age, 1.9, 2.4), pop = 1 + 0.35 * Math.max(0, 1 - age / 0.25);
-  const x = lerp(W / 2, 150, mv), y = lerp(150, 70, mv), size = lerp(92, 40, mv) * (mv < 1 ? pop : 1);
+  const x = lerp(W / 2, VERT ? 140 : 150, mv), y = VERT ? lerp(330, 240, mv) : lerp(150, 70, mv), size = lerp(92, 40, mv) * (mv < 1 ? pop : 1);
   pill(c, x, y, cur.text, size, 'rgba(10,12,20,.78)', '#ffd34d', '#ffd34d');
 }
 function titleCard(c, t) {
   if (t > TT.title + 0.5) return; const a = 1 - seg(t, TT.title, TT.title + 0.5), u = es(t, 0.1, 0.6);
   c.fillStyle = `rgba(0,0,0,${0.45 * a})`; c.fillRect(0, 0, W, H);
-  bigText(c, W / 2, 380, 'WHAT IF YOU WERE', 70, '#ffffff', a * u, 0.9 + 0.1 * u);
-  bigText(c, W / 2, 500, 'THE LAST PERSON', 132, '#ffd34d', a * es(t, 0.35, 0.8), 0.9 + 0.1 * es(t, 0.35, 0.8));
-  bigText(c, W / 2, 630, 'ON EARTH?', 132, '#ffd34d', a * es(t, 0.6, 1.05), 0.9 + 0.1 * es(t, 0.6, 1.05));
+  const Y = VERT ? [640, 780, 920] : [380, 500, 630], S2 = VERT ? 112 : 132;
+  bigText(c, W / 2, Y[0], 'WHAT IF YOU WERE', 70, '#ffffff', a * u, 0.9 + 0.1 * u);
+  bigText(c, W / 2, Y[1], 'THE LAST PERSON', S2, '#ffd34d', a * es(t, 0.35, 0.8), 0.9 + 0.1 * es(t, 0.35, 0.8));
+  bigText(c, W / 2, Y[2], 'ON EARTH?', S2, '#ffd34d', a * es(t, 0.6, 1.05), 0.9 + 0.1 * es(t, 0.6, 1.05));
 }
-function endCard(c, t) { const u = seg(t, TT.end, TT.end + 0.5); c.fillStyle = `rgba(5,8,12,${0.9 * u})`; c.fillRect(0, 0, W, H); bigText(c, W / 2, H / 2 - 20, 'FOLLOW FOR MORE', 150, '#ffd34d', u, 1 + 0.04 * Math.sin(t * 4)); }
+function endCard(c, t, t0 = TT.end) { const u = seg(t, t0, t0 + 0.5); c.fillStyle = `rgba(5,8,12,${0.9 * u})`; c.fillRect(0, 0, W, H); const k = 1 + 0.04 * Math.sin(t * 4); if (VERT) { bigText(c, W / 2, H / 2 - 90, 'FOLLOW', 170, '#ffd34d', u, k); bigText(c, W / 2, H / 2 + 90, 'FOR MORE', 170, '#ffd34d', u, k); } else bigText(c, W / 2, H / 2 - 20, 'FOLLOW FOR MORE', 150, '#ffd34d', u, k); }
 const shotAt = (t) => TL.shots.find((s) => t >= s.a && t < s.b) || TL.shots[TL.shots.length - 1];
 function draw(t) {
   const s = shotAt(t);
@@ -138,12 +143,19 @@ function draw(t) {
   vignette(fg, s.vig ?? 0.5); grain(fg, t);
   if (s.fin && t - s.a < s.fin) { fg.fillStyle = `rgba(0,0,0,${1 - (t - s.a) / s.fin})`; fg.fillRect(0, 0, W, H); }
   if (s.fout && s.b - t < s.fout) { fg.fillStyle = `rgba(0,0,0,${1 - (s.b - t) / s.fout})`; fg.fillRect(0, 0, W, H); }
-  if (s.ui) s.ui(fg, t, t - s.a);
-  titleCard(fg, t);
+  if (s.ui) { fg.save(); if (VERT) { fg.translate(0, 300); fg.scale(W / 1920, W / 1920); } s.ui(fg, t, t - s.a); fg.restore(); }
+  if (!SHORT || SHORT.a < 1) titleCard(fg, t);
   dayLabel(fg, t);
-  if (t > TT.end) endCard(fg, t); else caption(fg, t);
-  if (t > TL.dur - 0.6) { fg.fillStyle = `rgba(0,0,0,${seg(t, TL.dur - 0.6, TL.dur)})`; fg.fillRect(0, 0, W, H); }
+  const endT = SHORT ? SHORT.b : TT.end;
+  if (SHORT) {
+    const r = t - SHORT.a;
+    if (t < endT) pill(fg, W / 2, 110, 'LAST PERSON ON EARTH · PART ' + SHORT.part, 34, 'rgba(10,12,20,.75)', '#ffffff', 'rgba(255,255,255,.5)');
+    if (SHORT.hook && r < 2.8 && SHORT.a >= 1) { const a = Math.min(1, r / 0.15) * (1 - seg(r, 2.4, 2.8)); const words = SHORT.hook.split(' '); const lines = []; let cur = ''; for (const w of words) { if ((cur + ' ' + w).trim().length > 14 && cur) { lines.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); } lines.push(cur);
+      fg.fillStyle = `rgba(0,0,0,${0.35 * a})`; fg.fillRect(0, 0, W, H); lines.forEach((L, i) => bigText(fg, W / 2, 620 + (i - (lines.length - 1) / 2) * 140, L, 120, i === lines.length - 1 ? '#ffd34d' : '#ffffff', a, 1 + 0.12 * Math.max(0, 1 - r / 0.2))); }
+  }
+  if (t > endT) endCard(fg, t, endT); else caption(fg, t);
+  if (!SHORT && t > TL.dur - 0.6) { fg.fillStyle = `rgba(0,0,0,${seg(t, TL.dur - 0.6, TL.dur)})`; fg.fillRect(0, 0, W, H); }
 }
-window.renderAt = draw;
-window.DATA = { fps: 30, total: TL.dur };
+window.renderAt = SHORT ? (t) => draw(SHORT.a + t) : draw;
+window.DATA = { fps: 30, total: SHORT ? +(SHORT.b - SHORT.a + 1.8).toFixed(2) : TL.dur };
 window.ready = (async () => { for (const k of new Set(TL.shots.filter((s) => s.img).map((s) => s.img))) { const im = new Image(); im.src = 'work/plates/' + k + '.jpg'; await im.decode(); IM[k] = im; } await document.fonts.load('900 80px Inter'); await document.fonts.load('600 24px Inter'); })();
