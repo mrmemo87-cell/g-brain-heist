@@ -139,3 +139,12 @@ test('the migration keeps the report read-only and authorised', () => {
   assert.match(sql, /revoke all on function public\.rpc_class_progress_report\(uuid\) from public, anon/);
   assert.doesNotMatch(sql.split('rpc_school_admin_set_progress_expected_level')[0], /\b(insert|update|delete)\s+(into\s+)?public\./i);
 });
+
+test('the report dialog is mounted in the portal shell, not inside one tab', () => {
+  const source = readFileSync('components/TeacherPortal.tsx', 'utf8');
+  const dialogAt = source.lastIndexOf('<ClassProgressReportDialog');
+  const shellAt = source.lastIndexOf('<CollapsedNavTooltip');
+  assert.ok(dialogAt > source.indexOf('const renderCambridgeReports'));
+  assert.ok(shellAt > dialogAt && shellAt - dialogAt < 400);
+  assert.equal(source.slice(source.indexOf('const renderCambridgeReports'), source.indexOf('const renderCambridgeReports') + 60000).includes('<ClassProgressReportDialog'), false);
+});
