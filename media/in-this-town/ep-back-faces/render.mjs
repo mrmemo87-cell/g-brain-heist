@@ -24,11 +24,12 @@ if (mode === 'stills') {
 } else {
   const { fps, total } = await (await open()).evaluate(() => window.DATA);
   const N = Math.round(fps * total), W = +(arg || 4);
-  fs.rmSync(path.join(dir, process.env.FRAMES || 'frames'), { recursive: true, force: true });
-  fs.mkdirSync(path.join(dir, process.env.FRAMES || 'frames'));
+  if (!process.env.RESUME) fs.rmSync(path.join(dir, process.env.FRAMES || 'frames'), { recursive: true, force: true });
+  fs.mkdirSync(path.join(dir, process.env.FRAMES || 'frames'), { recursive: true });
   await Promise.all(Array.from({ length: W }, async (_, w) => {
     const p = await open();
     for (let i = w; i < N; i += W) {
+      if (process.env.RESUME && fs.existsSync(path.join(dir, process.env.FRAMES || 'frames', String(i).padStart(5, '0') + '.jpg'))) continue;
       await p.evaluate((t) => window.renderAt(t), i / fps);
       await p.screenshot({ path: path.join(dir, process.env.FRAMES || 'frames', String(i).padStart(5, '0') + '.jpg'), type: 'jpeg', quality: 95 });
     }
