@@ -10,9 +10,9 @@ function MAKE(V, WD) {
   const r3 = (x) => +(+x).toFixed(3);
   // ---- plate anchors: [px, py(feet), h(Bo height as fraction of plate height)] ----
   const G = {
-    '01_mannequin': [0.2, 1.0, 0.62], '02_city_morning': [0.56, 0.88, 0.27], '03_highway': [0.42, 0.88, 0.3], '04_hotel': [0.5, 0.9, 0.5],
-    '05_supermarket_doors': [0.52, 0.9, 0.36], '06_checkout': [0.42, 0.95, 0.6], '07_noon_city': [0.3, 0.97, 0.5], '08_empty_room': [0.42, 0.9, 0.52],
-    '09_phone_night': [0.45, 0.92, 0.6], '10_blackout': [0.22, 0.99, 0.42], '11_dark_kitchen': [0.32, 0.96, 0.62], '12_tap': [0.3, 1.02, 0.8],
+    '01_mannequin': [0.2, 1.0, 0.62], '02_city_morning': [0.56, 0.88, 0.27], '03_highway': [0.4, 0.95, 0.42], '04_hotel': [0.55, 0.97, 0.56],
+    '05_supermarket_doors': [0.5, 0.95, 0.5], '06_checkout': [0.45, 0.98, 0.56], '07_noon_city': [0.18, 1.04, 0.55], '08_empty_room': [0.28, 0.86, 0.44],
+    '09_phone_night': [0.42, 0.93, 0.55], '10_blackout': [0.16, 1.08, 0.55], '11_dark_kitchen': [0.38, 0.98, 0.6], '12_tap': [0.3, 1.02, 0.8],
     '13_rotten_market': [0.45, 0.93, 0.5], '14_doors': [0.45, 0.93, 0.5], '15_home_cat': [0.38, 0.93, 0.5], '16_pavement': [0.4, 0.93, 0.48],
     '17_birthday': [0.5, 0.98, 0.55], '18_dinner': [0.3, 0.98, 0.55], '19_pharmacy': [0.45, 0.95, 0.55], '20_stairs': [0.45, 0.92, 0.5],
     '21_dead_cars': [0.45, 0.93, 0.42], '22_mall_deer': [0.35, 0.93, 0.34], '23_stars': [0.4, 0.99, 0.38], '24_far_light': [0.3, 1.0, 0.5],
@@ -73,7 +73,7 @@ function MAKE(V, WD) {
   // l04 — everyone gone
   go(wq(4, 'and'), '15_home_cat', WIDE(1.2, 1.28, 0.45, 0.6), { grade: 'brightness(1.05) saturate(0.9)', bo: [[0, { ...at('15_home_cat'), ...FLAT, open: 0.3, aL: 200, 'aL~': [8, 2], aR: 10 }], [0.7, { open: 0.7 }]] });
   go(wq(4, 'No'), '02_city_morning', WIDE(1.0, 1.08, 0.5, 0.5), { bo: [[0, { ...at('02_city_morning', 0, 0, 0.7), ...WOW, 'face~': [0.8, 0.7] }]] });
-  go(wq(4, 'No', 1), '03_highway', WIDE(1.05, 1.15), { bo: [[0, { ...at('03_highway'), ...JOY, aL: 95, aR: 95 }]] });
+  go(wq(4, 'No', 1), '03_highway', WIDE(1.25, 1.32, 0.52, 0.6), { bo: [[0, { ...at('03_highway'), ...JOY, aL: 95, aR: 95 }]] });
   go(wq(4, 'No', 2), '02_city_morning', ON('02_city_morning', 1.6, 1.75, -0.1), { bo: [[0, { ...at('02_city_morning', -0.1, 0, 0.8), ...JOY, aL: 150, 'aL~': [30, 2.4], aR: 150, 'aR~': [30, 2.4, 3.1], 'tilt~': [6, 1.2] }]] });
   go(wq(4, 'No', 3), '02_city_morning', ON('02_city_morning', 1.6, 1.75, 0.1), { bo: [[0, { ...at('02_city_morning', 0.1, 0, 0.8), ...JOY, aL: 30, aR: 30 }], [0.2, { aL: 145, aR: 145 }]], svgF: (t, b, P, d) => papers(...P(G['02_city_morning'][0] + 0.1, G['02_city_morning'][1]), b.dh / 700, Math.max(0, d - 0.2)) });
   X('whoosh', wq(4, 'No', 3) + 0.2, 0.4);
@@ -81,17 +81,17 @@ function MAKE(V, WD) {
   // l05 — car / ice cream / bed
   const carT0 = S(5) - 0.1;
   go(wq(5, 'I', 1), '02_city_morning', [[0.2, 0.62, 1.5], [0.8, 0.62, 1.5]], { shake: 0.8, grade: 'saturate(1.1) contrast(1.08)',
-    svgF: (t, b, P, d) => { const s = b.dh / 1100, x = lerp(-500, 2400, (t - carT0) / (wq(5, 'I', 1) - carT0)), y = 930; return `<g filter="url(#lit)">${carSVG(x, y, s, t, t * 900)}${BO({ x: x - 10 * s, y: y - 120 * s, s: s * 0.9, hd: 1, ...JOY, aL: 160, aR: 165, legs: 0, tt: t, face: 0.5 })}${carFront(x, y, s)}</g>`; },
+    svgF: (t, b, P, d) => { const s = b.dh / 1100, x = lerp(-500, 2400, (t - carT0) / (wq(5, 'I', 1) - carT0)), y = 930; return `<g filter="url(#lit)">${carSVG(x, y, s, t, t * 900)}${BO({ x: x - 10 * s, y: y + 10 * s, s: s * 0.72, hd: 1, ...JOY, aL: 140, aR: 150, sit: 1, tt: t, face: 0.5 })}${carFront(x, y, s)}</g>`; },
     fxF: (c, t) => { c.save(); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 4; for (let k = 0; k < 14; k++) { const yy = 560 + k * 26, xx = ((t * 2600 + k * 397) % 2400) - 300; c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx - 180, yy); c.stroke(); } c.restore(); } });
   X('engine', carT0, 0.55);
   go(wq(5, 'I', 2), '04_hotel', ON('04_hotel', 1.5, 1.62, -0.12), { bo: [[0, { ...at('04_hotel', -0.12), ...GRIN, open: 0.06, blink: 0, prop: 'cone', aR: 155, propL: 'cone', aL: 140, 'head~': [5, 0.8] }]] });
-  go(E(5) + 0.3, '04_hotel', WIDE(1.1, 1.18, 0.5, 0.55), { bo: [[0, { ...at('04_hotel', 0, -0.12), ...JOY, aL: 140, aR: 140, 'py~': [0.12, 1.6], 'aL~': [15, 1.6], 'aR~': [15, 1.6] }]] });
+  go(E(5) + 0.3, '04_hotel', WIDE(1.15, 1.22, 0.35, 0.55), { bo: [[0, { px: 0.17, py: 0.8, h: 0.42, ...JOY, aL: 140, aR: 140, 'py~': [0.12, 1.6], 'aL~': [15, 1.6], 'aR~': [15, 1.6] }]] });
   for (let k = 0; k < 4; k++) X('boing', wq(5, 'I', 2) + 0.35 + k * 0.625, 0.35);
   // l06 — asleep smiling
-  go(wq(6, 'That'), '04_hotel', ON('04_hotel', 1.35, 1.5, 0, 0.05), { grade: 'brightness(0.62) saturate(0.85) sepia(0.2)', look: { m: [0.6, 0.6, 0.72] },
-    bo: [[0, { ...at('04_hotel', 0.08, -0.12), tilt: -90, smile: 0.9, open: 0.05, blink: 0, aL: 20, aR: 20, shadow: 0, 'sqy~': [0.015, 0.25] }]], fxF: (c, t, b, P) => { const [x, y] = P(G['04_hotel'][0] + 0.02, G['04_hotel'][1] - 0.32); Zs(c, t, x, y); } });
-  go(E(6) + 0.6, '04_hotel', ON('04_hotel', 1.5, 1.6, 0, 0.05), { grade: 'brightness(0.55) saturate(0.8) sepia(0.2)', look: { m: [0.55, 0.55, 0.68] }, fout: 0.7,
-    bo: [[0, { ...at('04_hotel', 0.08, -0.12), tilt: -90, smile: 0.9, open: 0.05, blink: 0, aL: 20, aR: 20, shadow: 0 }]], fxF: (c, t, b, P) => { const [x, y] = P(G['04_hotel'][0] + 0.02, G['04_hotel'][1] - 0.32); Zs(c, t, x, y); } });
+  go(wq(6, 'That'), '04_hotel', [[0.2, 0.68, 1.6], [0.2, 0.68, 1.75]], { grade: 'brightness(0.62) saturate(0.85) sepia(0.2)', look: { m: [0.6, 0.6, 0.72] },
+    bo: [[0, { px: 0.3, py: 0.69, h: 0.36, tilt: -90, smile: 0.9, open: 0.05, blink: 0, aL: 20, aR: 20, shadow: 0, 'sqy~': [0.015, 0.25] }]], fxF: (c, t, b, P) => { const [x, y] = P(0.14, 0.62); Zs(c, t, x, y); } });
+  go(E(6) + 0.6, '04_hotel', [[0.2, 0.68, 1.75], [0.2, 0.68, 1.85]], { grade: 'brightness(0.55) saturate(0.8) sepia(0.2)', look: { m: [0.55, 0.55, 0.68] }, fout: 0.7,
+    bo: [[0, { px: 0.3, py: 0.69, h: 0.36, tilt: -90, smile: 0.9, open: 0.05, blink: 0, aL: 20, aR: 20, shadow: 0 }]], fxF: (c, t, b, P) => { const [x, y] = P(0.14, 0.62); Zs(c, t, x, y); } });
   // =====================================================================================
   // DAY 2 — supermarket, money on the counter, noon
   lab(S(7), 'DAY 2'); mus('mid', S(7) - 0.3, 0.35);
@@ -125,14 +125,14 @@ function MAKE(V, WD) {
   // =====================================================================================
   // THE EXPERIMENT (Wilson 2014)
   mus('tense', S(13) - 0.4, 0.3);
-  const ROOM = '08_empty_room';
+  const ROOM = '08_empty_room', BTN = [0.4, 0.86];
   go(wq(13, 'named'), ROOM, WIDE(1.15, 1.2, 0.5, 0.5), { ui: (c, t) => lower3(c, t, S(13) + 0.6, wq(14, 'He') + 0.4, 'TIMOTHY WILSON, 2014', 'the "just think" experiment') });
   go(wq(13, 'ran'), ROOM, WIDE(1.0, 1.08), { bo: (D) => [[0, { ...at(ROOM, 0.32, 0, 0.95), wk: 0.8, face: -0.4, ...CALM }], [D, { ...at(ROOM, 0.12, 0, 0.95) }]], ui: (c, t) => lower3(c, t, S(13) + 0.6, wq(14, 'He') + 0.4, 'TIMOTHY WILSON, 2014', 'the "just think" experiment') });
   go(wq(14, 'No'), ROOM, WIDE(1.08, 1.14), { bo: [[0, { ...at(ROOM), sit: 1, ...CALM, face: 0.2 }]], ui: (c, t) => lower3(c, t, S(13) + 0.6, wq(14, 'He') + 0.4, 'TIMOTHY WILSON, 2014', 'the "just think" experiment') });
   const timer = (c, t) => { const u = es(t, wq(14, 'Just'), wq(14, 'Just') + 0.3); if (u <= 0) return; const left = Math.max(0, 900 - (t - wq(14, 'Just')) * 9); boxNum(c, 1600, 200, `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(Math.floor(left % 60)).padStart(2, '0')}`, '15 MINUTES', 0.75 * u); };
   go(wq(14, 'Just'), ROOM, ON(ROOM, 1.4, 1.48), { bo: [[0, { ...at(ROOM), sit: 1, ...FLAT, aL: 30, aR: 30, 'aR~': [12, 2.5] }], [0.9, { face: -0.4, aR: 10, smile: -0.2 }]] });
   go(wq(14, 'and'), ROOM, ON(ROOM, 1.3, 1.4), { bo: [[0, { ...at(ROOM), sit: 1, ...FLAT, look: [0.5, 0.5], 'head~': [4, 0.3] }]], ui: timer });
-  go(E(14) + 0.4, ROOM, ON(ROOM, 2.0, 2.4, 0.15, 0.12), { ui: timer, fxB: (c, t, b, P) => { const [x, y] = P(G[ROOM][0] + 0.15, G[ROOM][1] - G[ROOM][2] * 0.3); glow(c, x, y, 160, 'rgba(255,60,60,A)', 0.35 + 0.25 * Math.sin(t * 6)); } });
+  go(E(14) + 0.4, ROOM, [[BTN[0], BTN[1] - 0.12, 2.2], [BTN[0], BTN[1] - 0.12, 2.6]], { ui: timer, fxB: (c, t, b, P) => { const [x, y] = P(BTN[0], BTN[1] - 0.17); glow(c, x, y, 160, 'rgba(255,60,60,A)', 0.35 + 0.25 * Math.sin(t * 6)); } });
   const ZAP1 = wq(15, 'painful');
   go(wq(15, 'They', 2), ROOM, ON(ROOM, 1.45, 1.5), { shake: (t) => (t > ZAP1 && t < ZAP1 + 0.5 ? 3 : 0),
     bo: (D, a) => [[0, { ...at(ROOM), sit: 1, ...CALM, face: 0.4, look: [1, 0.6], aR: 30 }], [ZAP1 - a - 0.4, { aR: 55 }], [ZAP1 - a, { ...WOW, aR: 160, aL: 160, sqy: 1.08, 'tilt~': [4, 12] }], [ZAP1 - a + 0.6, { sqy: 1, 'tilt~': [0, 1], aR: 20, aL: 20, open: 0.5, mouth: 0, smile: -0.4, brow: 0.8 }]],
@@ -156,7 +156,7 @@ function MAKE(V, WD) {
   // THE CALL — mum's voicemail
   const BED = '09_phone_night', LOOKN = { m: [0.55, 0.62, 0.85], add: [0, 0.01, 0.04] };
   amb('room', S(18) - 0.5, wq(23, 'stopped') + 0.1, 0.35);
-  go(wq(18, 'I', 1), BED, WIDE(1.0, 1.1, 0.5, 0.6), { look: LOOKN, bo: [[0, { ...at(BED), sit: 1, prop: 'phone', aR: 50, propA: 1, glowF: 0.35, face: 0.2, look: [0.5, 0.8], ...SAD, smile: 0 }]], fxB: lampGlow(0.5, 0.75, 0.15, 'rgba(120,180,255,A)', 0.3) });
+  go(wq(18, 'I', 1), BED, WIDE(1.0, 1.1, 0.5, 0.6), { look: LOOKN, bo: [[0, { ...at(BED), sit: 1, prop: 'phone', aR: 50, propA: 1, glowF: 0.35, face: 0.2, look: [0.5, 0.8], ...SAD, smile: 0 }]], fxB: lampGlow(0.045, 0.69, 0.12, 'rgba(255,190,110,A)', 0.5) });
   const RING0 = wq(18, 'It');
   go(wq(18, 'It'), BED, ON(BED, 1.5, 1.6, 0.0), { look: LOOKN, bo: [[0, { ...at(BED), sit: 1, prop: 'phone', aR: 50, glowF: 0.4, face: 0.3, look: [0.5, 0.8], ...SAD, smile: 0, brow: 0.6 }]], ui: (c, t) => phoneUI(c, 1580, 540, 1, { line: 'calling...', ring: 1 }, t) });
   go(E(18) + 0.35, BED, FACE(BED, 1.9, 2.05), { look: LOOKN, bo: (D) => [[0, { ...at(BED), sit: 1, prop: 'phone', aR: 162, phoneR: 10, glowF: 0.3, face: 0.2, look: [0, 0.3], ...HOPE, smile: 0 }], [D - 0.6, { open: 1.15, brow: 1 }]], ui: (c, t) => phoneUI(c, 1580, 540, 1, { line: 'calling...', ring: 1 }, t) });
@@ -182,7 +182,7 @@ function MAKE(V, WD) {
     grade: (t) => `brightness(${n(t < wq(22, 'mine') + 0.15 ? 1.15 : 0.6)}) saturate(0.8)`, bo: [[0, { ...at('11_dark_kitchen'), face: 0.3, ...CALM }], [wq(22, 'mine') - wq(22, 'Then', 1) + 0.15, { ...WOW, mouth: 0.2 }]] });
   // l23 — the fridge stops humming (ambience drops here)
   const HUM = wq(23, 'stopped');
-  const humFX = (c, t, b, P) => { if (t > HUM + 0.1) return; const [x, y] = P(0.75, 0.45); c.save(); c.strokeStyle = 'rgba(200,220,255,.5)'; c.lineWidth = 3; for (let k = 0; k < 3; k++) { c.beginPath(); for (let i = 0; i < 40; i++) { const xx = x + 40 + k * 26, yy = y - 60 + i * 3; c[i ? 'lineTo' : 'moveTo'](xx + Math.sin(i * 0.8 + t * 30) * 6, yy); } c.stroke(); } c.restore(); };
+  const humFX = (c, t, b, P) => { if (t > HUM + 0.1) return; const [x, y] = P(0.8, 0.4); c.save(); c.strokeStyle = 'rgba(200,220,255,.5)'; c.lineWidth = 3; for (let k = 0; k < 3; k++) { c.beginPath(); for (let i = 0; i < 40; i++) { const xx = x + 40 + k * 26, yy = y - 60 + i * 3; c[i ? 'lineTo' : 'moveTo'](xx + Math.sin(i * 0.8 + t * 30) * 6, yy); } c.stroke(); } c.restore(); };
   go(HUM + 0.6, '11_dark_kitchen', WIDE(1.1, 1.18, 0.55, 0.5), { look: { m: [0.85, 0.7, 0.5], add: [0.04, 0.01, 0] }, bo: [[0, { ...at('11_dark_kitchen'), prop: 'candle', aR: 60, face: 0.2, ...CALM }]], fxF: humFX, fxB: (c, t, b, P) => { const [x, y] = P(G['11_dark_kitchen'][0] + 0.06, G['11_dark_kitchen'][1] - G['11_dark_kitchen'][2] * 0.42); glow(c, x, y, 380, 'rgba(255,180,90,A)', 0.55); } });
   go(E(23) + 0.6, '11_dark_kitchen', FACE('11_dark_kitchen', 1.9, 2.1, 0.06), { look: { m: [0.85, 0.7, 0.5], add: [0.04, 0.01, 0] }, bo: [[0, { ...at('11_dark_kitchen'), prop: 'candle', aR: 60, face: 0.8, look: [1, 0], ...WOW, mouth: 0, brow: 0.9 }], [2.0, { head: 6 }]], fxB: (c, t, b, P) => { const [x, y] = P(G['11_dark_kitchen'][0] + 0.06, G['11_dark_kitchen'][1] - G['11_dark_kitchen'][2] * 0.42); glow(c, x, y, 600, 'rgba(255,180,90,A)', 0.5); } });
   X('humstop', HUM, 0.6);
@@ -363,6 +363,10 @@ function MAKE(V, WD) {
   T.quiet0 = r3(wq(12, 'The', 1)); T.quiet1 = r3(E(12) + 1.2); T.hum = r3(HUM); T.runEnd = r3(S(47) + 0.2); T.l19 = [S(19), E(19)];
   const dur = r3(E(55) + 2.2);
   go(dur, SUN, WIDE(1.0, 1.0), { card: 1 });
+  const btnTable = (t, b, P) => { const [x, y] = P(...BTN), s = b.dh / 1300, lit = 0.6 + 0.4 * Math.sin(t * 5); return `<g filter="url(#lit)"><rect x="${n(x - 70 * s)}" y="${n(y - 190 * s)}" width="${n(140 * s)}" height="${n(16 * s)}" rx="${n(4 * s)}" fill="#8a5a3c" stroke="#1b1936" stroke-width="${n(4 * s)}"/><rect x="${n(-8 * s + x - 50 * s)}" y="${n(y - 176 * s)}" width="${n(14 * s)}" height="${n(176 * s)}" fill="#6e4630"/><rect x="${n(x + 36 * s)}" y="${n(y - 176 * s)}" width="${n(14 * s)}" height="${n(176 * s)}" fill="#6e4630"/><rect x="${n(x - 34 * s)}" y="${n(y - 214 * s)}" width="${n(68 * s)}" height="${n(26 * s)}" rx="${n(6 * s)}" fill="#2b2f3a" stroke="#1b1936" stroke-width="${n(4 * s)}"/><ellipse cx="${n(x)}" cy="${n(y - 216 * s)}" rx="${n(24 * s)}" ry="${n(11 * s)}" fill="#ff3b3b" stroke="#1b1936" stroke-width="${n(4 * s)}"/><ellipse cx="${n(x - 6 * s)}" cy="${n(y - 219 * s)}" rx="${n(8 * s)}" ry="${n(3 * s)}" fill="#fff" opacity="${n(0.5 * lit)}"/></g>`; };
+  for (const sh0 of SHOTS) if (sh0.img === ROOM) { const prev = sh0.svgB; sh0.svgB = (t, b, P, d) => btnTable(t, b, P) + (prev ? prev(t, b, P, d) : ''); }
+  const ledge = (t, b, P) => { const [x0, y0] = P(0, 0.985), [x1] = P(1, 1); return `<g filter="url(#lit)"><rect x="${n(x0 - 10)}" y="${n(y0)}" width="${n(x1 - x0 + 20)}" height="600" fill="#c9b59a" stroke="#1b1936" stroke-width="5"/><rect x="${n(x0 - 10)}" y="${n(y0)}" width="${n(x1 - x0 + 20)}" height="${n(b.dh * 0.02)}" fill="#e2d2b8" stroke="#1b1936" stroke-width="4"/></g>`; };
+  for (const sh0 of SHOTS) if (sh0.img === '07_noon_city' && sh0.bo) { const prev = sh0.svgF; sh0.svgF = (t, b, P, d) => (prev ? prev(t, b, P, d) : '') + ledge(t, b, P); }
   // ---- captions (script words, auto-chunked, phrases shown as numbers) ----
   const DISP = { l01: [['forty-one.', '41.']], l05: [['five star', '5-STAR']], l10: [['five past twelve,', '12:05,']], l13: [['twenty fourteen,', '2014,']], l14: [['fifteen minutes', '15 MINUTES']], l16: [['one hundred and ninety times.', '190 TIMES.'], ['Two out of three', '2 OUT OF 3']], l17: [['fifteen minutes.', '15 MINUTES.']], l20: [['thirty one times.', '31 TIMES.'], ['four words', '4 WORDS']] };
   const HL = { l01: ['mannequin.', 'answer.'], l03: ['best'], l04: ['gone.'], l05: ['sports', 'breakfast.', 'hotel.'], l06: ['two.'], l08: ['money'], l09: ['real.'], l10: ['never'], l11: ['people'], l12: ['quiet.'], l13: ['experiment.'], l14: ['button.'], l15: ['shock.'], l16: ['190', '3'], l17: ['nothing.', 'forever.'], l18: ['mum.'], l20: ['31'], l21: ['lights'], l22: ['blinked.', 'mine.'], l23: ['humming.'], l24: ['signal.', 'cried.'], l25: ['gave'], l26: ['rotting'], l27: ['Barking.', 'Scratching.', 'home.'], l28: ['door.', "didn't"], l29: ['cat.', 'Queue...'], l30: ['jokes.'], l31: ['face.', 'saw.'], l32: ['worse.'], l33: ['birthday', 'myself.'], l34: ['clapped.', 'quiet.'], l35: ['mannequin', 'day.'], l36: ['crazy?', 'someone.'], l37: ['threat.'], l38: ['Quietly.'], l39: ['old'], l40: ['legs'], l41: ['miss'], l42: ['stars.'], l43: ['look!', 'no'], l44: ['hurts.'], l45: ['light.'], l46: ['ran.', "here!"], l47: ['lamp.', 'nobody.'], l48: ['understood'], l49: ['here.'], l50: ['big'], l51: ['queue.', 'first.'], l52: ['stranger.'], l53: ['remember'], l54: ['silence'] };
