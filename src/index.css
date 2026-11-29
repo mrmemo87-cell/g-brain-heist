@@ -4546,3 +4546,19 @@ body.performance-mode-disabled .gh-quest::after {
 .student-appearance-swatch.is-dark i { background: #1e293b; border: 1px solid #334155; }
 .student-appearance-swatch.is-light { background: #f4f7fb; }
 .student-appearance-swatch.is-light i { background: #ffffff; border: 1px solid #dbe3ee; }
+
+/* Class progress report dialog: rendered on <body>, outside the light portal theme, so it sets its own readable field colours. */
+.cpr-dialog { color-scheme: light; padding-top: max(0.75rem, env(safe-area-inset-top)); padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+.cpr-dialog-card { max-height: min(92vh, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1.5rem)); }
+.cpr-dialog select,
+.cpr-dialog textarea {
+  background-color: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #1e293b !important;
+  -webkit-text-fill-color: #1e293b !important;
+  opacity: 1 !important;
+}
+.cpr-dialog select option { color: #1e293b; background: #ffffff; }
+.cpr-dialog select option:disabled { color: #94a3b8; }
+.cpr-dialog select:focus,
+.cpr-dialog textarea:focus { border-color: #3b82f6 !important; outline: none !important; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15) !important; }

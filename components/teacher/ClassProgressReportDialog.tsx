@@ -48,6 +48,7 @@ const ClassProgressReportDialog: React.FC<Props> = ({ groupId, groupName, onClos
   }, [onClose]);
 
   const tests = useMemo(() => (data ? testOptions(data) : []), [data]);
+  const suggested = useMemo(() => (data ? suggestTests(data) : { baselineId: null, latestId: null }), [data]);
   const model = useMemo(() => (data ? analyseClassProgress(data, { baselineId: baselineId || null, latestId: latestId || null }) : null), [data, baselineId, latestId]);
 
   // The note and focus are drafted from the data until the teacher edits them.
@@ -66,12 +67,12 @@ const ClassProgressReportDialog: React.FC<Props> = ({ groupId, groupName, onClos
     setPopupBlocked(!win);
   };
 
-  const label = (t: (typeof tests)[number]) => `${t.title} · ${longDate(t.assigned_at)} · ${t.sat} sat it`;
+  const label = (t: (typeof tests)[number]) => `${t.title} · ${longDate(t.assigned_at)} · ${t.sat} sat it${t.id === suggested.baselineId || t.id === suggested.latestId ? ' · suggested' : ''}`;
 
   return createPortal(
-    <div className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="class-progress-report-title">
+    <div className="cpr-dialog fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="class-progress-report-title">
       <button type="button" className="absolute inset-0 bg-slate-950/60" onClick={onClose} aria-label="Close progress report" />
-      <div className="relative flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+      <div className="cpr-dialog-card relative flex w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
         <div className="border-b border-slate-200 px-6 py-5">
           <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">Class progress report · for school leadership</p>
           <h3 id="class-progress-report-title" className="mt-1 text-xl font-bold text-slate-900">{groupName}</h3>
@@ -103,6 +104,12 @@ const ClassProgressReportDialog: React.FC<Props> = ({ groupId, groupName, onClos
                   ? `Averages count the ${model.matched} students who sat both tests.`
                   : 'No two tests chosen: the report compares each student\'s earlier and recent marked work and says so on the page.'}
               </p>
+              {suggested.baselineId && (baselineId !== suggested.baselineId || latestId !== (suggested.latestId ?? '')) ? (
+                <button type="button" className="text-left text-xs font-semibold text-blue-700 underline sm:col-span-2"
+                  onClick={() => { setBaselineId(suggested.baselineId ?? ''); setLatestId(suggested.latestId ?? ''); }}>
+                  Use the suggested tests
+                </button>
+              ) : null}
             </section>
 
             <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
