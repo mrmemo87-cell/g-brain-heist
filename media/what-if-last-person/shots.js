@@ -10,7 +10,7 @@ function MAKE(V, WD) {
   const r3 = (x) => +(+x).toFixed(3);
   // ---- plate anchors: [px, py(feet), h(Bo height as fraction of plate height)] ----
   const G = {
-    '01_mannequin': [0.25, 0.94, 0.62], '02_city_morning': [0.5, 0.86, 0.3], '03_highway': [0.42, 0.88, 0.3], '04_hotel': [0.5, 0.9, 0.5],
+    '01_mannequin': [0.2, 1.0, 0.62], '02_city_morning': [0.56, 0.88, 0.27], '03_highway': [0.42, 0.88, 0.3], '04_hotel': [0.5, 0.9, 0.5],
     '05_supermarket_doors': [0.52, 0.9, 0.36], '06_checkout': [0.42, 0.95, 0.6], '07_noon_city': [0.3, 0.97, 0.5], '08_empty_room': [0.42, 0.9, 0.52],
     '09_phone_night': [0.45, 0.92, 0.6], '10_blackout': [0.22, 0.99, 0.42], '11_dark_kitchen': [0.32, 0.96, 0.62], '12_tap': [0.3, 1.02, 0.8],
     '13_rotten_market': [0.45, 0.93, 0.5], '14_doors': [0.45, 0.93, 0.5], '15_home_cat': [0.38, 0.93, 0.5], '16_pavement': [0.4, 0.93, 0.48],
@@ -68,14 +68,14 @@ function MAKE(V, WD) {
   go(E(2) + 0.35, '02_city_morning', ON('02_city_morning', 2.2, 2.35, 0.02), { bo: [[0, { ...at('02_city_morning', 0.02, 0, 0.8), face: 0, ...CALM, 'face~': [0.6, 1.6], talk: 1 }]] });
   // l03 — DAY 1 joy
   lab(S(3), 'DAY 1');
-  go(E(3) + 0.3, '02_city_morning', ON('02_city_morning', 1.9, 1.7, 0.02), { bo: (D) => [[0, { ...at('02_city_morning', 0.02, 0, 0.8), ...GRIN, aL: 20, aR: 20 }], [0.5, { ...JOY, aL: 165, aR: 165, 'py~': [0.06, 2.2] }]] });
+  go(E(3) + 0.3, '02_city_morning', ON('02_city_morning', 1.9, 1.7, 0.02), { bo: (D) => [[0, { ...at('02_city_morning', 0.02, 0, 0.8), ...GRIN, aL: 20, aR: 20 }], [0.5, { ...JOY, aL: 140, aR: 140, 'py~': [0.06, 2.2] }]] });
   mus('joy', S(3) + 0.3, 0.55);
   // l04 — everyone gone
   go(wq(4, 'and'), '15_home_cat', WIDE(1.2, 1.28, 0.45, 0.6), { grade: 'brightness(1.05) saturate(0.9)', bo: [[0, { ...at('15_home_cat'), ...FLAT, open: 0.3, aL: 200, 'aL~': [8, 2], aR: 10 }], [0.7, { open: 0.7 }]] });
   go(wq(4, 'No'), '02_city_morning', WIDE(1.0, 1.08, 0.5, 0.5), { bo: [[0, { ...at('02_city_morning', 0, 0, 0.7), ...WOW, 'face~': [0.8, 0.7] }]] });
   go(wq(4, 'No', 1), '03_highway', WIDE(1.05, 1.15), { bo: [[0, { ...at('03_highway'), ...JOY, aL: 95, aR: 95 }]] });
   go(wq(4, 'No', 2), '02_city_morning', ON('02_city_morning', 1.6, 1.75, -0.1), { bo: [[0, { ...at('02_city_morning', -0.1, 0, 0.8), ...JOY, aL: 150, 'aL~': [30, 2.4], aR: 150, 'aR~': [30, 2.4, 3.1], 'tilt~': [6, 1.2] }]] });
-  go(wq(4, 'No', 3), '02_city_morning', ON('02_city_morning', 1.6, 1.75, 0.1), { bo: [[0, { ...at('02_city_morning', 0.1, 0, 0.8), ...JOY, aL: 30, aR: 30 }], [0.2, { aL: 170, aR: 170 }]], svgF: (t, b, P, d) => papers(...P(G['02_city_morning'][0] + 0.1, G['02_city_morning'][1]), b.dh / 700, Math.max(0, d - 0.2)) });
+  go(wq(4, 'No', 3), '02_city_morning', ON('02_city_morning', 1.6, 1.75, 0.1), { bo: [[0, { ...at('02_city_morning', 0.1, 0, 0.8), ...JOY, aL: 30, aR: 30 }], [0.2, { aL: 145, aR: 145 }]], svgF: (t, b, P, d) => papers(...P(G['02_city_morning'][0] + 0.1, G['02_city_morning'][1]), b.dh / 700, Math.max(0, d - 0.2)) });
   X('whoosh', wq(4, 'No', 3) + 0.2, 0.4);
   go(E(4) + 0.35, '02_city_morning', ON('02_city_morning', 1.7, 1.85, 0, -0.02), { bo: [[0, { ...at('02_city_morning', 0, -0.02, 0.8), tilt: -90, ...JOY, mouth: 0, aL: 40, 'aL~': [45, 1.4], aR: 40, 'aR~': [45, 1.4], shadow: 0 }]] });
   // l05 — car / ice cream / bed
@@ -85,7 +85,7 @@ function MAKE(V, WD) {
     fxF: (c, t) => { c.save(); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 4; for (let k = 0; k < 14; k++) { const yy = 560 + k * 26, xx = ((t * 2600 + k * 397) % 2400) - 300; c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx - 180, yy); c.stroke(); } c.restore(); } });
   X('engine', carT0, 0.55);
   go(wq(5, 'I', 2), '04_hotel', ON('04_hotel', 1.5, 1.62, -0.12), { bo: [[0, { ...at('04_hotel', -0.12), ...GRIN, open: 0.06, blink: 0, prop: 'cone', aR: 155, propL: 'cone', aL: 140, 'head~': [5, 0.8] }]] });
-  go(E(5) + 0.3, '04_hotel', WIDE(1.1, 1.18, 0.5, 0.55), { bo: [[0, { ...at('04_hotel', 0, -0.12), ...JOY, aL: 160, aR: 160, 'py~': [0.12, 1.6], 'aL~': [15, 1.6], 'aR~': [15, 1.6] }]] });
+  go(E(5) + 0.3, '04_hotel', WIDE(1.1, 1.18, 0.5, 0.55), { bo: [[0, { ...at('04_hotel', 0, -0.12), ...JOY, aL: 140, aR: 140, 'py~': [0.12, 1.6], 'aL~': [15, 1.6], 'aR~': [15, 1.6] }]] });
   for (let k = 0; k < 4; k++) X('boing', wq(5, 'I', 2) + 0.35 + k * 0.625, 0.35);
   // l06 — asleep smiling
   go(wq(6, 'That'), '04_hotel', ON('04_hotel', 1.35, 1.5, 0, 0.05), { grade: 'brightness(0.62) saturate(0.85) sepia(0.2)', look: { m: [0.6, 0.6, 0.72] },
@@ -321,7 +321,7 @@ function MAKE(V, WD) {
   X('thud', FALL + 0.25, 0.6);
   go(wq(46, 'I', 5), RUN, [[0.6, 0.55, 1.6], [0.4, 0.55, 1.6]], { bo: [[0, { ...runBo() }]], shake: 0.8 });
   go(wq(46, 'Hello.'), RUN, FACE(RUN, 1.8, 1.9), { shake: 0.5, bo: [[0, { ...runBo(), talk: 1, ...JOY, cry: 0.4 }]] });
-  go(E(46) + 0.3, RUN, ON(RUN, 1.35, 1.25), { shake: 0.6, bo: [[0, { ...runBo(), ...JOY, mouth: 0.8, cry: 0.5, aL: 160, aR: 160 }]] });
+  go(E(46) + 0.3, RUN, ON(RUN, 1.35, 1.25), { shake: 0.6, bo: [[0, { ...runBo(), ...JOY, mouth: 0.8, cry: 0.5, aL: 140, aR: 140 }]] });
   const LMP = '26_lamp', LAMP = [0.55, 0.78];
   const lampFX = (k = 1) => (c, t, b, P) => { const [x, y] = P(...LAMP); glow(c, x, y, 160 * k, 'rgba(255,225,150,A)', 0.7); };
   go(wq(47, 'A', 1), LMP, WIDE(1.0, 1.08), { grade: 'brightness(0.8) saturate(0.85)', bo: (D) => [[0, { ...at(LMP, -0.2), wk: 0.7, ...HOPE, face: 0.6, look: [1, 0.3] }], [D * 0.6, { ...at(LMP, -0.1), wk: 0, sqy: 1, 'sqy~': [0.03, 1.6], ...WOW, mouth: 0.4 }]], fxB: lampFX() });
