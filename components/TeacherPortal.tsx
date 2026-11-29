@@ -7862,13 +7862,6 @@ const TeacherPortal: React.FC<TeacherPortalProps> = ({ profile, onComplete, onLo
         document.body
       )}
 
-      {progressReportGroup ? (
-        <ClassProgressReportDialog
-          groupId={progressReportGroup.id}
-          groupName={progressReportGroup.name}
-          onClose={() => setProgressReportGroup(null)}
-        />
-      ) : null}
       {cambridgeRetakeAttempt && createPortal(
         <div className="fixed inset-0 z-[70] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="cambridge-retake-title">
           <button
@@ -10044,6 +10037,13 @@ const TeacherPortal: React.FC<TeacherPortalProps> = ({ profile, onComplete, onLo
         </div>,
         document.body
       )}
+      {progressReportGroup ? (
+        <ClassProgressReportDialog
+          groupId={progressReportGroup.id}
+          groupName={progressReportGroup.name}
+          onClose={() => setProgressReportGroup(null)}
+        />
+      ) : null}
       {navTooltip && <CollapsedNavTooltip label={navTooltip.label} anchor={navTooltip.anchor} />}
     </div>
   );
