@@ -266,3 +266,27 @@
 .itn-cr-booklist th[scope="row"], .itn-cr-booklist thead th:first-child { text-align: left; font-weight: 600; }
 .itn-cr-booklist thead th { border-top: 0; font-size: .74rem; color: var(--isn-muted, #64748b); }
 @media print { .itn-cr-grid thead tr.itn-cr-subrow th { top: auto; } .itn-cr-booksub { opacity: 1; } }
+
+/* Current level report (Visual & UX Bible 13.16): the teacher's expected bands for the school's administration. */
+.itn-lv { display: grid; gap: 1rem; }
+.itn-lv-list { display: grid; gap: .8rem; }
+.itn-lv-card { display: grid; gap: .7rem; padding: 1rem; border: 1px solid var(--isn-line, #e2e8f0); border-radius: 16px; background: #fff; }
+.itn-lv-card > header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.itn-lv-card h3 { margin: 0; font-size: 1rem; color: var(--isn-ink, #0f172a); }
+.itn-lv-card > header span { font-size: .8rem; color: var(--isn-muted, #475569); }
+.itn-lv-overall { margin: 0; display: grid; justify-items: end; }
+.itn-lv-overall span { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.itn-lv-overall strong { font-size: 1.5rem; line-height: 1.1; color: var(--isn-brand, #1d4ed8); font-variant-numeric: tabular-nums; }
+.itn-lv-skills { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem; }
+.itn-lv-skill { display: grid; gap: .25rem; align-content: start; min-width: 0; }
+.itn-lv-skill-name { font-size: .8rem; font-weight: 800; color: var(--isn-ink, #0f172a); }
+.itn-lv-skill select { min-height: 44px; width: 100%; padding: .35rem .6rem; border: 1px solid var(--isn-line, #cbd5e1); border-radius: 12px; background: #fff; color: var(--isn-ink, #0f172a); font: inherit; font-size: 1rem; font-weight: 800; }
+.itn-lv-skill select:focus-visible, .itn-lv-note input:focus-visible { outline: 3px solid #0284c7; outline-offset: 2px; }
+.itn-lv-skill.is-draft select { border-style: dashed; border-color: #b45309; background: #fffbeb; }
+.itn-lv-skill.is-saved select { border-color: #047857; }
+.itn-lv-skill small { min-height: 1.1em; font-size: .72rem; font-weight: 700; color: #92400e; }
+.itn-lv-skill.is-saved small { color: #047857; }
+.itn-lv-evidence { display: grid; gap: .1rem; font-size: .74rem; line-height: 1.35; color: var(--isn-muted, #475569); overflow-wrap: anywhere; }
+.itn-lv-note { display: grid; gap: .25rem; font-size: .76rem; font-weight: 700; color: var(--isn-muted, #475569); }
+.itn-lv-note input { min-height: 40px; padding: .35rem .7rem; border: 1px solid var(--isn-line, #cbd5e1); border-radius: 12px; background: #fff; color: var(--isn-ink, #0f172a); font: inherit; font-size: .9rem; }
+@media (max-width: 720px) { .itn-lv-skills { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

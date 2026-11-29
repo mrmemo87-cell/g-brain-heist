@@ -9,7 +9,12 @@ test('IELTS Diagnostic Bible is wired into the repository agent contract', () =>
   const agents = read('AGENTS.md');
   const bible = read('docs/ielts/IELTS_DIAGNOSTIC_BIBLE.md');
 
-  assert.match(bible, /\*\*Version:\*\* 2\.7\.5/i);
+  assert.match(bible, /\*\*Version:\*\* 2\.8\.0/i);
+  // v2.8.0 teacher's expected band: teacher-set only, staff-only, never produced by the platform or AI.
+  assert.match(bible, /### 9\.4A Teacher's expected band for the school's administration/);
+  assert.match(bible, /The platform never sets, changes, publishes or shares one\. AI never proposes one\./);
+  assert.match(bible, /It is never shown to students or parents/);
+  assert.match(bible, /nothing unsaved is stored, counted or printed/);
   // v2.7.5 mock Writing rewrite: practice for everyone, never an indicative range, reviewed on the task it rewrites.
   assert.match(bible, /## 12B\. Mock Writing on computer: rewrite after feedback, or first sitting/);
   assert.match(bible, /\*\*Rewrite \(practice\)\.\*\*[^\n]*never an indicative band range/);

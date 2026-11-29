@@ -1,8 +1,8 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.25.0
-**Effective date:** 2026-11-27\
+**Version:** 1.26.0
+**Effective date:** 2026-11-29\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
 
@@ -358,6 +358,15 @@ Every rule below applies to both kinds unless it names one. A first sitting read
 - **Class report.** First sittings form their own group ("Mock Test 1 · Writing · Computer") whose Writing cell shows the range with "indicative range", as for any mock. Rewrites are their own computer mock group ("Mock Test 1 · Writing rewrite · Computer") next to the paper group; Listening, Reading and Speaking show "—"; Writing shows "To review" until both scripts are finalized, then "Rated" with "practice · no range" and the hover note "rewrite after feedback: practice, no indicative range". Each script is also its own reviewed-Writing work column.
 - **Acceptance.** DOM tests cover the list, intro, paste blocking and event recording, the figure toggle and the result; the figure was checked at 343 px. Rendered checks at 375, 768 and 1440 px on real devices remain to be recorded before wider use.
 
+### 13.16 Current level report for administration (Diagnostic Bible section 9.4A) — v1.26.0
+
+- **Entry.** One quiet button in the class report header, "Level report for administration". It opens in place of the class report with "← Back to the class report".
+- **One card per student.** Name and class, the overall on the right, then four skill boxes (two per row at phone width). Each box is a 44 px select from "Not set" and 1.0 to 9.0 in half bands, with the evidence for that skill in muted text under it, or "No result yet · your judgement".
+- **Saved or not is never colour alone.** A saved band has a solid green border and the words "Your saved band"; a starting value or an edit has a dashed amber border and "From results · not saved" or "Changed · not saved".
+- **Actions.** "Save (n changed)" and a main "Save and print" / "Print or save as PDF". Printing saves first; only saved bands print.
+- **Print.** Brains Heist smart printing: fixed A4 portrait pages, the school's logo and name on every page, summary tiles and the distribution of overall bands on page 1, then the table; a band from the teacher's judgement alone carries an asterisk; a student with nothing saved reads "Not yet estimated"; the footer on every page starts "Not an official IELTS result." and names the teacher and date; signature lines on the last page.
+- **Words.** Always "Teacher's expected band". Never "band score", "predicted score" or "result" without that label.
+
 ## 14. Native app motivation layer — v1.4.0
 
 This section applies **only inside the installed iPhone and Android apps** (`isNativeApp()`). The website keeps sections 12.4 and 13.6 unchanged. Where this section allows more than 12.4 or 13.6, it overrides them for the app only.
@@ -385,6 +394,10 @@ The app uses one recorded sound set for Brains Heist and IELTS (public/sounds/ma
 
 ### 14.6 Honest meaning
 Blaze's size, colour and crown show only the practice streak. They never imply an IELTS level, band, readiness or progress beyond the streak; section 2's "no misleading gamification" still applies.
+
+### 14.36 Revision record — 1.26.0 (2026-11-29)
+
+Owner decision (2026-11-29): a current level report for the school's administration with the teacher's exact expected bands. New section 13.16 (Diagnostic Bible 2.8.0 section 9.4A).
 
 ### 14.35 Revision record — 1.25.0 (2026-11-27)
 
