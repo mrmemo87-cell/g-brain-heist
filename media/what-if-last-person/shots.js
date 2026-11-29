@@ -13,10 +13,10 @@ function MAKE(V, WD) {
     '01_mannequin': [0.2, 1.0, 0.62], '02_city_morning': [0.56, 0.88, 0.27], '03_highway': [0.4, 0.95, 0.42], '04_hotel': [0.55, 0.97, 0.56],
     '05_supermarket_doors': [0.5, 0.95, 0.5], '06_checkout': [0.45, 0.98, 0.56], '07_noon_city': [0.18, 1.04, 0.55], '08_empty_room': [0.28, 0.86, 0.44],
     '09_phone_night': [0.42, 0.93, 0.55], '10_blackout': [0.16, 1.08, 0.55], '11_dark_kitchen': [0.38, 0.98, 0.6], '12_tap': [0.38, 1.14, 0.78],
-    '13_rotten_market': [0.5, 0.97, 0.5], '14_doors': [0.5, 0.97, 0.5], '15_home_cat': [0.36, 0.96, 0.44], '16_pavement': [0.4, 0.95, 0.46],
+    '13_rotten_market': [0.5, 0.97, 0.5], '14_doors': [0.5, 0.97, 0.5], '15_home_cat': [0.36, 0.96, 0.44], '16_pavement': [0.52, 0.95, 0.46],
     '17_birthday': [0.42, 0.98, 0.48], '18_dinner': [0.42, 0.9, 0.42], '19_pharmacy': [0.45, 0.96, 0.5], '20_stairs': [0.5, 0.96, 0.45],
     '21_dead_cars': [0.42, 0.95, 0.42], '22_mall_deer': [0.35, 0.95, 0.36], '23_stars': [0.3, 1.08, 0.5], '24_far_light': [0.24, 1.1, 0.62],
-    '25_run_road': [0.4, 0.93, 0.36], '26_lamp': [0.72, 0.95, 0.45], '27_writing': [0.5, 0.9, 0.2], '28_queue': [0.5, 0.96, 0.5], '29_sunrise': [0.33, 1.07, 0.56],
+    '25_run_road': [0.4, 0.93, 0.36], '26_lamp': [0.56, 0.95, 0.42], '27_writing': [0.5, 0.9, 0.2], '28_queue': [0.5, 0.96, 0.5], '29_sunrise': [0.33, 1.07, 0.56],
   };
   const at = (img, dx = 0, dy = 0, hk = 1) => ({ px: G[img][0] + dx, py: G[img][1] + dy, h: G[img][2] * hk });
   // camera helpers: wide plate view, or framed on Bo's anchor (body centre)
@@ -285,8 +285,9 @@ function MAKE(V, WD) {
   go(wq(40, 'My'), DC, FACE(DC, 1.7, 1.8), { bo: [[0, { ...at(DC), face: 0, look: [0, 0], smile: 0.2, brow: 0.5, talk: 1 }]] });
   go(E(40) + 0.5, DC, WIDE(1.3, 1.0), { bo: [[0, { ...at(DC), wk: 0.6, face: 0.4 }]], cat: [[0, { ...catAt(DC, 0.08), pose: 'walk', wk: 1, dir: 1 }]], fxF: (c, t, b, P) => { const [x, y] = P(G[DC][0], G[DC][1] - 0.03); const r = lerp(900, 170, es(t, wq(40, 'shrank') - 0.2, E(40))); c.save(); c.strokeStyle = 'rgba(255,211,77,.85)'; c.setLineDash([22, 16]); c.lineWidth = 6; c.beginPath(); c.ellipse(x, y, r, r * 0.35, 0, 0, 7); c.stroke(); c.restore(); } });
   go(wq(41, 'Deer'), DC, WIDE(1.6, 1.75, 0.5, 0.82), {});
+  const deer = (x, y, s, d) => `<g transform="translate(${n(x)},${n(y)}) scale(${n(-s)},${n(s)})" filter="url(#lit)"><ellipse cx="0" cy="-150" rx="95" ry="48" fill="#9a6a3e" stroke="#1b1936" stroke-width="6"/><ellipse cx="-60" cy="-140" rx="22" ry="18" fill="#f1e3c8"/>${[-60, -35, 45, 70].map((lx, i) => `<rect x="${lx - 9}" y="-118" width="18" height="118" rx="8" fill="#86592f" stroke="#1b1936" stroke-width="5" transform="rotate(${n(Math.sin(d * 5 + i * 1.7) * 14)} ${lx} -118)"/>`).join('')}<path d="M 70 -180 L 110 -270" stroke="#1b1936" stroke-width="40" stroke-linecap="round"/><path d="M 70 -180 L 110 -270" stroke="#9a6a3e" stroke-width="28" stroke-linecap="round"/><ellipse cx="130" cy="-285" rx="42" ry="28" fill="#9a6a3e" stroke="#1b1936" stroke-width="6"/><circle cx="142" cy="-292" r="6" fill="#17152e"/><circle cx="170" cy="-280" r="7" fill="#17152e"/><path d="M 108 -305 L 90 -360 M 96 -340 L 70 -350 M 120 -308 L 128 -365 M 126 -345 L 150 -360" stroke="#5a3d22" stroke-width="8" stroke-linecap="round"/><ellipse cx="92" cy="-300" rx="10" ry="20" fill="#9a6a3e" stroke="#1b1936" stroke-width="5" transform="rotate(-40 92 -300)"/></g>`;
   const MALL = '22_mall_deer';
-  go(wq(41, 'The', 2), MALL, WIDE(1.0, 1.1), { bo: [[0, { ...at(MALL), face: 0.5, look: [1, -0.2], ...CALM }]], cat: [[0, { ...catAt(MALL, 0.06), pose: 'sit', dir: 1 }]] });
+  go(wq(41, 'The', 2), MALL, WIDE(1.0, 1.1), { bo: [[0, { ...at(MALL), face: 0.5, look: [1, -0.2], ...CALM }]], cat: [[0, { ...catAt(MALL, 0.06), pose: 'sit', dir: 1 }]], svgB: (t, b, P, d) => deer(...P(0.62 + d * 0.025, 0.82), b.dh / 1500, d) + deer(...P(0.75 + d * 0.02, 0.79), b.dh / 1800, d + 0.7) });
   go(wq(41, 'Not'), MALL, WIDE(1.25, 1.35, 0.55, 0.5), { bo: [[0, { ...at(MALL), face: 0.5, look: [1, -0.4], smile: 0.5, brow: 0.6 }]], cat: [[0, { ...catAt(MALL, 0.06), pose: 'sit', dir: 1 }]], svgF: (t, b, P, d) => bird(...P(0.2 + d * 0.12, 0.25 - d * 0.02), b.dh / 900, t) });
   go(E(41) + 0.5, MALL, ON(MALL, 1.6, 1.7), { bo: [[0, { ...at(MALL), face: 0.4, look: [1, -0.3], smile: 0.4, brow: 0.8, open: 0.9 }]], cat: [[0, { ...catAt(MALL, 0.06), pose: 'sit', dir: 1 }]] });
   const SKY = '23_stars', BOOM = wq(42, 'exploded.');
@@ -305,7 +306,7 @@ function MAKE(V, WD) {
   // =====================================================================================
   // YEAR 2 — the light, the run, the lamp
   lab(S(45), 'YEAR 2');
-  const FAR = '24_far_light', LIGHT = [0.645, 0.575];
+  const FAR = '24_far_light', LIGHT = [0.63, 0.76];
   const farGlow = (k = 1) => (c, t, b, P) => { const [x, y] = P(...LIGHT); glow(c, x, y, 80 * k, 'rgba(255,200,110,A)', 0.8 + 0.2 * Math.sin(t * 5)); };
   go(wq(45, 'I'), FAR, WIDE(1.0, 1.05), { fin: 0.5, bo: [[0, { ...at(FAR), back: 1 }]], fxB: farGlow() });
   go(wq(45, 'Far'), FAR, FACE(FAR, 1.8, 1.9), { bo: [[0, { ...at(FAR), face: 0.7, look: [1, -0.3], ...WOW, mouth: 0.5 }]] , fxB: farGlow() });
@@ -321,7 +322,7 @@ function MAKE(V, WD) {
   go(wq(46, 'I', 5), RUN, [[0.6, 0.55, 1.6], [0.4, 0.55, 1.6]], { bo: [[0, { ...runBo() }]], shake: 0.8 });
   go(wq(46, 'Hello.'), RUN, FACE(RUN, 1.8, 1.9), { shake: 0.5, bo: [[0, { ...runBo(), talk: 1, ...JOY, cry: 0.4 }]] });
   go(E(46) + 0.3, RUN, ON(RUN, 1.35, 1.25), { shake: 0.6, bo: [[0, { ...runBo(), ...JOY, mouth: 0.8, cry: 0.5, aL: 140, aR: 140 }]] });
-  const LMP = '26_lamp', LAMP = [0.9, 0.7];
+  const LMP = '26_lamp', LAMP = [0.684, 0.545];
   const lampFX = (k = 1) => (c, t, b, P) => { const [x, y] = P(...LAMP); glow(c, x, y, 160 * k, 'rgba(255,225,150,A)', 0.7); };
   go(wq(47, 'A', 1), LMP, WIDE(1.0, 1.08), { grade: 'brightness(0.8) saturate(0.85)', bo: (D) => [[0, { ...at(LMP, -0.2), wk: 0.7, ...HOPE, face: 0.6, look: [1, 0.3] }], [D * 0.6, { ...at(LMP, -0.1), wk: 0, sqy: 1, 'sqy~': [0.03, 1.6], ...WOW, mouth: 0.4 }]], fxB: lampFX() });
   go(wq(47, 'for'), LMP, WIDE(2.0, 2.3, LAMP[0], LAMP[1] - 0.08), { grade: 'brightness(0.8) saturate(0.85)', fxB: lampFX(2) });
@@ -334,7 +335,7 @@ function MAKE(V, WD) {
   // I WAS HERE / what I miss / the ending
   const WR = '27_writing', WRITE_T = wq(49, 'I', 1);
   const paint = (c, t, b, P, t0, t1, x, y, size, rot = 0) => { const txt = 'I WAS HERE', u = seg(t, t0, t1); const [px, py] = P(x, y); c.save(); c.translate(px, py); c.rotate(rot); c.font = `900 ${size * b.dw / 1920}px Inter`; c.textAlign = 'left'; c.textBaseline = 'middle'; const full = c.measureText(txt).width; c.beginPath(); c.rect(-full / 2, -size, full * u, size * 2); c.clip(); c.fillStyle = 'rgba(250,250,245,.92)'; c.fillText(txt, -full / 2, 0); c.restore(); };
-  go(wq(49, 'On'), PAV, ON(PAV, 1.3, 1.35, 0.05), { bo: [[0, { ...at(PAV, -0.05), prop: 'roller', aR: 150, 'aR~': [20, 1.3], face: 0.6, look: [1, -0.5], ...CALM }]], fxB: (c, t, b, P) => paint(c, t, b, P, S(49) + 0.3, wq(49, 'On') + 0.2, 0.62, 0.52, 120) });
+  go(wq(49, 'On'), PAV, ON(PAV, 1.3, 1.35, -0.12), { bo: [[0, { ...at(PAV, -0.12), prop: 'roller', aR: 150, 'aR~': [20, 1.3], face: -0.6, look: [-1, -0.5], ...CALM }]], fxB: (c, t, b, P) => paint(c, t, b, P, S(49) + 0.3, wq(49, 'On') + 0.2, 0.33, 0.43, 90, -0.05) });
   go(wq(49, 'On', 2), '21_dead_cars', WIDE(1.2, 1.3, 0.5, 0.7), { fxB: (c, t, b, P) => paint(c, t, b, P, wq(49, 'On', 1) - 0.4, wq(49, 'On', 1) + 0.6, 0.55, 0.7, 130, -0.04), bo: [[0, { ...at('21_dead_cars', -0.25), prop: 'roller', aR: 60, back: 1 }]] });
   go(wq(49, 'I', 1), WR, WIDE(1.0, 1.15, 0.5, 0.5), { fxB: (c, t, b, P) => paint(c, t, b, P, wq(49, 'On', 2) + 0.2, wq(49, 'read.'), 0.5, 0.5, 200, -0.12) });
   go(E(49) + 0.7, WR, WIDE(1.15, 0.95, 0.5, 0.5), { fxB: (c, t, b, P) => paint(c, t, b, P, 0, 1, 0.5, 0.5, 200, -0.12) });
@@ -375,7 +376,7 @@ function MAKE(V, WD) {
   for (const sh0 of SHOTS) { const ad = ADD[sh0.img]; if (!ad || (['23_stars', '29_sunrise', '24_far_light'].includes(sh0.img) && !sh0.bo)) continue; const k = ad[0], prev = sh0[k]; sh0[k] = (t, b, P, d) => (k === 'svgB' ? ad[1](t, b, P) + (prev ? prev(t, b, P, d) : '') : (prev ? prev(t, b, P, d) : '') + ad[1](t, b, P)); }
   for (const sh0 of SHOTS) {
     if (sh0.img === '23_stars') { const prev = sh0.fxB; sh0.fxB = (c, t, b, P, d) => { const [, y0] = P(0, 0.72); const g = c.createLinearGradient(0, y0, 0, y0 + 0.2 * b.dh); g.addColorStop(0, 'rgba(4,6,12,0)'); g.addColorStop(0.35, 'rgba(4,6,12,.92)'); g.addColorStop(1, 'rgba(4,6,12,.98)'); c.fillStyle = g; c.fillRect(0, y0, 1920, 1080); if (prev) prev(c, t, b, P, d); }; }
-    if (sh0.img === '26_lamp') { const prev = sh0.fxB; sh0.fxB = (c, t, b, P, d) => { const [x, y] = P(0.72, 0.33); const g = c.createRadialGradient(x, y, 0, x, y, 0.2 * b.dw); g.addColorStop(0, 'rgba(8,12,20,.85)'); g.addColorStop(1, 'rgba(8,12,20,0)'); c.fillStyle = g; c.fillRect(0, 0, 1920, 1080); if (prev) prev(c, t, b, P, d); }; }
+    if (sh0.img === '26_lamp') { const prev = sh0.fxB; sh0.fxB = (c, t, b, P, d) => { const [x, y] = P(0.5, 0.48); const g = c.createRadialGradient(x, y, 0, x, y, 0.16 * b.dw); g.addColorStop(0, 'rgba(8,12,20,.85)'); g.addColorStop(1, 'rgba(8,12,20,0)'); c.fillStyle = g; c.fillRect(0, 0, 1920, 1080); if (prev) prev(c, t, b, P, d); }; }
   }
   // ---- captions (script words, auto-chunked, phrases shown as numbers) ----
   const DISP = { l01: [['forty-one.', '41.']], l05: [['five star', '5-STAR']], l10: [['five past twelve,', '12:05,']], l13: [['twenty fourteen,', '2014,']], l14: [['fifteen minutes', '15 MINUTES']], l16: [['one hundred and ninety times.', '190 TIMES.'], ['Two out of three', '2 OUT OF 3']], l17: [['fifteen minutes.', '15 MINUTES.']], l20: [['thirty one times.', '31 TIMES.'], ['four words', '4 WORDS']] };
