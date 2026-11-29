@@ -1,0 +1,7 @@
+narr_raw/
+voice/
+*.wav
+stills/
+frames/
+sb-*.jpg
+data.js
