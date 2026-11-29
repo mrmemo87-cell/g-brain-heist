@@ -71,7 +71,7 @@ function boSVG(s, t, b) {
     const [x, y] = P((o.px ?? 0.5) + ox, (o.py ?? 0.9) + oy), hp = (o.h ?? 0.5) * b.dh;
     if (isCat) { for (const k of Object.keys(o)) if (k.endsWith('~')) { const [amp, f, ph] = o[k]; const bk = k.slice(0, -1); o[bk] = (o[bk] || 0) + amp * Math.sin(2 * PI * f * t + (ph || 0)); } const sc = hp / 200; const st = Object.assign({}, o, { x, y, s: sc, t, walk: (o.wk || 0) * t * 2 * PI }); let sh = `<ellipse cx="${n(x)}" cy="${n(y + 3)}" rx="${n(80 * sc)}" ry="${n(14 * sc)}" fill="#000" opacity=".4" filter="url(#soft)"/>`; return sh + `<g filter="url(#lit)">${QUEUE(st)}</g>`; }
     const q = Object.assign({ hd: 1 }, o, { tt: t });
-    for (const k of Object.keys(o)) if (k.endsWith('~')) { const [amp, f, ph] = o[k]; const bk = k.slice(0, -1); q[bk] = (q[bk] || 0) + amp * Math.sin(2 * PI * f * t + (ph || 0)); }
+    for (const k of Object.keys(o)) if (k.endsWith('~')) { const [amp, f, ph] = o[k]; const bk = k.slice(0, -1); q[bk] = (q[bk] ?? ({ sqy: 1, open: 1 })[bk] ?? 0) + amp * Math.sin(2 * PI * f * t + (ph || 0)); }
     if (o.wk) { q.walk = t * o.wk * 2 * PI; q.bob = -Math.abs(Math.sin(q.walk)) * 10 * hp / 480; }
     if (o.talk) q.mouth = wordActive(t) ? 0.25 + 0.35 * Math.abs(Math.sin(t * 17)) : (o.mouth || 0);
     if (o.shiver) { q.tilt = (q.tilt || 0) + Math.sin(t * 31) * o.shiver * 1.5; }
