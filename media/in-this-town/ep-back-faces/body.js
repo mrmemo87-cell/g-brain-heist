@@ -1,7 +1,7 @@
 // In This Town — back-faces that say the truth. Shots, gags, captions.
 const CAPS = {
   c02: 'THE FRONT SAYS|WHAT\'S <tspan fill="#ffd54d">POLITE.</tspan>', c03: 'THE BACK SAYS|WHAT\'S <tspan fill="#ffd54d">REAL.</tspan>',
-  d1: 'FEWER THAN SIX LIES IN YOUR LIFE?|YOUR BACK-FACE IS <tspan fill="#ffd54d">BEAUTIFUL.</tspan>', d2: 'LIE A LOT… AND IT GETS UGLY.|<tspan fill="#ffd54d">VERY UGLY.</tspan>',
+  d1: 'FEWER THAN SIX LIES|IN YOUR WHOLE LIFE?|YOUR BACK-FACE IS <tspan fill="#ffd54d">BEAUTIFUL.</tspan>', d2: 'LIE A LOT… AND IT GETS UGLY.|<tspan fill="#ffd54d">VERY UGLY.</tspan>',
   c04: '“SO NICE TO SEE YOU!”', c05: 'THE BACK: “I CROSSED THE|STREET TO <tspan fill="#ffd54d">AVOID YOU.</tspan>”',
   c06: '“I LOVE THE GIFT!”', c07: 'THE BACK: “IT’S GOING IN|THE CUPBOARD. <tspan fill="#ffd54d">FOREVER.</tspan>”',
   c08: 'THE TEACHER: “THERE ARE|NO STUPID QUESTIONS.”', c09: 'HER BACK: “THAT|WAS <tspan fill="#ffd54d">ONE.</tspan>”',
@@ -114,8 +114,8 @@ const SC = {
     return g; },
   date(t) { let g = ROOM(t, '#ffd6dc', '#8a5a3c');
     for (const [x, y] of [[180, 520], [540, 440], [900, 520]]) g += `<g transform="translate(${x},${y})">` + BLK(-34, -20, 0, 14, '#ff5f8f', 6) + BLK(0, -20, 34, 14, '#ff5f8f', 6) + BLK(-20, 14, 20, 40, '#ff5f8f', 6) + `</g>`;
-    const a0 = s_('c17'), sp = (t - a0) * (3 + (t - a0) * 2.5), fall = es(t, s_('c18') + 0.9, s_('c18') + 1.3);
-    const spinP = (x, o, ph) => { const u = ((sp + ph) % 2) / 2, c = Math.cos(u * 2 * PI); return `<g transform="translate(${x},0) scale(${n(Math.max(0.06, Math.abs(c)))},1) translate(${-x},0)">` + PERSON(x, GROUND + 70, 1.0, Object.assign({}, o, Math.abs((u * 2) % 2 - 1) < 0.5 ? { backFace: 1, tag: 0, lies: x < 500 ? 11 : 8 } : {}), t) + `</g>`; };
+    const a0 = s_('c17'), sp = (t - a0) * (2.2 + Math.min(t - a0, 2.5) * 0.9), fall = es(t, s_('c18') + 0.9, s_('c18') + 1.3);
+    const spinP = (x, o, ph) => { const u = ((sp + ph) % 2) / 2, c = Math.cos(u * 2 * PI); return `<g transform="translate(${x},0) scale(${n(Math.max(0.06, Math.abs(c), fall))},1) translate(${-x},0)">` + PERSON(x, GROUND + 70, 1.0, Object.assign({}, o, Math.abs((u * 2) % 2 - 1) < 0.5 ? { backFace: 1, tag: 0, lies: x < 500 ? 11 : 8 } : {}), t) + `</g>`; };
     { g += `<g transform="rotate(${n(-fall * 85)},300,${GROUND + 70})">` + spinP(300, { shirt: '#3b82c4', hair: 'spiky', hairC: '#3a2a1a', mouth: 'grin' }, 0) + `</g><g transform="rotate(${n(fall * 85)},780,${GROUND + 70})">` + spinP(780, { shirt: '#c9b8ff', dress: 1, hair: 'long', hairC: '#7a4a2a', mouth: 'grin' }, 1) + `</g>`; }
     if (t > s_('c18')) for (let i = 0; i < 4; i++) { const a = t * 4 + i * 1.6; for (const cx of [300, 780]) g += `<g transform="translate(${n(cx + Math.cos(a) * 90)},${n(GROUND - 470 + Math.sin(a) * 20 + fall * 300)}) rotate(45)"><rect x="-11" y="-11" width="22" height="22" fill="#ffd166" stroke="${OUT}" stroke-width="3"/></g>`; }
     g += CAT(540, GROUND + 90, 0.55, t, MEH({ c: 'orange', look: [Math.sin(t * 6), -0.6] }));
@@ -147,7 +147,7 @@ const SC = {
   cat(t) { let g = ROOM(t, '#fff1c9', '#c7a07a'); const u = es(t, WH('c23'), WH('c23') + 0.28), c = Math.cos(u * PI);
     g += TABLE(560, 1000, 1060);
     g += `<g transform="translate(700,${GROUND + 30}) rotate(70)">` + BLK(-30, -40, 30, 20, '#ffffff', 8) + `</g><ellipse cx="760" cy="${GROUND + 50}" rx="90" ry="16" fill="#8fc7e8" opacity=".7"/>`;
-    g += `<g transform="translate(420,0) scale(${n(Math.max(0.06, Math.abs(c)))},1) translate(-420,0)">` + CAT(420, GROUND + 60, 1.2, t, u > 0.5 ? { c: 'orange', meh: 1, look: [0, 0] } : { c: 'orange', look: [0.3, -0.2] }) + `</g>`;
+    g += `<g transform="translate(420,0) scale(${n(Math.max(0.06, Math.abs(c), fall))},1) translate(-420,0)">` + CAT(420, GROUND + 60, 1.2, t, u > 0.5 ? { c: 'orange', meh: 1, look: [0, 0] } : { c: 'orange', look: [0.3, -0.2] }) + `</g>`;
     if (u > 0.5) { for (let k2 = 0; k2 < 5; k2++) { const a = t * 2 + k2 * 1.3; g += `<g transform="translate(${n(420 + Math.cos(a) * 140)},${n(GROUND - 200 + Math.sin(a) * 80)}) rotate(45) scale(${n(0.7 + 0.3 * Math.sin(t * 6 + k2))})"><rect x="-10" y="-10" width="20" height="20" fill="#fff59d" stroke="#f9a825" stroke-width="2"/></g>`; } g += `<g transform="translate(420,${GROUND + 110})"><rect x="-80" y="-22" width="160" height="44" rx="10" fill="#fff59d" stroke="${OUT}" stroke-width="4"/><text x="0" y="11" font-size="30" text-anchor="middle" fill="#2e7d32" font-family="Fredoka" font-weight="700">LIES: 0</text></g>`; }
     if (u < 0.5 && t > s_('c23') + 0.6) for (let i = 0; i < 3; i++) { const p = (t * 0.8 + i / 3) % 1; g += T(420 + (i - 1) * 90, 760 - p * 120, 'purr', 44, '#ff8fab', { op: n(1 - p), sw: 6 }); }
     if (t > s_('c24') + 0.1) g += YB(440, 560, 'I knocked it off|the table. And I\'d|do it again.', t, s_('c24') + 0.25, -20, 54) + DING(t, s_('c24') + 0.25, 440, 380);

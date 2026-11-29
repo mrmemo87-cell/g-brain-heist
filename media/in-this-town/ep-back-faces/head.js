@@ -186,7 +186,7 @@ function CAPTION(t) {
   let id = null;
   for (const k of Object.keys(CAPS)) { const q = V[k]; const next = Object.values(V).filter((v) => v.s > q.s).sort((a, b) => a.s - b.s)[0]; const end = next ? Math.min(next.s, q.e + 1.0) : q.e + 3; if (t >= q.s - 0.05 && t < end) id = k; }
   if (!id) return '';
-  const lines = CAPS[id].split('|'), size = lines.some((l) => l.replace(/<[^>]+>/g, '').length > 22) ? 66 : 82, k = pop(t, V[id].s - 0.05, 0.16) * (1 + 0.12 * Math.max(0, 1 - (t - V[id].s) / 0.25));
+  const lines = CAPS[id].split('|'), mx = Math.max(...lines.map((l) => l.replace(/<[^>]+>/g, '').length)), size = mx > 25 ? 58 : mx > 22 ? 66 : 82, k = pop(t, V[id].s - 0.05, 0.16) * (1 + 0.12 * Math.max(0, 1 - (t - V[id].s) / 0.25));
   const y0 = 1640 - (lines.length - 1) * size * 0.55;
   let g = `<g transform="translate(540,${n(y0)}) scale(${n(k)})">`;
   lines.forEach((l, i) => { g += T(0, i * size * 1.12, l, size, '#ffffff', { sw: size * 0.2 }); });
