@@ -172,11 +172,11 @@ function ROOM(t, wall, floor, o = {}) {
   g += `<rect x="0" y="${GROUND - 44}" width="1080" height="24" fill="#fff" stroke="${OUT}" stroke-width="3"/>`;
   return g;
 }
-let BUBCLAMP = 1;
+let BUBCLAMP = 1, VIS = [130, 830];
 function BUB(x, y, txt, t, ta, tail = 0, size = 60, w0, fill = '#fff') {
   if (t < ta) return '';
   const k = pop(t, ta), lines = txt.split('|'), w = w0 || Math.max(...lines.map((l) => l.length)) * size * 0.56 + 80, h = lines.length * size * 1.15 + 50;
-  const x0 = x; x = BUBCLAMP ? Math.max(130 + w / 2, Math.min(830 - w / 2, x)) : x; tail += x0 - x;
+  const x0 = x; x = BUBCLAMP ? Math.max(VIS[0] + 20 + w / 2, Math.min(VIS[1] - 20 - w / 2, x)) : x; tail += x0 - x;
   let g = `<g transform="translate(${n(x)},${n(y)}) scale(${n(k)})">`;
   g += `<path d="M ${-w / 2 + 40} ${-h / 2} H ${w / 2 - 40} Q ${w / 2} ${-h / 2} ${w / 2} ${-h / 2 + 40} V ${h / 2 - 40} Q ${w / 2} ${h / 2} ${w / 2 - 40} ${h / 2} H ${tail + 30} L ${tail} ${h / 2 + 50} L ${tail - 20} ${h / 2} H ${-w / 2 + 40} Q ${-w / 2} ${h / 2} ${-w / 2} ${h / 2 - 40} V ${-h / 2 + 40} Q ${-w / 2} ${-h / 2} ${-w / 2 + 40} ${-h / 2} Z" fill="${fill}" stroke="${OUT}" stroke-width="${LW}" stroke-linejoin="round"/>`;
   lines.forEach((l, i) => { g += T(0, -h / 2 + 25 + size * 0.92 + i * size * 1.15, l, size, OUT, { flat: 1 }); });

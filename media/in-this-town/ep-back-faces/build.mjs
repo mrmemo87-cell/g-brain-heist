@@ -6,12 +6,16 @@ const dur = (f) => parseFloat(execFileSync('ffprobe', ['-v', 'error', '-show_ent
 const TRIM = 'silenceremove=start_periods=1:start_threshold=-42dB,areverse,silenceremove=start_periods=1:start_threshold=-42dB,areverse';
 fs.mkdirSync('voice', { recursive: true });
 const N = 29, id = (i) => 'c' + String(i).padStart(2, '0');
-for (let i = 0; i < N; i++) ff(['-i', `narr_raw/${String(i).padStart(3, '0')}.wav`, '-af', `asetrate=24000*0.91,aresample=44100,atempo=0.99,bass=g=3:f=120,${TRIM}`, `voice/${id(i + 1)}.wav`]);
+const chain = (src, dst) => ff(['-i', src, '-af', `asetrate=24000*0.91,aresample=44100,atempo=0.99,bass=g=3:f=120,${TRIM}`, dst]);
+for (let i = 0; i < N; i++) chain(`narr_raw/${String(i).padStart(3, '0')}.wav`, `voice/${id(i + 1)}.wav`);
+for (let i = 0; i < 6; i++) chain(`narr_new/${String(i).padStart(3, '0')}.wav`, `voice/d${i + 1}.wav`);
 // gaps: polite line -> 0.3 s beat -> whip turn -> truth (≈0.85 s); scene changes ≈0.6 s
 const G = { c01: 0.2, c02: 0.5, c03: 0.25, c04: 0.6, c05: 0.85, c06: 0.7, c07: 0.85, c08: 0.8, c09: 0.85, c10: 0.8, c11: 0.85, c12: 0.8, c13: 0.5, c14: 0.5,
   c15: 0.8, c16: 0.85, c17: 0.8, c18: 0.5, c19: 1.0, c20: 0.5, c21: 0.9, c22: 0.4, c23: 0.9, c24: 0.85, c25: 0.9, c26: 0.7, c27: 0.6, c28: 0.8, c29: 1.1 };
+Object.assign(G, { d1: 0.5, d2: 0.4, d3: 0.4, d4: 0.9, d5: 0.4, d6: 0.4 });
+const ORDER = 'c01 c02 c03 d1 d2 c04 c05 c06 c07 c08 c09 c10 c11 c12 c13 c14 c15 c16 c17 c18 c19 c20 c21 d3 c23 c24 d4 d5 c25 c26 c27 c28 d6 c29'.split(' ');
 const V = {}; let t = 0;
-for (let i = 1; i <= N; i++) { t += G[id(i)]; const d = dur(`voice/${id(i)}.wav`); V[id(i)] = { s: +t.toFixed(3), e: +(t + d).toFixed(3) }; t += d; }
+for (const k of ORDER) { t += G[k]; const d = dur(`voice/${k}.wav`); V[k] = { s: +t.toFixed(3), e: +(t + d).toFixed(3) }; t += d; }
 const total = +(t + 2.6).toFixed(2);
 fs.writeFileSync('data.js', 'window.EP=' + JSON.stringify({ fps: 30, total, V, C: {} }) + ';');
 console.log('total', total);
@@ -25,7 +29,7 @@ ff(['-f', 'lavfi', '-i', "aevalsrc='0.4*sin(2*PI*(300+200*sin(2*PI*3*t))*t)':s=4
 const S = [];
 const wh = (pid) => V[pid].e + 0.3;
 for (const [p, tr] of [['c04', 'c05'], ['c06', 'c07'], ['c08', 'c09'], ['c10', 'c11'], ['c15', 'c16']]) { S.push(['whip.wav', wh(p), 0.7], ['ding.wav', V[tr].s + 0.35, 0.55]); }
-S.push(['whip.wav', V.c03.s - 0.25, 0.6], ['whip.wav', V.c26.s + 0.5, 0.6], ['ding.wav', V.c27.s + 0.6, 0.55], ['ding.wav', V.c28.s + 0.3, 0.55]);
+S.push(['whip.wav', V.d1.s + 1.2, 0.6], ['whip.wav', V.d2.s + 0.6, 0.6], ['whip.wav', V.d4.s + 0.8, 0.6], ['whip.wav', V.d5.s + 1.8, 0.6], ['ding.wav', V.d6.s + 0.3, 0.5], ['whip.wav', V.c03.s - 0.25, 0.6], ['whip.wav', V.c26.s + 0.5, 0.6], ['ding.wav', V.c27.s + 0.6, 0.55], ['ding.wav', V.c28.s + 0.3, 0.55]);
 S.push(['ding.wav', V.c19.s + 0.3, 0.5], ['ding.wav', V.c20.s + 0.3, 0.5], ['whip.wav', V.c23.e + 0.3, 0.6], ['ding.wav', V.c24.s + 0.25, 0.55], ['purr.wav', V.c23.s + 0.6, 0.6]);
 for (let k = 0; k < 6; k++) S.push(['whip.wav', V.c17.s + 0.3 + k * Math.max(0.18, 0.5 - k * 0.06), 0.35]);
 S.push(['dizzy.wav', V.c18.s, 0.4], ['thud.wav', V.c18.s + 1.25, 0.7], ['thud.wav', V.c18.s + 1.3, 0.6]);

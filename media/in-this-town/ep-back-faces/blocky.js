@@ -153,15 +153,23 @@ function DUST(x, y, t, tl, s = 1) {
   return g;
 }
 
-// the back-face: same face style, deadpan and unimpressed (or a rare warm smile)
+// the back-face: shows how much you've lied. <6 lies = beautiful; lots = cartoon-ugly (warts, crooked teeth, green, flies)
 function BACKFACE(o, t, x) {
-  const ey = -306, my = -268, warm = o.warm;
+  const ey = -306, my = -268, L = o.lies ?? 50, pretty = L < 6, u = pretty ? 0 : cl(Math.log10(Math.max(6, L)) / 4), warm = o.warm || pretty;
   let g = '';
+  if (pretty) g += `<rect x="-64" y="-364" width="128" height="118" fill="#fff6d0" opacity=".35"/>`;
+  else g += `<rect x="-64" y="-364" width="128" height="118" fill="#7cb342" opacity="${n(0.12 + u * 0.38)}"/>`;
   for (const i of [-1, 1]) {
-    g += `<rect x="${i * 24 - 9}" y="${ey - 4}" width="18" height="12" fill="${OUT}"/><rect x="${i * 24 - 14}" y="${ey - 10}" width="28" height="8" fill="${o.skin || '#f6c9a0'}" stroke="${OUT}" stroke-width="3"/>`;
-    g += `<rect x="${i * 24 - 13}" y="${ey - 24 - (i > 0 && !warm ? 4 : 0)}" width="26" height="5" fill="${OUT}"/>`;
+    if (pretty) { g += `<rect x="${i * 24 - 10}" y="${ey - 12}" width="20" height="22" rx="3" fill="${OUT}"/><rect x="${i * 24 - 3}" y="${ey - 8}" width="7" height="7" fill="#fff"/>` + [-1, 0, 1].map((k) => `<line x1="${i * 24 + k * 7}" y1="${ey - 12}" x2="${i * 24 + k * 11}" y2="${ey - 24}" stroke="${OUT}" stroke-width="3"/>`).join('') + `<rect x="${i * 44 - 11}" y="-284" width="22" height="12" fill="#ff7aa0" opacity=".75"/>`; }
+    else { const sag = u * 8; g += `<rect x="${i * 24 - 9}" y="${ey - 4 + sag * 0.3}" width="18" height="12" fill="${OUT}"/><rect x="${i * 24 - 14}" y="${ey - 10}" width="28" height="${n(8 + sag * 0.4)}" fill="${o.skin || '#f6c9a0'}" stroke="${OUT}" stroke-width="3"/><path d="M ${i * 24 - 13} ${ey + 12} q 13 ${n(6 + sag)} 26 0" stroke="${OUT}" stroke-width="3" fill="none" opacity="${n(0.3 + u * 0.6)}"/>`;
+      g += `<rect x="${i * 24 - 13}" y="${ey - 24 - (i > 0 ? 6 * u + 3 : 0)}" width="26" height="5" fill="${OUT}" transform="rotate(${i > 0 ? n(u * 14) : n(-u * 8)},${i * 24},${ey - 22})"/>`; }
   }
-  if (warm) g += `<path d="M -20 ${my - 4} L -20 ${my + 4} L 20 ${my + 4} L 20 ${my - 4}" stroke="${OUT}" stroke-width="4.5" fill="none"/>` + [-1, 1].map((i) => `<rect x="${i * 44 - 10}" y="-282" width="20" height="10" fill="#ff8fa3" opacity=".6"/>`).join('');
+  if (warm) g += `<path d="M -22 ${my - 6} L -22 ${my + 4} L 22 ${my + 4} L 22 ${my - 6}" stroke="${OUT}" stroke-width="4.5" fill="none"/>`;
+  else if (u > 0.45) g += `<rect x="-24" y="${my - 6}" width="48" height="14" fill="#5a1d2a" stroke="${OUT}" stroke-width="3"/>` + [-16, -4, 8].map((tx, k) => `<rect x="${tx}" y="${my - 6 + (k % 2) * 3}" width="9" height="${8 - (k % 2) * 3}" fill="#f2e6a0" stroke="${OUT}" stroke-width="1.5" transform="rotate(${k * 9 - 9},${tx + 4},${my})"/>`).join('');
   else g += `<line x1="-18" y1="${my + 2}" x2="18" y2="${my + 2}" stroke="${OUT}" stroke-width="4.5"/>`;
+  if (!pretty) { const nw = Math.round(u * 5); for (let k = 0; k < nw; k++) { const wx = [-46, 38, -30, 50, 10][k], wy = [-336, -290, -258, -342, -330][k]; g += `<rect x="${wx - 5}" y="${wy - 5}" width="10" height="10" fill="#8d6e3f" stroke="${OUT}" stroke-width="2"/><rect x="${wx - 1}" y="${wy - 9}" width="2" height="5" fill="${OUT}"/>`; } }
+  if (pretty) for (let k = 0; k < 4; k++) { const a = t * 2 + k * 1.6, r = 0.6 + 0.4 * Math.sin(t * 6 + k); g += `<g transform="translate(${n(Math.cos(a) * 90)},${n(-300 + Math.sin(a) * 70)}) rotate(45) scale(${n(r)})"><rect x="-8" y="-8" width="16" height="16" fill="#fff59d" stroke="#f9a825" stroke-width="2"/></g>`; }
+  if (u > 0.55) for (let k = 0; k < Math.round(u * 4); k++) { const a = t * (5 + k) + k * 2, fx = Math.cos(a) * (95 + k * 8), fy = -320 + Math.sin(a * 1.3) * 60; g += `<g transform="translate(${n(fx)},${n(fy)})"><ellipse cx="-6" cy="-5" rx="6" ry="4" fill="#dfe8f5" opacity=".85" transform="rotate(${n(Math.sin(t * 60) * 30)})"/><ellipse cx="6" cy="-5" rx="6" ry="4" fill="#dfe8f5" opacity=".85"/><rect x="-5" y="-3" width="10" height="8" fill="#222"/></g>`; }
+  if (o.tag !== 0) { const lab = 'LIES: ' + (o.lieLabel || L.toLocaleString('en-US')); g += `<g transform="translate(0,${-214 + (o.tagWob ? Math.sin(t * 20) * 3 : 0)}) rotate(${o.tagWob ? n(Math.sin(t * 14) * 4) : 0})"><rect x="${-lab.length * 9 - 14}" y="-20" width="${lab.length * 18 + 28}" height="40" rx="10" fill="${pretty ? '#fff59d' : '#ffffff'}" stroke="${OUT}" stroke-width="4"/><text x="0" y="10" font-size="28" text-anchor="middle" fill="${pretty ? '#2e7d32' : '#c62828'}" font-family="Fredoka" font-weight="700">${lab}</text></g>`; }
   return g;
 }
