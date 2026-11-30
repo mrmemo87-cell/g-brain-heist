@@ -316,3 +316,33 @@
 .itn-wt button.itn-wt-give:hover:not(:disabled) { background: var(--bh-ielts-secondary, #eef3fa); }
 @media (max-width: 640px) { .itn-wt .itn-cr-controls label, .itn-wt .itn-cr-controls select { width: 100%; } }
 .il-shell .bh-ielts-targeted-form { scroll-margin-top: 6rem; }
+
+/* Give work from "Who has what" (Visual & UX Bible 13.18). */
+.itn-wt-pick { display: flex; gap: .55rem; align-items: center; min-height: 40px; cursor: pointer; }
+.itn-wt .itn-wt-pick input { width: 1.15rem; height: 1.15rem; min-height: 0; margin: 0; padding: 0; flex: none; accent-color: var(--bh-ielts-primary, #1746b0); }
+.itn-wt-assign { display: grid; gap: .8rem; padding: 1rem 1.1rem; border: 1px solid var(--bh-ielts-border, #dce5ef); border-radius: 16px; background: var(--bh-ielts-surface-soft, #f6f9fc); min-width: 0; }
+.itn-wt-assign h4 { margin: 0; font-size: 1.05rem; }
+.itn-wt .itn-wt-assign p { margin: 0; }
+.itn-wt .itn-wt-assign .ix-check { display: flex; gap: .6rem; align-items: flex-start; }
+.itn-wt .itn-wt-assign .ix-check input { width: 1.15rem; height: 1.15rem; min-height: 0; margin: .15rem 0 0; flex: none; }
+.itn-wt-who { font-size: .9rem; }
+.itn-wt-steps { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .5rem; }
+.itn-wt .itn-wt-steps button.itn-wt-step { display: grid; gap: .1rem; justify-items: start; min-height: 56px; padding: .55rem .8rem; border: 1px solid var(--bh-ielts-border, #dce5ef); border-radius: 12px; background: var(--bh-ielts-surface, #fff); color: var(--bh-ielts-foreground, #15243a); text-align: left; font-weight: 400; }
+.itn-wt .itn-wt-steps button.itn-wt-step[aria-pressed="true"] { border-color: var(--bh-ielts-primary, #1746b0); box-shadow: inset 0 0 0 1px var(--bh-ielts-primary, #1746b0); background: var(--bh-ielts-secondary, #eef3fa); }
+.itn-wt-step-name { font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--bh-ielts-primary, #1746b0); }
+.itn-wt-step-title { font-size: .9rem; font-weight: 600; }
+.itn-wt-note { display: grid; gap: .35rem; font-size: .86rem; font-weight: 600; }
+.itn-wt .itn-wt-note textarea { width: 100%; min-height: 3.2rem; padding: .6rem .75rem; border: 1px solid var(--bh-ielts-input-border, #a4aec5); border-radius: 12px; font: inherit; font-weight: 400; resize: vertical; }
+.itn-wt-plan { display: grid; gap: .25rem; min-height: 1.4rem; font-size: .9rem; color: var(--bh-ielts-foreground, #15243a); }
+.itn-wt-plan p:first-child { font-weight: 700; }
+.itn-wt button.itn-wt-send { justify-self: start; min-height: 46px; padding: .6rem 1.4rem; border: 0; border-radius: 999px; background: var(--bh-ielts-primary, #1746b0); color: #fff; font-weight: 700; }
+.itn-wt button.itn-wt-send:disabled { background: var(--bh-ielts-muted, #e2e8f0); color: var(--bh-ielts-foreground-muted, #4c6076); opacity: 1; cursor: not-allowed; }
+.itn-wt-done { display: grid; gap: .25rem; padding: .75rem .9rem; border-radius: 12px; background: var(--bh-ielts-success-surface, #ecfdf5); color: var(--bh-ielts-success-foreground, #065f46); font-size: .9rem; }
+.itn-wt-done p:first-child { font-weight: 700; }
+.itn-wt-more { min-width: 0; }
+.itn-wt-more > summary { display: flex; flex-wrap: wrap; gap: .3rem .7rem; align-items: baseline; min-height: 44px; padding: .7rem 1rem; border: 1px solid var(--bh-ielts-border, #dce5ef); border-radius: 14px; background: var(--bh-ielts-surface, #fff); font-weight: 700; cursor: pointer; }
+.itn-wt-more > summary span { font-size: .82rem; font-weight: 400; color: var(--bh-ielts-foreground-muted, #4c6076); }
+.itn-wt-more[open] > summary { margin-bottom: .8rem; }
+.itn-wt-more > summary:focus-visible { outline: 3px solid var(--bh-ielts-focus, #0e7490); outline-offset: 2px; }
+.itn-wt button.itn-wt-ghost { min-height: 40px; margin-left: .35rem; padding: .3rem .85rem; border: 1px solid var(--bh-ielts-border, #dce5ef); border-radius: 999px; background: var(--bh-ielts-surface, #fff); color: var(--bh-ielts-secondary-foreground, #284b72); font-size: .82rem; font-weight: 700; }
+.itn-wt p > button.itn-wt-ghost:first-child { margin-left: 0; }

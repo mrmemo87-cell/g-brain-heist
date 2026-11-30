@@ -1,7 +1,7 @@
-// Visual & UX Bible 1.27.0 section 13.17: "Who has what" on Assign (one row per student, one column per lesson step).
+// Visual & UX Bible 1.28.0 sections 13.17 and 13.18: "Who has what" and "Give work" on Assign.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { defaultLesson, filterCounts, filterRows, trackerCell, trackerLessons, trackerRows, TRACKER_NOTE } from '../src/lib/ieltsWorkTracker.js';
+import { assignSummary, defaultLesson, filterCounts, filterRows, newForStep, noteProblem, stepNote, trackerCell, trackerLessons, trackerRows, ASSIGN_DEFAULT_NOTE, TRACKER_NOTE } from '../src/lib/ieltsWorkTracker.js';
 import type { ReportItem, ReportStudent } from '../services/ieltsClassReportService.js';
 
 const NOW = Date.parse('2026-11-30T08:00:00Z');
@@ -69,4 +69,50 @@ test('the note says marks are not bands and that finishing is participation', ()
   assert.match(TRACKER_NOTE, /not IELTS bands/);
   assert.match(TRACKER_NOTE, /not an official IELTS result/);
   assert.match(TRACKER_NOTE, /participation, not improvement/);
+});
+
+test('each step says how many of the ticked students still need it', () => {
+  const lesson = trackerLessons(tasks)[0];
+  const rows = trackerRows([student('a', [item('l30')]), student('b', []), student('c', [item('l30')])], lesson, NOW);
+  assert.deepEqual(newForStep(rows, new Set(['a', 'b']), 0), { fresh: 1, have: 1 });
+  assert.equal(stepNote({ fresh: 0, have: 0 }), '');
+  assert.equal(stepNote({ fresh: 1, have: 0 }), 'New for this student');
+  assert.equal(stepNote({ fresh: 3, have: 0 }), 'New for all 3');
+  assert.equal(stepNote({ fresh: 0, have: 1 }), 'Already given');
+  assert.equal(stepNote({ fresh: 0, have: 2 }), 'Already given to all 2');
+  assert.equal(stepNote({ fresh: 2, have: 1 }), 'New for 2, already given to 1');
+});
+
+test('the note is optional, but a written note must be long enough for the server to keep', () => {
+  assert.equal(noteProblem(''), '');
+  assert.equal(noteProblem('   '), '');
+  assert.match(noteProblem('too short'), /at least 10 characters/);
+  assert.equal(noteProblem('Long enough.'), '');
+  assert.match(noteProblem('x'.repeat(1201)), /under 1,200/);
+  assert.ok(ASSIGN_DEFAULT_NOTE.length >= 10, 'the default note passes the allocator');
+});
+
+test('the summary names everything given and every reason something was not', () => {
+  const names = new Map([['a', 'Aida'], ['b', 'Bek'], ['c', 'Cara'], ['d', 'Dan'], ['e', 'Erlan']]);
+  const outcome = {
+    assigned: [{ student_id: 'a', task_code: 'l30' }, { student_id: 'a', task_code: 'l31' }, { student_id: 'c', task_code: 'l30' }],
+    skipped: [
+      { student_id: 'c', task_code: 'l31', skill: 'listening', why: 'already_given' },
+      { student_id: 'b', task_code: 'l30', skill: 'listening', why: 'needs_screener' }, { student_id: 'b', task_code: 'l31', skill: 'listening', why: 'needs_screener' },
+      { student_id: 'd', task_code: 'r74', skill: 'reading', why: 'needs_screener' }, { student_id: 'e', task_code: 'r74', skill: 'reading', why: 'needs_screener' },
+      { student_id: 'e', task_code: 'l30', skill: 'listening', why: 'not_eligible' },
+      { student_id: 'd', task_code: 'l30', skill: 'listening', why: 'already_waiting' },
+    ],
+  };
+  assert.deepEqual(assignSummary(outcome, names, false), [
+    '3 new tasks for 2 students.',
+    '1 task already given will be left as they are. To repeat a task, use "One student, one task" below.',
+    '1 task already waiting for a student to finish the screeners.',
+    'Bek needs a finished Listening screener first, so will get no Listening task.',
+    'Dan, Erlan need a finished Reading screener first, so will get no Reading task.',
+    'Erlan has no active IELTS place in this school, so will get nothing.',
+  ]);
+  assert.equal(assignSummary(outcome, names, true)[0], 'Assigned 3 tasks to 2 students.');
+  assert.deepEqual(assignSummary({ assigned: [], skipped: [] }, names, false), ['Nothing new to give with this choice.']);
+  assert.deepEqual(assignSummary({ assigned: [], skipped: [] }, names, true), ['Nothing was assigned.']);
 });

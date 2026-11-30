@@ -160,6 +160,22 @@ export const allocateLearning = (
     p_due: null,
     p_request: request,
   });
+/** Why a student did not get a task in a many-at-once assignment (Diagnostic Bible 15F). Nothing is skipped silently. */
+export type AssignManyWhy = "already_given" | "already_waiting" | "needs_screener" | "not_eligible";
+export interface AssignManyResult {
+  assigned: { student_id: string; task_code: string; id: string | null }[];
+  skipped: { student_id: string; task_code: string; skill: string; why: AssignManyWhy }[];
+  dry_run: boolean;
+  note: string;
+}
+/**
+ * Give several targeted-practice tasks to several students in one request. Each one still goes through the same
+ * server checks as a single assignment. With `dryRun` nothing is written: the answer says what would happen.
+ */
+export const assignLearningToMany = (school: string, students: string[], tasks: string[], note: string, request: string, dryRun = false) =>
+  rpc<AssignManyResult>("rpc_ielts_learning_assign_many", {
+    p_school: school, p_students: students, p_tasks: tasks, p_note: note.trim() || null, p_due: null, p_request: request, p_dry_run: dryRun,
+  });
 export const saveLearning = (
   id: string,
   revision: number,
