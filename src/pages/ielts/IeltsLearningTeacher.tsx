@@ -18,6 +18,8 @@ import "../../styles/ielts-learning.css";
 import { IeltsEmailOptions, IeltsEmailStatusLine } from "../../components/ielts/IeltsEmailControls";
 import { notifyIeltsStudents, type IeltsEmailQueued } from "../../../services/ieltsEmailService";
 import TargetedTaskPicker from "../../components/ielts/teacher/TargetedTaskPicker";
+import IeltsWorkTracker from "../../components/ielts/teacher/IeltsWorkTracker";
+import type { TrackerStep } from "../../lib/ieltsWorkTracker";
 import { targetedCatalogue } from "../../../services/ieltsTargetedCatalogue";
 import { DISPLAY_DATE, displayDateLocale } from '../../utils/displayDate';
 export default function IeltsLearningTeacher({
@@ -42,6 +44,9 @@ export default function IeltsLearningTeacher({
     [busy, setBusy] = useState(false),
     [retry, setRetry] = useState(0),
     [usageRevision, setUsageRevision] = useState(0);
+  // "Who has what" (Visual & UX Bible 13.17). When it cannot load, the earlier list of recent assignments stands in.
+  const [trackerOk, setTrackerOk] = useState<boolean | null>(null);
+  const pick = useRef<string | null>(null), form = useRef<HTMLElement>(null);
   const [emailOn, setEmailOn] = useState(true),
     [emailQueued, setEmailQueued] = useState<IeltsEmailQueued | null>(null),
     [emailError, setEmailError] = useState("");
@@ -93,7 +98,11 @@ export default function IeltsLearningTeacher({
     setStudentsError("");
     const timer = setTimeout(() => {
       programmeWorkspace(schoolId, studentSearch, studentOffset).then(p => {
-        if (active) { setRecipients(p.students); setStudentTotal(p.total_students); }
+        if (!active) return;
+        setRecipients(p.students); setStudentTotal(p.total_students);
+        // A student chosen in "Who has what" is selected as soon as the search finds them.
+        const wanted = pick.current && p.students.find(s => s.id === pick.current);
+        if (wanted) { pick.current = null; setChosenRecipient(wanted); }
       }).catch(() => { if (active) setStudentsError("Students could not load. Retry loading practice."); })
         .finally(() => { if (active) setStudentsLoading(false); });
     }, 250);
@@ -132,6 +141,19 @@ export default function IeltsLearningTeacher({
     : !approved ? "Confirm the material for the pilot first (the box above)."
     : reason.trim().length < 10 ? "Write a short reason for the student (at least 10 characters)."
     : "";
+  /** "Give step n" in "Who has what": open the form on that student and step. Every check below still applies. */
+  const giveFromTracker = (who: { id: string; name: string }, step: TrackerStep) => {
+    if (busy) return;
+    setTask(step.code);
+    setRepeatConfirmed(false); setConfirmed(false); setNotes(""); setReason(""); setStudent(null);
+    request.current = crypto.randomUUID();
+    const known = recipients.find(s => s.id === who.id);
+    if (known) setChosenRecipient(known);
+    else { pick.current = who.id; setChosenRecipient(null); }
+    if (studentSearch !== who.name) { pick.current = who.id; setStudentSearch(who.name); setStudentOffset(0); }
+    form.current?.scrollIntoView?.({ block: "start" });
+    form.current?.focus?.({ preventScroll: true });
+  };
   async function run(action: () => Promise<void>) {
     if (busy) return;
     const school = schoolId;
@@ -170,7 +192,10 @@ export default function IeltsLearningTeacher({
       {data && (
         <>
           {!reviewOnly && (
-            <section className="il-card bh-ielts-targeted-form">
+            <IeltsWorkTracker schoolId={schoolId} tasks={data.tasks} allocations={data.allocations} revision={usageRevision} disabled={busy} onGive={giveFromTracker} onAvailable={setTrackerOk} />
+          )}
+          {!reviewOnly && (
+            <section className="il-card bh-ielts-targeted-form" ref={form} tabIndex={-1} aria-label="Give targeted practice">
               {released && <label className="il-answer bh-ielts-field-student-search">Find a student
                 <input value={studentSearch} maxLength={80} disabled={busy} onChange={e => { setStudentSearch(e.target.value); setStudentOffset(0); }} placeholder="Search eligible students by name" />
               </label>}
@@ -390,7 +415,7 @@ export default function IeltsLearningTeacher({
               </button>
             </section>
           )}
-          <section className="il-card">
+          {(reviewOnly || trackerOk === false) && <section className="il-card">
             <h3>Assigned work and reviews</h3>
             {data.allocations.filter(
               (a) => !reviewOnly || a.status === "submitted",
@@ -427,7 +452,7 @@ export default function IeltsLearningTeacher({
                   </article>
                 ))
             )}
-          </section>
+          </section>}
         </>
       )}
     </div>
