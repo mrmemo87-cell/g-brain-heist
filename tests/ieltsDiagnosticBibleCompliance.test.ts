@@ -9,7 +9,7 @@ test('IELTS Diagnostic Bible is wired into the repository agent contract', () =>
   const agents = read('AGENTS.md');
   const bible = read('docs/ielts/IELTS_DIAGNOSTIC_BIBLE.md');
 
-  assert.match(bible, /\*\*Version:\*\* 2\.8\.0/i);
+  assert.match(bible, /\*\*Version:\*\* 2\.8\.1/i);
   // v2.8.0 teacher's expected band: teacher-set only, staff-only, never produced by the platform or AI.
   assert.match(bible, /### 9\.4A Teacher's expected band for the school's administration/);
   assert.match(bible, /The platform never sets, changes, publishes or shares one\. AI never proposes one\./);
