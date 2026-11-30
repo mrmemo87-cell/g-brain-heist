@@ -6,7 +6,7 @@ import { planBookletPrint, type BookletPrintPlan, type BookletPrintSettings } fr
 import { createSchoolDocumentId, escapeSchoolDocumentHtml as esc, registerSchoolDocumentRecord } from "./schoolDocument";
 import { reportBrand } from "./ieltsClassReportPrint";
 import { PRODUCT_NAME } from "./schoolBranding";
-import { BAND_LABELS, BAND_ORDER, longDate, type CprModel, type CprSupportRow } from "./classProgressReport";
+import { BAND_LABELS, BAND_ORDER, bandFor, longDate, type CprModel, type CprStudentRow, type CprSupportRow } from "./classProgressReport";
 
 export interface ClassProgressPrintOptions {
   settings: BookletPrintSettings;
@@ -21,6 +21,8 @@ export interface ClassProgressPrintDocument { html: string; plan: BookletPrintPl
 /** Support rows that fit on page 2 with everything else; the rest continue on extra pages. */
 export const SUPPORT_ROWS_PAGE_2 = 6;
 export const SUPPORT_ROWS_NEXT_PAGE = 18;
+/** Rows of the every-student table on one page. */
+export const STUDENT_ROWS_PER_PAGE = 26;
 
 const STATUS_TEXT: Record<CprSupportRow["status"], string> = { plan_active: "Plan active", plan_planned: "Plan planned", needs_plan: "Needs plan" };
 const TONE: Record<CprModel["status"]["tone"], string> = { good: "good", working: "working", watch: "watch", below: "below" };
@@ -126,6 +128,33 @@ function pageTwo(model: CprModel, brand: string, documentId: string, total: numb
   ${footer(model, `Results from ${model.mode === "tests" ? "the chosen start and end tests" : "students' earlier and recent marked work"} and all marked work in the period.`)}</section>`;
 }
 
+function studentNote(model: CprModel, s: CprStudentRow) {
+  if (model.mode !== "tests") return s.start === null ? "Not enough marked work yet" : "";
+  if (s.start === null && s.now === null) return "Sat neither test";
+  if (s.start === null) return "No start test (joined later or absent)";
+  if (s.now === null) return "Missed the end test";
+  return "";
+}
+
+/** Every student on one table, so any name a reader asks about is on the report. */
+function studentsPage(model: CprModel, brand: string, documentId: string, page: number, total: number, rows: CprStudentRow[], first: boolean) {
+  const support = new Set(model.support.map((r) => r.student.id));
+  const pct = (v: number | null) => (v === null ? "—" : `${v}%`);
+  const body = rows.map((s) => {
+    const change = s.change === null ? "—" : `${s.change > 0 ? "+" : ""}${s.change}`;
+    const level = s.now === null ? "—" : BAND_LABELS[bandFor(s.now, model.expectedLevel)];
+    const note = [studentNote(model, s), support.has(s.id) ? "Needs support · p. 2" : ""].filter(Boolean).join(" · ");
+    return `<tr><td><strong>${esc(s.name)}</strong>${note ? `<small>${esc(note)}</small>` : ""}</td><td>${esc(s.classCode ?? "—")}</td><td class="num">${pct(s.start)}</td><td class="num"><strong>${pct(s.now)}</strong></td><td class="num ${s.change === null ? "" : s.change >= CHANGE_MARK ? "pos" : s.change <= -CHANGE_MARK ? "neg" : ""}">${change}</td><td class="num">${s.done} / ${s.assigned}</td><td>${esc(level)}</td></tr>`;
+  }).join("");
+  const startHead = model.mode === "tests" ? "Start" : "Earlier";
+  const nowHead = model.mode === "tests" ? "End" : "Recent";
+  return `<section class="print-page cp-page">${header(model, brand, documentId, page, total)}
+  <section><h2>Every student${first ? "" : " · continued"}</h2>${first ? `<p class="cp-sub">${esc(model.startLabel)} → ${esc(model.nowLabel)} · level against the ${model.expectedLevel}% expected level</p>` : ""}
+  <table class="cp-table cp-all"><thead><tr><th>Student</th><th>Class</th><th class="num">${startHead}</th><th class="num">${nowHead}</th><th class="num">Change</th><th class="num">Tasks done</th><th>Level now</th></tr></thead><tbody>${body}</tbody></table></section>
+  ${footer(model, "Change is in percentage points between the two results. Tasks done counts every task set in the period.")}</section>`;
+}
+const CHANGE_MARK = 3;
+
 function continuationPage(model: CprModel, brand: string, documentId: string, page: number, total: number, rows: CprSupportRow[]) {
   return `<section class="print-page cp-page">${header(model, brand, documentId, page, total)}
   <section><h2>Students who need support · continued</h2>${supportTable(rows)}</section>
@@ -223,6 +252,9 @@ const css = `
   .cp-table th { background:#0b2f70; color:white; text-align:left; font-size:7.5pt; text-transform:uppercase; letter-spacing:.04em; padding:1.8mm 2.4mm; }
   .cp-table th:first-child { width:36mm; } .cp-table th:last-child { width:24mm; }
   .cp-table td { border-bottom:1px solid #dce3ed; padding:1.5mm 2.4mm; vertical-align:top; overflow-wrap:anywhere; }
+  .cp-all th:nth-child(2) { width:14mm; } .cp-all th.num { width:17mm; text-align:right; } .cp-all th:last-child { width:30mm; }
+  .cp-all td.num { text-align:right; font-variant-numeric:tabular-nums; } .cp-all td small { display:block; color:#5d6b82; font-size:7.5pt; font-weight:400; }
+  .cp-all td.pos { color:#087f5b; font-weight:800; } .cp-all td.neg { color:#b42318; font-weight:800; }
   .st-plan_active,.st-plan_planned { color:#087f5b; font-weight:800; } .st-needs_plan { color:#b42318; font-weight:800; }
   .cp-two { display:grid; grid-template-columns:1fr 1fr; gap:3mm; }
   .cp-card { border:1px solid #dce3ed; border-radius:2.6mm; padding:2.6mm 3.2mm; } .cp-card > strong { display:block; margin-bottom:1.6mm; font-size:9.5pt; }
@@ -254,11 +286,15 @@ export function buildClassProgressPrint(model: CprModel, options: ClassProgressP
   const rest = model.support.slice(SUPPORT_ROWS_PAGE_2);
   const chunks: typeof rest[] = [];
   for (let i = 0; i < rest.length; i += SUPPORT_ROWS_NEXT_PAGE) chunks.push(rest.slice(i, i + SUPPORT_ROWS_NEXT_PAGE));
-  const total = 2 + chunks.length;
+  const everyone = [...model.students].sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
+  const studentChunks: CprStudentRow[][] = [];
+  for (let i = 0; i < everyone.length; i += STUDENT_ROWS_PER_PAGE) studentChunks.push(everyone.slice(i, i + STUDENT_ROWS_PER_PAGE));
+  const total = 2 + chunks.length + studentChunks.length;
   const pages = [
     pageOne(model, brand, documentId, total),
     pageTwo(model, brand, documentId, total, firstRows, rest.length, options),
     ...chunks.map((rows, i) => continuationPage(model, brand, documentId, 3 + i, total, rows)),
+    ...studentChunks.map((rows, i) => studentsPage(model, brand, documentId, 3 + chunks.length + i, total, rows, i === 0)),
   ];
   const settings = { ...options.settings, keepTogether: false };
   const plan = planBookletPrint([pages.length], settings);
