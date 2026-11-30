@@ -1,8 +1,8 @@
 # Brains Heist IELTS Diagnostic Bible
 
 **Status:** LOCKED CANONICAL CONTRACT  
-**Version:** 2.8.0\
-**Effective date:** 2026-11-29\
+**Version:** 2.8.1\
+**Effective date:** 2026-11-30\
 **Scope:** Every Brains Heist IELTS diagnostic, screener, baseline assessment, band estimate, readiness estimate, result interpretation, weakness/strength conclusion, recommendation, school report, scoring service, AI evaluation prompt, question bank, audio asset, attempt table, RPC, migration, analytics event, and related UI.  
 **Audience:** Human developers, Codex/ChatGPT/Claude/other AI agents, content authors, reviewers, school pilot operators, and future maintainers.
 
@@ -789,7 +789,7 @@ Use Gulzada's existing account for the normal authorized pilot under AGENTS.md, 
 
 Continue collecting benchmark comparisons under section 18. Human review supports a professional judgment; it is not a substitute for calibration or independent validation of automated band predictions.
 
-### 9.4A Teacher's expected band for the school's administration (policy bh-teacher-expected-v1) — 2.8.0
+### 9.4A Teacher's expected band for the school's administration (policy bh-teacher-expected-v1) — 2.8.1
 
 **Owner-authorized (2026-11-29).** The school's administration needs to see each IELTS student's current level as one band per skill, including for students who have not yet sat every test. The owner decided that the teacher gives that band as their own estimate. This section is an explicit exception to the range-only rule of section 9.4 and to the "no overall band from completed checks" rule of section 15C.3, for this one staff-only report. Sections 1.4, 1.5, 9.4 and 9.5 are otherwise unchanged.
 
@@ -800,7 +800,7 @@ Continue collecting benchmark comparisons under section 18. Human review support
 - The teacher may set a band for a skill the student has no result for. That band rests on the teacher's judgement alone and every copy of the report marks it so.
 - All four screeners are not required, and no band is withheld for missing evidence: missing evidence is shown, not hidden.
 
-**Starting values.** To save typing, a band box may start from evidence the platform already governs, and only from these: an official IELTS result as recorded (section 18A); the central value of a section 9.5 indicative range from an eligible, non-practice mock; the teacher's own confirmed Writing task band or Speaking interview band. Practice sittings, rewrites, the recorded-examiner mock, screeners, practice sets and AI-only ratings never supply a starting value. The evidence is shown beside the box. A starting value is not an estimate: it is marked "not saved" until the teacher saves it, and nothing unsaved is stored, counted or printed. Showing a central value here, to the teacher, as a starting value for their own judgement is the one permitted use of a central value on its own (section 9.5 otherwise unchanged).
+**Starting values.** To save typing, a band box may start from evidence the platform already governs, and only from these: an official IELTS result as recorded (section 18A); the central value of a section 9.5 indicative range from an eligible, non-practice mock; the teacher's own confirmed Writing task band or Speaking interview band. Practice sittings, rewrites, the recorded-examiner mock, screeners, practice sets and AI-only ratings never supply a starting value. When a skill has more than one such value, the starting value is their plain average, rounded to the nearest half band with the rounding rule of section 2.6, and the box says how many results it averages. An eligible result with no exact value of its own, such as "Below 5.0" or "8.0 or above", is shown and named as left out of the average; it is never given an invented value. The evidence is shown beside the box. A starting value is not an estimate: it is marked "not saved" until the teacher saves it, and nothing unsaved is stored, counted or printed. Showing a central value here, to the teacher, as a starting value for their own judgement is the one permitted use of a central value on its own (section 9.5 otherwise unchanged).
 
 **Overall.** The overall is the average of the teacher's four skill bands with the official rounding rule of section 2.6. It exists only when the teacher has set all four. It is labelled as the overall of the teacher's expected bands, never "overall band score" without that label and never an official result.
 
@@ -2205,6 +2205,18 @@ The owner requested consistent course Bibles and preparation of Lesson 2 after t
 Affected components to review: teacher lesson packs, course inventory, intake/catch-up and planning sheets, future school-scoped lesson library and report handoff. No migration, live release, change to existing attempts/reviews, or capacity claim follows. Lesson 2 content remains a private review draft until its exact-version gates pass.
 
 ---
+
+### 22.29 Revision record — v2.8.1 (2026-11-30)
+
+**Authority.** Owner request on 2026-11-30: fill each band box of the current level report with the average of the student's work in that skill, with the teacher able to edit it before saving and printing.
+
+**Why the old rule was insufficient.** Section 9.4A named the evidence a starting value may come from but not how to combine several results. The first implementation took the newest result alone, so one good or bad sitting set the starting value and earlier governed evidence was ignored.
+
+**What changed.** One sentence in section 9.4A "Starting values": several eligible values are averaged to the nearest half band (section 2.6 rounding), the box states how many results were averaged, and a result with no exact value ("Below 5.0", "8.0 or above") is named as left out, never given an invented value.
+
+**What did not change.** The sources a starting value may come from; practice sittings, rewrites, the recorded-examiner mock, screeners, practice sets and AI-only ratings still supply nothing. The teacher still sets every band; nothing unsaved is stored, counted or printed; the platform and AI still never produce an expected band. No scoring policy, range, student-facing display, record or access rule changes.
+
+**Implementation to review.** `src/lib/ieltsLevelReport.ts` (`averageBand`, `skillEvidence`), `src/components/ielts/teacher/IeltsLevelReport.tsx`. Validation: `tests/ieltsLevelReport.test.ts`. No migration.
 
 ### 22.28 Revision record — v2.8.0 (2026-11-29)
 

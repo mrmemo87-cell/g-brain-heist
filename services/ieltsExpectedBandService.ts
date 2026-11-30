@@ -1,4 +1,4 @@
-// Diagnostic Bible 2.8.0 section 9.4A: the Teacher's expected band (the teacher's own exact estimate per skill).
+// Diagnostic Bible 2.8.1 section 9.4A: the Teacher's expected band (the teacher's own exact estimate per skill).
 import { supabase } from "./supabaseClient";
 import type { ExpectedBands, SkillBands } from "../src/lib/ieltsLevelReport";
 
