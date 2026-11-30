@@ -279,6 +279,9 @@ const css = `
   }
   @media screen and (max-width:850px) { .bar { gap:10px; padding:12px; } }`;
 
+/** The report's page styles, shared with the grade-file report so both print as one family. */
+export const CLASS_PROGRESS_PRINT_CSS = css;
+
 export function buildClassProgressPrint(model: CprModel, options: ClassProgressPrintOptions): ClassProgressPrintDocument {
   const documentId = options.documentId ?? createSchoolDocumentId("class");
   const brand = reportBrand(model.schoolName || PRODUCT_NAME, model.schoolLogoUrl);
