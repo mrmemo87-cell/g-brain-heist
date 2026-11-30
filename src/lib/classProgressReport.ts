@@ -50,7 +50,7 @@ export const BAND_LABELS: Record<CprBand, string> = {
 export const BAND_ORDER: CprBand[] = ["below", "working", "at", "above"];
 
 export interface CprStudentRow {
-  id: string; name: string; start: number | null; now: number | null; change: number | null;
+  id: string; name: string; classCode: string | null; start: number | null; now: number | null; change: number | null;
   assigned: number; done: number; completion: number | null; plans: CprIntervention[];
 }
 export interface CprSkillArea {
@@ -228,7 +228,7 @@ export function analyseClassProgress(data: CprData, options: CprOptions = {}): C
     start = start === null ? null : round(start);
     latestScore = latestScore === null ? null : round(latestScore);
     return {
-      id: s.id, name: s.name, start, now: latestScore,
+      id: s.id, name: s.name, classCode: s.class_code ?? null, start, now: latestScore,
       change: start !== null && latestScore !== null ? latestScore - start : null,
       assigned: mine.length, done: done.length, completion: pct(done.length, mine.length),
       plans: plansByStudent.get(s.id) ?? [],
@@ -299,7 +299,8 @@ export function analyseClassProgress(data: CprData, options: CprOptions = {}): C
       name, start: pct(e.s[0], e.s[1]), now: pct(e.n[0], e.n[1]), startAnswers: e.s[1], nowAnswers: e.n[1], termAnswers: e.t[1],
       reliable: e.s[1] >= MIN_SKILL_ANSWERS && e.n[1] >= MIN_SKILL_ANSWERS,
     }))
-    .filter((a) => a.start !== null || a.now !== null)
+    // With two tests, an area is shown only when both tests have tagged answers in it: a bar with no end point says nothing.
+    .filter((a) => (mode === "tests" ? a.startAnswers > 0 && a.nowAnswers > 0 : a.start !== null || a.now !== null))
     .sort((a, b) => AREA_ORDER.indexOf(a.name) - AREA_ORDER.indexOf(b.name));
   const weakSkills: CprWeakSkill[] = [...tagTotals.entries()]
     .filter(([, [, total]]) => total >= MIN_SKILL_ANSWERS)
@@ -344,8 +345,8 @@ export function analyseClassProgress(data: CprData, options: CprOptions = {}): C
     if (s.now !== null && s.now < level - BAND_WIDTH) reasons.push("well below the expected level");
     if (s.change !== null && s.change <= -5) reasons.push(`down ${-s.change} points`);
     if (mode === "tests" && s.now === null && s.start !== null && s.start < level - BAND_WIDTH) reasons.push(`missed the ${latest ? shortDate(latest.assigned_at) : "latest"} test`);
-    // Low completion only flags a student whose results are not already rising.
-    if (s.completion !== null && s.assigned >= 3 && s.completion < 60 && (s.change === null || s.change < CHANGE_THRESHOLD)) reasons.push(`${s.done} of ${s.assigned} tasks done`);
+    // Very low completion (under 40%) always flags a student; 40–59% only when their results are not already rising.
+    if (s.completion !== null && s.assigned >= 3 && (s.completion < 40 || (s.completion < 60 && (s.change === null || s.change < CHANGE_THRESHOLD)))) reasons.push(`${s.done} of ${s.assigned} tasks done`);
     if (!reasons.length) continue;
     const active = s.plans.filter((p) => p.status === "active");
     const planSkills = [...new Set(s.plans.map((p) => (p.skill ?? "").trim()).filter(Boolean))];

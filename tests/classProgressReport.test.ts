@@ -111,15 +111,17 @@ test('with no two tests the report compares earlier and recent work and says so'
   assert.ok(model.focus.some((f) => /end-of-term test/.test(f)));
 });
 
-test('prints two fixed A4 pages with the school logo and the smart print reminder', () => {
+test('prints fixed A4 pages with the school logo, the smart print reminder and every student', () => {
   const model = analyseClassProgress(fixture(), { now: NOW });
   const doc = buildClassProgressPrint(model, { settings: DEFAULT_BOOKLET_PRINT_SETTINGS, teacherNote: 'Edited <note>', focus: ['One', '', 'Two'], documentId: 'CLS-TEST' });
-  assert.equal(doc.pages, 2);
-  assert.equal(doc.plan.physicalSheets, 1);
+  assert.equal(doc.pages, 3);
+  assert.equal(doc.plan.physicalSheets, 2);
+  assert.match(doc.html, /Every student/);
+  for (const s of model.students) assert.ok(doc.html.includes(s.name), `${s.name} is on the report`);
   assert.match(doc.html, /school-logos\/logo\.jpg/);
   assert.match(doc.html, /Double-sided · 1 page per side · A4 · Portrait/);
   assert.match(doc.html, /Edited &lt;note&gt;/);
-  assert.equal((doc.html.match(/class="print-page cp-page"/g) ?? []).length, 2);
+  assert.equal((doc.html.match(/class="print-page cp-page"/g) ?? []).length, 3);
   assert.doesNotMatch(doc.html, /<li><\/li>/);
 });
 
@@ -128,8 +130,9 @@ test('a long support list continues on extra pages instead of overflowing', () =
   const model = analyseClassProgress(data, { now: NOW });
   assert.ok(model.support.length > SUPPORT_ROWS_PAGE_2);
   const doc = buildClassProgressPrint(model, { settings: DEFAULT_BOOKLET_PRINT_SETTINGS, teacherNote: '', focus: [] });
-  assert.equal(doc.pages, 3);
+  assert.equal(doc.pages, 5, '2 + 1 support continuation + 2 every-student pages');
   assert.match(doc.html, /Students who need support · continued/);
+  assert.match(doc.html, /Every student · continued/);
 });
 
 test('the migration keeps the report read-only and authorised', () => {
@@ -147,4 +150,24 @@ test('the report dialog is mounted in the portal shell, not inside one tab', () 
   assert.ok(dialogAt > source.indexOf('const renderCambridgeReports'));
   assert.ok(shellAt > dialogAt && shellAt - dialogAt < 400);
   assert.equal(source.slice(source.indexOf('const renderCambridgeReports'), source.indexOf('const renderCambridgeReports') + 60000).includes('<ClassProgressReportDialog'), false);
+});
+
+test('very low completion flags a student even when their results rose', () => {
+  const data = fixture();
+  // s4 rose from 13% to 60% but did only those two tests: 2 of 6 tasks (33%).
+  data.assignments.push({ id: 'extra', title: 'Extra homework', topic: 'General', category: 'homework', delivery_mode: 'online', assigned_at: day('2026-11-20'), due_at: null, from_archived_group: false });
+  data.results = data.results.map((r) => (r.student_id === 's4' && ['trial', 'old', 'hw'].includes(r.assignment_id) ? { ...r, accuracy: null, completed_at: null } : r));
+  data.results.push({ assignment_id: 'extra', student_id: 's4', accuracy: null, completed_at: null, late: false });
+  const model = analyseClassProgress(data, { now: NOW });
+  const row = model.support.find((r) => r.student.id === 's4');
+  assert.equal(row?.student.change, 47);
+  assert.match(row?.concern ?? '', /2 of 6 tasks done/);
+});
+
+test('a skill area with no tagged answers on one of the two tests is not drawn', () => {
+  const data = fixture();
+  data.skills = data.skills.filter((k) => !(k.assignment_id === 'end' && k.skill === 'Explicit information'));
+  const model = analyseClassProgress(data, { now: NOW });
+  assert.equal(model.skills.some((a) => a.name === 'Reading'), false);
+  assert.equal(model.focus.some((f) => /reading questions/.test(f)), false);
 });
