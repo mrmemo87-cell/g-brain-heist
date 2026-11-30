@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { buildLevelReport, overallBand, skillEvidence, LEVEL_REPORT_NOTE, type ExpectedBands } from '../src/lib/ieltsLevelReport.js';
+import { averageBand, buildLevelReport, overallBand, skillEvidence, LEVEL_REPORT_NOTE, type ExpectedBands } from '../src/lib/ieltsLevelReport.js';
 import { buildLevelReportPrint, LEVEL_ROWS_FIRST_PAGE } from '../src/lib/ieltsLevelReportPrint.js';
 import { DEFAULT_BOOKLET_PRINT_SETTINGS } from '../src/lib/paperScan/printBooklets.js';
 import type { ClassReport, ReportStudent } from '../services/ieltsClassReportService.js';
@@ -48,9 +48,12 @@ test('the overall uses IELTS rounding and needs all four skill bands', () => {
 
 test('starting values come only from governed, non-practice evidence', () => {
   const e = skillEvidence(withMocks);
-  assert.equal(e.listening.suggestion, 6.5, 'the newest real mock, not the higher practice repeat');
+  assert.equal(e.listening.suggestion, 7, 'the average of the two real mocks (7.0 and 6.5 → 6.75 → 7.0), never the practice repeat');
+  assert.equal(e.listening.averaged, 2);
+  assert.equal(e.listening.unvalued, 0, 'a practice repeat is not an eligible result');
   assert.match(e.listening.lines[0], /practice/);
   assert.equal(e.reading.suggestion, null, 'Below 5.0 gives no central value');
+  assert.deepEqual([e.reading.averaged, e.reading.unvalued], [0, 1], 'named as left out, never given an invented value');
   assert.equal(e.reading.tested, true);
   assert.equal(e.writing.suggestion, 4.5);
   assert.equal(e.speaking.suggestion, 5.5, "the teacher's interview band, never the practice mock");
@@ -104,5 +107,17 @@ test('students never get the level report: it is reached only from the teacher c
   assert.match(classReport, /Level report for administration/);
   const editor = readFileSync('src/components/ielts/teacher/IeltsLevelReport.tsx', 'utf8');
   assert.match(editor, /Only saved bands are printed\. Students do not see this report\./);
-  assert.match(editor, /From results · not saved/);
+  assert.match(editor, /Average of \$\{offered\[skill\]\.averaged\} results · not saved/);
+  assert.match(editor, /From 1 result · not saved/);
+});
+
+test('several results average to the nearest half band, with .25 and .75 rounding up', () => {
+  assert.equal(averageBand([]), null);
+  assert.equal(averageBand([6]), 6);
+  assert.equal(averageBand([6, 6.5]), 6.5); // 6.25
+  assert.equal(averageBand([6, 6, 6.5]), 6); // 6.17
+  assert.equal(averageBand([5, 5.5, 6.5, 6.5]), 6); // 5.875
+  const many = student('m', { items: [5, 6, 6.5].map((value, i) => ({ key: `w${i}`, kind: 'reviewed_writing', title: 'Task 2', code: null, skill: 'writing', assigned_at: '2026-10-01', due_at: null, status: 'done', done_at: `2026-10-1${i}T00:00:00Z`, score: null, band: { value, label: 'Teacher Writing band' }, review: 'reviewed' })) as never });
+  const e = skillEvidence(many);
+  assert.deepEqual([e.writing.suggestion, e.writing.averaged], [6, 3]); // 5.83
 });

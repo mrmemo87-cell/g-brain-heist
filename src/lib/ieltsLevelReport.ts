@@ -1,8 +1,9 @@
-// Diagnostic Bible 2.8.0 section 9.4A: the IELTS current level report for a school's administration.
+// Diagnostic Bible 2.8.1 section 9.4A: the IELTS current level report for a school's administration.
 // Each band on it is the Teacher's expected band: one exact band per skill that the named teacher sets and saves.
 // The platform only offers a starting value from evidence it already governs (official results, the central value of a
 // mock's indicative range, the teacher's own confirmed Writing and Speaking bands) and shows that evidence beside the
-// box. A starting value is never an estimate until the teacher saves it, and nothing unsaved is ever printed.
+// box. With more than one such result for a skill, the starting value is their average to the nearest half band.
+// A starting value is never an estimate until the teacher saves it, and nothing unsaved is ever printed.
 import type { ClassReport, MockSkill, ReportStudent } from "../../services/ieltsClassReportService";
 
 export const LEVEL_SKILLS: MockSkill[] = ["listening", "reading", "writing", "speaking"];
@@ -20,6 +21,17 @@ export interface SkillEvidence {
   lines: string[];
   /** True when the student has any result for this skill. */
   tested: boolean;
+  /** How many results the starting value averages (0 when there is none). */
+  averaged: number;
+  /** Eligible results with no band value of their own, such as "Below 5.0": shown, but they cannot be averaged. */
+  unvalued: number;
+}
+
+/** The mean of some bands to the nearest half band; .25 and .75 round up (Diagnostic Bible 2.6). */
+export function averageBand(values: number[]): number | null {
+  if (!values.length) return null;
+  const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+  return Math.floor(mean * 2 + 0.5) / 2;
 }
 
 export const emptyBands = (): SkillBands => ({ listening: null, reading: null, writing: null, speaking: null });
@@ -36,7 +48,7 @@ export function overallBand(bands: SkillBands): number | null {
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 const isHalfBand = (value: unknown): value is number => typeof value === "number" && value >= 1 && value <= 9 && Number.isInteger(value * 2);
 
-interface Dated { at: string; line: string; suggestion: number | null }
+interface Dated { at: string; line: string; suggestion: number | null; unvalued?: boolean }
 
 /** What the platform already holds for each skill of one student, and the starting value it offers. */
 export function skillEvidence(student: ReportStudent): Record<MockSkill, SkillEvidence> {
@@ -63,6 +75,7 @@ export function skillEvidence(student: ReportStudent): Record<MockSkill, SkillEv
         line: `${mock.title} · ${shortDate(mock.sat_on)}${detail ? ` · ${detail}` : ""}`,
         // A repeated or rewritten mock is practice (sections 9.5, 12B): shown, never used as a starting value.
         suggestion: !practice && isHalfBand(central) ? central : null,
+        unvalued: !practice && !isHalfBand(central),
       });
     }
   }
@@ -83,10 +96,13 @@ export function skillEvidence(student: ReportStudent): Record<MockSkill, SkillEv
   const result = {} as Record<MockSkill, SkillEvidence>;
   for (const skill of LEVEL_SKILLS) {
     const ordered = found[skill].sort((a, b) => b.at.localeCompare(a.at));
+    const values = ordered.map((entry) => entry.suggestion).filter((value): value is number => value !== null);
     result[skill] = {
-      suggestion: ordered.find((entry) => entry.suggestion !== null)?.suggestion ?? null,
+      suggestion: averageBand(values),
       lines: ordered.slice(0, 2).map((entry) => entry.line),
       tested: ordered.length > 0,
+      averaged: values.length,
+      unvalued: ordered.filter((entry) => entry.unvalued).length,
     };
   }
   return result;

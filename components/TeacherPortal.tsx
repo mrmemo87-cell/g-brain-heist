@@ -107,6 +107,7 @@ import ArenaTeacherCard from './arena/ArenaTeacherCard';
 import { teacherProgrammeRoute } from '../services/ieltsTeacherProgrammeEntry';
 import { DISPLAY_DATE, displayDateLocale, DISPLAY_DATE_TIME } from '../src/utils/displayDate';
 import ClassProgressReportDialog from './teacher/ClassProgressReportDialog';
+import GradeFileReportDialog from './teacher/GradeFileReportDialog';
 
 interface TeacherPortalProps {
   profile: Profile;
@@ -278,6 +279,7 @@ const TeacherPortal: React.FC<TeacherPortalProps> = ({ profile, onComplete, onLo
   const [teachingGroups, setTeachingGroups] = useState<SchoolSubjectGroup[]>([]);
   const [teachingGroupRosters, setTeachingGroupRosters] = useState<Record<string, SubjectGroupRosterStudent[]>>({});
   const [progressReportGroup, setProgressReportGroup] = useState<{ id: string; name: string } | null>(null);
+  const [gradeFileReportOpen, setGradeFileReportOpen] = useState(false);
   const [teacherHasClassAllocations, setTeacherHasClassAllocations] = useState(false);
   // False until the allocation lookup has answered, so the portal never flashes
   // "no teaching groups" warnings while it is still loading.
@@ -5146,9 +5148,21 @@ const TeacherPortal: React.FC<TeacherPortalProps> = ({ profile, onComplete, onLo
 
       <div className="teacher-dashboard-grid teacher-dashboard-grid-bottom">
         <div className="teacher-panel-card">
-          <h3 className="teacher-subsection-title">
-            Class Health Dashboard
-          </h3>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+            <h3 className="teacher-subsection-title" style={{ marginBottom: 0 }}>
+              Class Health Dashboard
+            </h3>
+            <button
+              type="button"
+              className="teacher-badge neutral"
+              style={{ cursor: 'pointer' }}
+              onClick={() => setGradeFileReportOpen(true)}
+              data-testid="teacher-grade-file-report"
+              title="For a class without Brains Heist accounts: bring the grades from EduPage"
+            >
+              Report from a grade file
+            </button>
+          </div>
           {classHealthRows.length === 0 ? (
             <p className="text-sm text-slate-500">No classes are allocated to your account yet. Ask your school admin to add you to a teaching group, and class metrics will appear here.</p>
           ) : (
@@ -10037,6 +10051,15 @@ const TeacherPortal: React.FC<TeacherPortalProps> = ({ profile, onComplete, onLo
         </div>,
         document.body
       )}
+      {gradeFileReportOpen ? (
+        <GradeFileReportDialog
+          schoolId={profile.school_id ?? null}
+          schoolName={resolvedBranding.schoolName}
+          schoolLogoUrl={resolvedBranding.schoolLogoUrl ?? null}
+          teacherName={profile.full_name || profile.username || ''}
+          onClose={() => setGradeFileReportOpen(false)}
+        />
+      ) : null}
       {progressReportGroup ? (
         <ClassProgressReportDialog
           groupId={progressReportGroup.id}

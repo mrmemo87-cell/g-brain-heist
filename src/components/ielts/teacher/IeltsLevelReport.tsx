@@ -9,7 +9,7 @@ import { openLevelReportPrint } from "../../../lib/ieltsLevelReportPrint";
 import { DEFAULT_BOOKLET_PRINT_SETTINGS } from "../../../lib/paperScan/printBooklets";
 
 /**
- * Diagnostic Bible 2.8.0 section 9.4A · Visual & UX Bible 1.26.0 section 13.16.
+ * Diagnostic Bible 2.8.1 section 9.4A · Visual & UX Bible 1.26.1 section 13.16.
  * The IELTS current level report for the school's administration. The teacher sets one exact expected band per skill
  * for each student; boxes start from the student's results where there are any, with that evidence beside the box.
  * Nothing counts, and nothing is printed, until the teacher saves.
@@ -139,8 +139,8 @@ export default function IeltsLevelReport({ report, schoolId, schoolName, schoolL
                             <option value="">Not set</option>
                             {BAND_CHOICES.map((band) => <option key={band} value={band}>{band.toFixed(1)}</option>)}
                           </select>
-                          <small>{value === null ? "" : state === "is-saved" ? "Your saved band" : savedByStudent.has(student.id) ? "Changed · not saved" : "From results · not saved"}</small>
-                          <span className="itn-lv-evidence">{offered[skill].lines.length ? offered[skill].lines.map((line) => <span key={line}>{line}</span>) : <span>No result yet · your judgement</span>}</span>
+                          <small>{value === null ? "" : state === "is-saved" ? "Your saved band" : savedByStudent.has(student.id) ? "Changed · not saved" : value !== offered[skill].suggestion ? "Your change · not saved" : offered[skill].averaged > 1 ? `Average of ${offered[skill].averaged} results · not saved` : "From 1 result · not saved"}</small>
+                          <span className="itn-lv-evidence">{offered[skill].lines.length ? offered[skill].lines.map((line) => <span key={line}>{line}</span>) : <span>No result yet · your judgement</span>}{offered[skill].unvalued ? <span className="itn-lv-warn">{offered[skill].unvalued === 1 ? "1 result has" : `${offered[skill].unvalued} results have`} no exact band (for example Below 5.0) and {offered[skill].averaged ? "is not in the average" : "gives no starting value"}</span> : null}</span>
                         </label>
                       );
                     })}

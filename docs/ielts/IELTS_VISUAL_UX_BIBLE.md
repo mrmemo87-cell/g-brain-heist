@@ -362,7 +362,7 @@ Every rule below applies to both kinds unless it names one. A first sitting read
 
 - **Entry.** One quiet button in the class report header, "Level report for administration". It opens in place of the class report with "← Back to the class report".
 - **One card per student.** Name and class, the overall on the right, then four skill boxes (two per row at phone width). Each box is a 44 px select from "Not set" and 1.0 to 9.0 in half bands, with the evidence for that skill in muted text under it, or "No result yet · your judgement".
-- **Saved or not is never colour alone.** A saved band has a solid green border and the words "Your saved band"; a starting value or an edit has a dashed amber border and "From results · not saved" or "Changed · not saved".
+- **Saved or not is never colour alone.** A saved band has a solid green border and the words "Your saved band"; a starting value or an edit has a dashed amber border and "Average of N results · not saved", "From 1 result · not saved" or "Changed · not saved". A result that cannot be averaged (for example "Below 5.0") is named in amber text under the evidence.
 - **Actions.** "Save (n changed)" and a main "Save and print" / "Print or save as PDF". Printing saves first; only saved bands print.
 - **Print.** Brains Heist smart printing: fixed A4 portrait pages, the school's logo and name on every page, summary tiles and the distribution of overall bands on page 1, then the table; a band from the teacher's judgement alone carries an asterisk; a student with nothing saved reads "Not yet estimated"; the footer on every page starts "Not an official IELTS result." and names the teacher and date; signature lines on the last page.
 - **Words.** Always "Teacher's expected band". Never "band score", "predicted score" or "result" without that label.
@@ -409,9 +409,12 @@ The app uses one recorded sound set for Brains Heist and IELTS (public/sounds/ma
 ### 14.6 Honest meaning
 Blaze's size, colour and crown show only the practice streak. They never imply an IELTS level, band, readiness or progress beyond the streak; section 2's "no misleading gamification" still applies.
 
-### 14.37 Revision record — 1.27.0 (2026-11-30)
+### 14.38 Revision record — 1.27.0 (2026-11-30)
 
-Owner request (2026-11-30): make it easy to follow each student on Assign. New section 13.17, "Who has what": a per-student, per-step grid for targeted practice built on the class report read, replacing the flat list of recent assignments on the Assign targeted practice screen. No assessment, evidence, eligibility, access or data rule changes; Diagnostic Bible 2.8.0 is unchanged.
+Owner request (2026-11-30): make it easy to follow each student on Assign. New section 13.17, "Who has what": a per-student, per-step grid for targeted practice built on the class report read, replacing the flat list of recent assignments on the Assign targeted practice screen. No assessment, evidence, eligibility, access or data rule changes; Diagnostic Bible 2.8.1 is unchanged.
+### 14.37 Revision record — 1.26.1 (2026-11-30)
+
+Owner request (2026-11-30): band boxes start from the average of the student's results per skill (Diagnostic Bible 2.8.1 section 9.4A). Section 13.16 wording for an unsaved starting value now says how many results were averaged.
 
 ### 14.36 Revision record — 1.26.0 (2026-11-29)
 
