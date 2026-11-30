@@ -1,8 +1,8 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.26.0
-**Effective date:** 2026-11-29\
+**Version:** 1.27.0
+**Effective date:** 2026-11-30\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
 
@@ -367,6 +367,20 @@ Every rule below applies to both kinds unless it names one. A first sitting read
 - **Print.** Brains Heist smart printing: fixed A4 portrait pages, the school's logo and name on every page, summary tiles and the distribution of overall bands on page 1, then the table; a band from the teacher's judgement alone carries an asterisk; a student with nothing saved reads "Not yet estimated"; the footer on every page starts "Not an official IELTS result." and names the teacher and date; signature lines on the last page.
 - **Words.** Always "Teacher's expected band". Never "band score", "predicted score" or "result" without that label.
 
+### 13.17 Who has what on Assign — v1.27.0
+
+Owner request (2026-11-30): the Assign page is confusing; a teacher should easily follow each student and what they have done, still need or are still doing. The owner approved a preview of a per-student grid the same day.
+
+- **Where.** Assign → Assign targeted practice, above the form (status first, then the decision, section 4). It replaces the flat "Assigned work and reviews" list on that screen. The Reviews tab keeps its own list. The form, its checks and the three Practice Desk controls (section 12.2) are unchanged.
+- **What.** One lesson or series at a time: one row per student, one column per step in teaching order, headed by the step, its code (Diagnostic Bible 15D) and its short title. Choose the students (all, one course batch, one class) and the lesson from two menus; it opens on the lesson given most recently.
+- **Cells keep the true state (section 5).** A quiet dot with the words "Not given" for screen readers; "Not started"; "Overdue"; "Started"; "Submitted"; "To review"; "Feedback shared"; for Listening and Reading the marks ("4 / 6") with "to review" or "feedback shared" beneath. Submitted work is never shown as feedback shared, and marks are never shown as a band. A repeat shows the newest assignment. A cell whose saved assignment is known opens that assignment.
+- **Progress and next.** The last column, "Progress and next step", shows "n of m done", "· k to review" when work is waiting, or "Nothing given yet", and under it one quiet action, "Give step n", for the first step that student has not been given, or "All given". The action opens the form below on that student and step and moves focus there. It assigns nothing: the evidence, repeat, reason and server checks of section 6.2 all still apply.
+- **Filters.** Everyone, To review, Started, Not started, Nothing given, each with its count, as `aria-pressed` buttons.
+- **One read.** The grid uses the class report read (section 13.13, Diagnostic Bible 15.1): one scoped request per choice of students, at most 400 students, none per student. Refresh reads again, and so does giving work. If it cannot load it says so with "Try again", and the earlier list of recent assignments is shown instead.
+- **Honest wording.** Under the grid: marks are correct answers out of the total, not IELTS bands and not an official IELTS result; finishing a task shows participation, not improvement (Diagnostic Bible 8A.6, 9.1).
+- **Look.** The class report grid and cell styles, the segmented filter buttons and the report's menus; no new colours. The grid scrolls inside its own box and the name column stays in view.
+- **Acceptance.** Unit tests cover lesson order, the opening lesson, every cell state, row counts and filters; DOM tests cover the grid, filters, the link to a saved assignment, "Give step n", the choice of students and lesson, the failure state and the unchanged review desk. Rendered in Chrome at 375, 768 and 1440 px on the real workspace with sample data: no page overflow, the grid scrolls inside its own box at 375 and 768 px and fits at 1440 px, and every control is at least 40 px high. A check on a signed-in page with a real class, and keyboard and zoom checks, remain to be recorded before this is called visually accepted (section 7A).
+
 ## 14. Native app motivation layer — v1.4.0
 
 This section applies **only inside the installed iPhone and Android apps** (`isNativeApp()`). The website keeps sections 12.4 and 13.6 unchanged. Where this section allows more than 12.4 or 13.6, it overrides them for the app only.
@@ -394,6 +408,10 @@ The app uses one recorded sound set for Brains Heist and IELTS (public/sounds/ma
 
 ### 14.6 Honest meaning
 Blaze's size, colour and crown show only the practice streak. They never imply an IELTS level, band, readiness or progress beyond the streak; section 2's "no misleading gamification" still applies.
+
+### 14.37 Revision record — 1.27.0 (2026-11-30)
+
+Owner request (2026-11-30): make it easy to follow each student on Assign. New section 13.17, "Who has what": a per-student, per-step grid for targeted practice built on the class report read, replacing the flat list of recent assignments on the Assign targeted practice screen. No assessment, evidence, eligibility, access or data rule changes; Diagnostic Bible 2.8.0 is unchanged.
 
 ### 14.36 Revision record — 1.26.0 (2026-11-29)
 
