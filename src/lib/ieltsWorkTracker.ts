@@ -1,4 +1,4 @@
-// Visual & UX Bible 1.27.0 section 13.17: "Who has what" on Assign.
+// Visual & UX Bible 1.28.0 sections 13.17 and 13.18: "Who has what" on Assign, and giving work from it.
 // A read-only view of targeted practice, one row per student and one column per step of a lesson. It is built from
 // the class report read (Diagnostic Bible 15.1), so it shows only what that report may show: true work states and,
 // for Listening and Reading, marks (never a band). It writes nothing and adds nothing to evidence.
@@ -133,4 +133,61 @@ export function filterCounts(rows: TrackerRow[]): Record<TrackerFilter, number> 
   const out = { all: 0, review: 0, not_started: 0, started: 0, none: 0 } as Record<TrackerFilter, number>;
   for (const r of rows) for (const f of TRACKER_FILTERS) if (matches(r, f.id)) out[f.id] += 1;
   return out;
+}
+
+// ---- Giving work from the tracker (Visual & UX Bible 13.18, Diagnostic Bible 15F) ----
+
+/** One request carries at most this many students and tasks; the server enforces the same limits. */
+export const ASSIGN_MAX_STUDENTS = 200, ASSIGN_MAX_STEPS = 12;
+export const ASSIGN_DEFAULT_NOTE = "Next steps of your lesson.";
+
+/** For one step, how many of the ticked students do not have it yet. */
+export function newForStep(rows: TrackerRow[], picked: ReadonlySet<string>, stepIndex: number): { fresh: number; have: number } {
+  let fresh = 0, have = 0;
+  for (const r of rows) if (picked.has(r.id)) { if (r.cells[stepIndex]?.state === "none") fresh += 1; else have += 1; }
+  return { fresh, have };
+}
+export function stepNote(count: { fresh: number; have: number }): string {
+  const all = count.fresh + count.have;
+  if (!all) return "";
+  if (!count.have) return all === 1 ? "New for this student" : `New for all ${all}`;
+  if (!count.fresh) return all === 1 ? "Already given" : `Already given to all ${all}`;
+  return `New for ${count.fresh}, already given to ${count.have}`;
+}
+/** A note is optional. When one is written it must be long enough to mean something to the student. */
+export const noteProblem = (note: string) => {
+  const n = note.trim().length;
+  return n > 0 && n < 10 ? "Write at least 10 characters, or leave the note empty." : n > 1200 ? "Keep the note under 1,200 characters." : "";
+};
+
+export interface AssignOutcome { assigned: { student_id: string; task_code: string }[]; skipped: { student_id: string; task_code: string; skill: string; why: string }[] }
+const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+const people = (ids: string[], names: Map<string, string>) => {
+  const list = [...new Set(ids)].map((id) => names.get(id) ?? "A student");
+  return list.length <= 3 ? list.join(", ") : `${list.slice(0, 3).join(", ")} and ${list.length - 3} more`;
+};
+/**
+ * What an assignment does, or did, in plain sentences: first what is given, then every reason something is not.
+ * `done` switches the wording from "will" to "was".
+ */
+export function assignSummary(outcome: AssignOutcome, names: Map<string, string>, done: boolean): string[] {
+  const lines: string[] = [];
+  const students = new Set(outcome.assigned.map((a) => a.student_id)).size;
+  if (outcome.assigned.length) lines.push(done
+    ? `Assigned ${plural(outcome.assigned.length, "task")} to ${plural(students, "student")}.`
+    : `${plural(outcome.assigned.length, "new task")} for ${plural(students, "student")}.`);
+  else lines.push(done ? "Nothing was assigned." : "Nothing new to give with this choice.");
+  const by = (why: string) => outcome.skipped.filter((s) => s.why === why);
+  const given = by("already_given");
+  if (given.length) lines.push(`${plural(given.length, "task")} already given ${done ? "and left as they are" : "will be left as they are"}. To repeat a task, use "One student, one task" below.`);
+  const waiting = by("already_waiting");
+  if (waiting.length) lines.push(`${plural(waiting.length, "task")} already waiting for a student to finish the screeners.`);
+  for (const skill of [...new Set(by("needs_screener").map((s) => s.skill))]) {
+    const who = by("needs_screener").filter((s) => s.skill === skill).map((s) => s.student_id);
+    const name = skill.charAt(0).toUpperCase() + skill.slice(1);
+    lines.push(`${people(who, names)} ${new Set(who).size === 1 ? "needs" : "need"} a finished ${name} screener first, so ${done ? "got" : "will get"} no ${name} task.`);
+  }
+  const out = by("not_eligible").map((s) => s.student_id);
+  if (out.length) lines.push(`${people(out, names)} ${new Set(out).size === 1 ? "has" : "have"} no active IELTS place in this school, so ${done ? "got" : "will get"} nothing.`);
+  return lines;
 }

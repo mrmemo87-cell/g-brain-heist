@@ -1,8 +1,8 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.27.0
-**Effective date:** 2026-11-30\
+**Version:** 1.28.0
+**Effective date:** 2026-12-01\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
 
@@ -85,7 +85,7 @@ To change branding, update the Themely specification, CSS variables, and this do
 Calm Programme header and school context; the teacher tab bar of section 13.12; actionable summary first, not a wall of competing cards. Each panel has a clear owner, status and next decision. Preserve school scope, existing permissions, all live filters and real data.
 
 ### 6.2 Teacher Practice Desk
-The decision flow is **select eligible student → inspect/select material → examine evidence/history/reuse restrictions → record pedagogical rationale → confirm**. Student search, page controls, eligibility, source screener link, task usage, prior assignments, repeat acknowledgement and server-side gates stay visible and functional. The evidence panel is contextual, not a mock score. Previously exposed independent-check material must not become eligible through visual changes.
+The decision flow is **select eligible student → inspect/select material → examine evidence/history/reuse restrictions → record pedagogical rationale → confirm**. Student search, page controls, eligibility, source screener link, task usage, prior assignments, repeat acknowledgement and server-side gates stay functional in the single-assignment form, which from 1.28.0 sits folded under "One student, one task" below "Who has what" and "Give work" (sections 13.17 and 13.18) and opens by itself when those cannot load. The evidence panel is contextual, not a mock score. Previously exposed independent-check material must not become eligible through visual changes.
 
 ### 6.3 Student Journey and assigned practice
 Show immediate next action, assigned work, saved attempts and progress **with their true statuses**. Do not depict an assignment as completed when only submitted. Keep teacher-shared feedback distinct from automated objective results; explain missing evidence instead of displaying zeros or weaknesses.
@@ -374,12 +374,25 @@ Owner request (2026-11-30): the Assign page is confusing; a teacher should easil
 - **Where.** Assign → Assign targeted practice, above the form (status first, then the decision, section 4). It replaces the flat "Assigned work and reviews" list on that screen. The Reviews tab keeps its own list. The form, its checks and the three Practice Desk controls (section 12.2) are unchanged.
 - **What.** One lesson or series at a time: one row per student, one column per step in teaching order, headed by the step, its code (Diagnostic Bible 15D) and its short title. Choose the students (all, one course batch, one class) and the lesson from two menus; it opens on the lesson given most recently.
 - **Cells keep the true state (section 5).** A quiet dot with the words "Not given" for screen readers; "Not started"; "Overdue"; "Started"; "Submitted"; "To review"; "Feedback shared"; for Listening and Reading the marks ("4 / 6") with "to review" or "feedback shared" beneath. Submitted work is never shown as feedback shared, and marks are never shown as a band. A repeat shows the newest assignment. A cell whose saved assignment is known opens that assignment.
-- **Progress and next.** The last column, "Progress and next step", shows "n of m done", "· k to review" when work is waiting, or "Nothing given yet", and under it one quiet action, "Give step n", for the first step that student has not been given, or "All given". The action opens the form below on that student and step and moves focus there. It assigns nothing: the evidence, repeat, reason and server checks of section 6.2 all still apply.
+- **Progress and next.** The last column, "Progress and next step", shows "n of m done", "· k to review" when work is waiting, or "Nothing given yet", and under it one quiet action, "Give step n", for the first step that student has not been given, or "All given". From 1.28.0 the action ticks that student and that step in "Give work" (section 13.18) and moves focus there; it assigns nothing by itself.
 - **Filters.** Everyone, To review, Started, Not started, Nothing given, each with its count, as `aria-pressed` buttons.
 - **One read.** The grid uses the class report read (section 13.13, Diagnostic Bible 15.1): one scoped request per choice of students, at most 400 students, none per student. Refresh reads again, and so does giving work. If it cannot load it says so with "Try again", and the earlier list of recent assignments is shown instead.
 - **Honest wording.** Under the grid: marks are correct answers out of the total, not IELTS bands and not an official IELTS result; finishing a task shows participation, not improvement (Diagnostic Bible 8A.6, 9.1).
 - **Look.** The class report grid and cell styles, the segmented filter buttons and the report's menus; no new colours. The grid scrolls inside its own box and the name column stays in view.
 - **Acceptance.** Unit tests cover lesson order, the opening lesson, every cell state, row counts and filters; DOM tests cover the grid, filters, the link to a saved assignment, "Give step n", the choice of students and lesson, the failure state and the unchanged review desk. Rendered in Chrome at 375, 768 and 1440 px on the real workspace with sample data: no page overflow, the grid scrolls inside its own box at 375 and 768 px and fits at 1440 px, and every control is at least 40 px high. A check on a signed-in page with a real class, and keyboard and zoom checks, remain to be recorded before this is called visually accepted (section 7A).
+
+### 13.18 Give work from Who has what — v1.28.0
+
+Owner decision (2026-12-01): one form gives work to one student, several, or everyone shown, a step or a whole lesson at a time (Diagnostic Bible 2.9.0 section 15F).
+
+- **Who.** A tick box beside every student in the grid, and one in the heading that ticks or unticks every student shown, so a filter ("Nothing given", "To review") followed by one tick selects exactly those students. The panel names the ticked students (the first four, then a count) with "Untick all".
+- **What.** The steps of the lesson shown in the grid, as `aria-pressed` buttons with step, code and title, and under each how many of the ticked students still need it ("New for all 3", "New for 2, already given to 1"). "Choose all n steps" selects the lesson; changing the lesson clears the steps. At most 12 tasks and 200 students per request.
+- **Note and email.** An optional note (10 to 1,200 characters when written; the placeholder shows the standard note sent when it is empty) and the shared email option, on by default.
+- **Say what will happen first.** Whenever students and steps are both chosen, the panel asks the server what the choice would do and shows it in sentences before anything is sent: how many new tasks for how many students; how many are already given and will be left alone; and, by name, every student who needs a finished screener for that skill first or has no active IELTS place. This check writes nothing. The button then reads "Assign n tasks" and is disabled when there is nothing new to give.
+- **After sending.** The same sentences in the past tense in a success panel, with the email status; the ticks, steps and note are cleared; the grid and the page's lists read again. If sending fails, the panel says nothing was assigned, keeps the choice, and the next try is the same request, so nothing can be given twice.
+- **The single-assignment form stays.** Repeat practice, unreleased pilot tasks, the starting-evidence view, task inspection and a teacher's own reason remain in the earlier form, folded under "One student, one task" (section 6.2).
+- **Look.** The panel is a soft surface inside the "Who has what" card; one filled primary button; no new colours.
+- **Acceptance.** Unit tests cover the per-step counts, the note rule and every sentence of the summary; DOM tests cover "Give step n", ticking everyone shown with a whole lesson, the note rule, the email choice, a student named for a missing screener before and after, a failed send and its retry, and the folded single form. Rendered in Chrome at 375, 768 and 1440 px with sample data: no page overflow and every control at least 40 px high. A check on a signed-in page with a real class, and keyboard and zoom checks, remain to be recorded (section 7A).
 
 ## 14. Native app motivation layer — v1.4.0
 
@@ -408,6 +421,10 @@ The app uses one recorded sound set for Brains Heist and IELTS (public/sounds/ma
 
 ### 14.6 Honest meaning
 Blaze's size, colour and crown show only the practice streak. They never imply an IELTS level, band, readiness or progress beyond the streak; section 2's "no misleading gamification" still applies.
+
+### 14.39 Revision record — 1.28.0 (2026-12-01)
+
+Owner decision (2026-12-01): give several steps to several students in one action with an optional note. New section 13.18, "Give work"; section 13.17's "Give step n" now ticks the student and step there; section 6.2 records that the single-assignment form is folded under "One student, one task". Depends on Diagnostic Bible 2.9.0 section 15F.
 
 ### 14.38 Revision record — 1.27.0 (2026-11-30)
 

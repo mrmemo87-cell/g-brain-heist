@@ -1,8 +1,8 @@
 # Brains Heist IELTS Diagnostic Bible
 
 **Status:** LOCKED CANONICAL CONTRACT  
-**Version:** 2.8.1\
-**Effective date:** 2026-11-30\
+**Version:** 2.9.0\
+**Effective date:** 2026-12-01\
 **Scope:** Every Brains Heist IELTS diagnostic, screener, baseline assessment, band estimate, readiness estimate, result interpretation, weakness/strength conclusion, recommendation, school report, scoring service, AI evaluation prompt, question bank, audio asset, attempt table, RPC, migration, analytics event, and related UI.  
 **Audience:** Human developers, Codex/ChatGPT/Claude/other AI agents, content authors, reviewers, school pilot operators, and future maintainers.
 
@@ -1708,7 +1708,8 @@ Acceptance covers disguised copies, shared sources, near wording, unflagged mate
 - Filter practice discovery and enforce the boundary again at allocation, including manual IDs, direct RPCs, new recipients and raw privileged application writes. A title change or new material ID cannot make a screener into a new practice task.
 - Preserve private fingerprints of protected screener stimulus, substantive question prompts and recording references, including retained earlier versions. Register future screener publication on the content cold path. Exact source/stimulus/recording reuse must be blocked from new practice allocation. Fingerprints are private and are not semantic-originality or audio-byte equivalence guarantees; existing human originality/rights review remains necessary for paraphrases, transformed recordings and exposure families.
 - Grandfathered catalogue availability is not evidence of current editorial, keys, rights or delivery approval. Hold unreviewed legacy material from new assignment without deleting its source, code, existing student work or approved reports. Releasing a held source requires a separate documented, exact-version human review; do not manufacture approvals during cleanup.
-- Batch assignment of released targeted practice must use each selected student's matching qualified source and the canonical allocator, with current membership/entitlement, teacher source-review confirmation, reason, material release and independent-check exposure gates. Missing evidence excludes readiness, not attainment. Never silently skip failing recipients or substitute screeners. Guided repeats remain labelled practice; original histories and individual allocation identities remain intact.
+- Assignment of released targeted practice to more than one student, or of more than one task, must use each selected student's matching qualified source and the canonical allocator, with current membership/entitlement, material release and independent-check exposure gates. Missing evidence excludes readiness, not attainment. Never silently skip failing recipients or substitute screeners. Guided repeats remain labelled practice; original histories and individual allocation identities remain intact.
+- **Giving several tasks to several students in one action (2.9.0, owner decision 2026-12-01).** A teacher may give up to 12 released tasks to up to 200 selected students of their school in one request. The platform finds each student's own qualified source for the task's skill and passes it to the canonical allocator, which checks it again; this replaces the teacher's tick that they reviewed the source, and it does not remove the source: a student with no finished, trusted screener for that skill is given no task of that skill and is named, with that reason, before sending and in the result. A task a student has already been given in any state is left as it is and counted in the result; a repeat, or a second look at an independent check, stays a deliberate one-student decision in the single-assignment form. The note to students is optional; when it is empty the standard note "Next steps of your lesson." is recorded as the reason, so every allocation still records who gave it, when, from which source and with what note. The same request sent again gives nothing twice. A check of the choice before sending writes nothing. Batch assignment with waiting entries (rpc_ielts_batch_assign_practice_after_screeners) keeps its own rules, including the teacher's confirmation and a written reason.
 - Batch archive prevents new batch allocation but retains existing work, feedback and access. Restore is explicit. Delete is limited to an empty, never-used batch; retain a private audit tombstone. Archiving/deleting a course group does not alter assessment scores or regular school registration classes.
 
 Apply school isolation, bounded reads, idempotent requests, concurrent-edit checks and section 13 capacity obligations. This policy does not calibrate a score, approve new content, waive source evidence or establish 500-user capacity.
@@ -2205,6 +2206,20 @@ The owner requested consistent course Bibles and preparation of Lesson 2 after t
 Affected components to review: teacher lesson packs, course inventory, intake/catch-up and planning sheets, future school-scoped lesson library and report handoff. No migration, live release, change to existing attempts/reviews, or capacity claim follows. Lesson 2 content remains a private review draft until its exact-version gates pass.
 
 ---
+
+### 22.30 Revision record — v2.9.0 (2026-12-01)
+
+**Authority.** Owner decision on 2026-12-01, after reviewing the Assign page on 2026-11-30: a whole lesson may go to several students in one action with an optional note. The owner was shown that section 15F required, for every targeted assignment, the student's own reviewed evidence, a written reason and the teacher's confirmation, and approved relaxing that.
+
+**Why the old rule was insufficient.** A six-step lesson for one student took six separate assignments, each with a typed reason and a confirmation tick; for a class it took that many again per student. In practice the reason field was filled with one copied sentence, so it added clicks without adding a record of judgement, and teachers could not see or follow who had been given what.
+
+**What changed.** Section 15F: one request may give up to 12 released tasks to up to 200 selected students. The platform, not a tick box, establishes that each student has a qualified source for the task's skill, and the canonical allocator checks it again. The note is optional, with a standard note recorded when it is empty. Students left out are named with the reason before and after sending; nothing is skipped silently. Tasks already given are left alone.
+
+**What did not change.** The source-evidence gate itself: a student without a finished, trusted screener for a skill still receives no targeted task of that skill. Release, rights and originality gates, school isolation, entitlement, independent-check exposure, individual allocation identities and histories, and the rule that practice completion is participation and not improvement (8A.6). Repeats and unreleased pilot tasks still go through the single-assignment form with its acknowledgement. Batch waiting entries keep their rules. No scoring, band, range, estimate, student-facing result or report changes.
+
+**Assessment impact.** None on scores or evidence. Allocation records keep the same fields; the reason may now be the standard note.
+
+**Implementation to review.** Migration `20261201090000_ielts_assign_many.sql` (`rpc_ielts_learning_assign_many`: security definer, staff of the school only, bounded, idempotent, calls the canonical allocator for every pair, optional dry run). Client: `services/ieltsLearningService.ts` (`assignLearningToMany`), `src/lib/ieltsWorkTracker.ts`, `src/components/ielts/teacher/IeltsWorkTracker.tsx`. Validation: `tests/ieltsWorkTracker.test.ts`, `tests/ieltsWorkTrackerDom.test.mjs`, `tests/ieltsAssignManyContract.test.ts`, and a rolled-back run of the function against the production schema on 2026-12-01 (6 students × 3 tasks: 18 allocations through the allocator, the same request repeated gave the same 18 and no more, the dry run wrote nothing, an unsigned caller was refused; nothing was kept).
 
 ### 22.29 Revision record — v2.8.1 (2026-11-30)
 

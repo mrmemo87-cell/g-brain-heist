@@ -1,4 +1,4 @@
-// Visual & UX Bible 1.27.0 section 13.17: "Who has what" on Assign → Assign targeted practice.
+// Visual & UX Bible 1.28.0 sections 13.17 and 13.18: "Who has what" and "Give work" on Assign → Assign targeted practice.
 import { JSDOM, VirtualConsole } from "jsdom";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -46,7 +46,7 @@ const report = (scope) => ({
 });
 const people = [{ id: "s1", name: "Aida", listening: { attempt_id: "src-1", reviewed: true } }, { id: "s2", name: "Bek", listening: null }, { id: "s3", name: "Cara", listening: { attempt_id: "src-3", reviewed: true } }];
 
-async function open(code, { failReport = false } = {}) {
+async function open(code, { failReport = false, failAssign = 0 } = {}) {
   const errors = [], calls = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => errors.push(e.message));
@@ -65,7 +65,20 @@ async function open(code, { failReport = false } = {}) {
     else if (fn === "rpc_ielts_class_report") {
       if (failReport) return new Response(JSON.stringify({ message: "unavailable" }), { status: 503 });
       data = report({ kind: body.p_scope, value: body.p_value, name: null });
-    } else throw Error("Unexpected request " + fn);
+    } else if (fn === "rpc_ielts_learning_assign_many") {
+      // The server's rules in miniature: a task already given is left alone; Bek has no finished Listening screener.
+      if (!body.p_dry_run && failAssign-- > 0) return new Response(JSON.stringify({ message: "unavailable" }), { status: 503 });
+      const assigned = [], skipped = [];
+      for (const t of body.p_tasks) for (const id of body.p_students) {
+        const has = report().students.find((s) => s.id === id).items.some((i) => i.key === "targeted:" + t);
+        if (has) skipped.push({ student_id: id, task_code: t, skill: "listening", why: "already_given" });
+        else if (id === "s2") skipped.push({ student_id: id, task_code: t, skill: "listening", why: "needs_screener" });
+        else assigned.push({ student_id: id, task_code: t, id: body.p_dry_run ? null : `new-${id}-${t}` });
+      }
+      data = { assigned, skipped, dry_run: body.p_dry_run, note: body.p_note ?? "Next steps of your lesson." };
+    } else if (fn === "rpc_ielts_notify_students") data = { keys: body.p_refs, queued: body.p_refs.length };
+    else if (fn === "rpc_ielts_email_status") data = { total: 0, waiting: 0, sent: 0, delivered: 0, no_email: 0, turned_off: 0, not_delivered: 0 };
+    else throw Error("Unexpected request " + fn);
     return new Response(JSON.stringify(data), { status: 200, headers: { "Content-Type": "application/json" } });
   };
   w.eval(code);
@@ -74,9 +87,10 @@ async function open(code, { failReport = false } = {}) {
     throw Error("UI did not settle: " + w.document.body.textContent.slice(0, 400));
   };
   const button = (text) => [...w.document.querySelectorAll("button")].find((b) => b.textContent.trim() === text);
+  const type = (el, value) => { Object.getOwnPropertyDescriptor(w.HTMLTextAreaElement.prototype, "value").set.call(el, value); el.dispatchEvent(new w.Event("input", { bubbles: true })); };
   const change = (el, value) => { Object.getOwnPropertyDescriptor(w.HTMLSelectElement.prototype, "value").set.call(el, value); el.dispatchEvent(new w.Event("change", { bubbles: true })); };
   const close = () => { try { w.root.unmount(); dom.window.close(); } catch { /* closed */ } };
-  return { w, errors, calls, wait, button, change, close };
+  return { w, errors, calls, wait, button, change, type, close };
 }
 const rowOf = (w, name) => [...w.document.querySelectorAll(".itn-wt-grid tbody tr")].find((r) => r.querySelector(".itn-wt-name").textContent === name);
 const cellsOf = (w, name) => [...rowOf(w, name).querySelectorAll("td .itn-cr-cell")].map((c) => c.textContent);
@@ -101,6 +115,10 @@ test("Who has what: one row per student, one column per step in teaching order, 
     assert.match(tracker.textContent, /participation, not improvement/);
     assert.equal([...m.w.document.querySelectorAll("h3")].some((h) => h.textContent === "Assigned work and reviews"), false, "the flat list is replaced");
     assert.ok(tracker.compareDocumentPosition(m.w.document.querySelector(".bh-ielts-targeted-form")) & m.w.Node.DOCUMENT_POSITION_FOLLOWING, "status first, then the form");
+    const more = m.w.document.querySelector("details.itn-wt-more");
+    assert.equal(more.open, false, "the one-student form is kept, folded away");
+    assert.match(more.querySelector("summary").textContent, /^One student, one task/);
+    assert.ok(more.contains(m.button("Confirm and assign")));
     assert.deepEqual(m.errors, []);
   } finally { m.close(); }
 });
@@ -127,25 +145,95 @@ test("filters count students by what needs the teacher; a cell opens its saved a
   } finally { m.close(); }
 });
 
-test("Give step n opens the form on that student and step; nothing is assigned by the tracker itself", async () => {
+const plan = (w) => [...w.document.querySelectorAll(".itn-wt-plan p")].map((p) => p.textContent);
+const tick = (w, name) => rowOf(w, name).querySelector('input[type="checkbox"]').click();
+const stepButton = (w, code) => [...w.document.querySelectorAll(".itn-wt-step")].find((b) => b.textContent.includes(code));
+const sends = (m) => m.calls.filter((c) => c.fn === "rpc_ielts_learning_assign_many" && !c.body.p_dry_run);
+
+test("Give step n ticks that student and step; one click then assigns it and the lists read again", async () => {
   const m = await open(assignCode);
   try {
     await m.wait(() => !!m.w.document.querySelector(".itn-wt-grid"));
     const give = rowOf(m.w, "Aida").querySelector("button.itn-wt-give");
     assert.equal(give.textContent, "Give step 3");
     assert.equal(give.getAttribute("aria-label"), "Give Aida step 3 of 6: Notes in different words");
+    assert.equal(m.w.document.querySelector(".itn-wt-send").disabled, true, "nothing can be sent before a choice");
     give.click();
-    const student = () => m.w.document.querySelector('select[aria-label="Available student for this material"]');
-    await m.wait(() => student().value === "s1");
-    const chosen = [...m.w.document.querySelectorAll(".il-picker-step--on")].map((b) => b.textContent);
-    assert.equal(chosen.length, 1);
-    assert.match(chosen[0], /L-032/);
-    assert.equal(m.w.document.activeElement, m.w.document.querySelector(".bh-ielts-targeted-form"), "focus moves to the form");
-    assert.equal(m.button("Confirm and assign").disabled, true, "the reason and every other check still apply");
+    await m.wait(() => plan(m.w)[0] === "Checking this choice…");
+    await m.wait(() => /new task/.test(plan(m.w)[0] ?? ""));
+    assert.equal(rowOf(m.w, "Aida").querySelector('input[type="checkbox"]').checked, true);
+    assert.equal(stepButton(m.w, "L-032").getAttribute("aria-pressed"), "true");
+    assert.match(stepButton(m.w, "L-032").textContent, /New for this student/);
+    assert.match(m.w.document.querySelector(".itn-wt-who").textContent, /1 student ticked: Aida/);
+    assert.equal(m.w.document.activeElement, m.w.document.querySelector(".itn-wt-assign"), "focus moves to Give work");
+    assert.deepEqual(plan(m.w), ["1 new task for 1 student."]);
+    assert.equal(sends(m).length, 0, "checking a choice writes nothing");
+    const reads = m.calls.filter((c) => c.fn === "rpc_ielts_class_report").length;
+    m.button("Assign 1 task").click();
+    await m.wait(() => !!m.w.document.querySelector(".itn-wt-done"));
+    const sent = sends(m);
+    assert.equal(sent.length, 1);
+    assert.deepEqual({ ...sent[0].body, p_request: "x" }, { p_school: "school-a", p_students: ["s1"], p_tasks: ["l32"], p_note: null, p_due: null, p_request: "x", p_dry_run: false });
+    assert.match(m.w.document.querySelector(".itn-wt-done").textContent, /Assigned 1 task to 1 student\./);
+    await m.wait(() => m.calls.some((c) => c.fn === "rpc_ielts_notify_students"));
+    assert.deepEqual(m.calls.find((c) => c.fn === "rpc_ielts_notify_students").body, { p_event: "targeted_assigned", p_refs: ["new-s1-l32"], p_remind_due: false });
+    await m.wait(() => m.calls.filter((c) => c.fn === "rpc_ielts_class_report").length === reads + 1);
+    assert.equal(m.calls.filter((c) => c.fn === "rpc_ielts_learning_workspace").length, 2, "the page's own lists read again");
+    assert.equal(rowOf(m.w, "Aida").querySelector('input[type="checkbox"]').checked, false, "the choice is cleared after sending");
     assert.equal(m.calls.some((c) => c.fn === "rpc_ielts_learning_allocate"), false);
-    rowOf(m.w, "Cara").querySelector("button.itn-wt-give").click();
-    await m.wait(() => student().value === "s3");
-    assert.match(m.w.document.querySelector(".il-picker-step--on").textContent, /L-030/);
+    assert.deepEqual(m.errors, []);
+  } finally { m.close(); }
+});
+
+test("several students and a whole lesson go in one request; everyone left out is named with the reason", async () => {
+  const m = await open(assignCode);
+  try {
+    await m.wait(() => !!m.w.document.querySelector(".itn-wt-grid"));
+    m.w.document.querySelector('.itn-wt-grid thead input[type="checkbox"]').click();
+    m.button("Choose all 3 steps").click();
+    await m.wait(() => plan(m.w).length > 1);
+    assert.match(m.w.document.querySelector(".itn-wt-who").textContent, /3 students ticked: Aida, Bek, Cara/);
+    assert.match(stepButton(m.w, "L-030").textContent, /New for 1, already given to 2/);
+    assert.match(stepButton(m.w, "L-032").textContent, /New for 2, already given to 1/);
+    assert.deepEqual(plan(m.w), [
+      "4 new tasks for 2 students.",
+      '5 tasks already given will be left as they are. To repeat a task, use "One student, one task" below.',
+    ]);
+    const note = m.w.document.querySelector(".itn-wt-note textarea");
+    m.type(note, "short");
+    await m.wait(() => !!m.w.document.querySelector('.itn-wt-assign [role="alert"]'));
+    assert.match(m.w.document.querySelector('.itn-wt-assign [role="alert"]').textContent, /at least 10 characters, or leave the note empty/);
+    assert.equal(m.button("Assign 4 tasks").disabled, true);
+    m.type(note, "  Finish these before Thursday's lesson.  ");
+    await m.wait(() => !m.button("Assign 4 tasks").disabled);
+    m.w.document.querySelector('.itn-wt-assign .ix-check input').click();
+    m.button("Assign 4 tasks").click();
+    await m.wait(() => !!m.w.document.querySelector(".itn-wt-done"));
+    const body = sends(m)[0].body;
+    assert.deepEqual([body.p_students, body.p_tasks, body.p_note], [["s1", "s2", "s3"], ["l30", "l31", "l32"], "Finish these before Thursday's lesson."]);
+    assert.match(m.w.document.querySelector(".itn-wt-done").textContent, /Assigned 4 tasks to 2 students\..*5 tasks already given and left as they are/);
+    assert.equal(m.calls.some((c) => c.fn === "rpc_ielts_notify_students"), false, "no email when the teacher unticked it");
+  } finally { m.close(); }
+});
+
+test("a student without a finished screener is named before and after; a failed send keeps the choice and its request", async () => {
+  const m = await open(assignCode, { failAssign: 1 });
+  try {
+    await m.wait(() => !!m.w.document.querySelector(".itn-wt-grid"));
+    m.change(m.w.document.querySelectorAll(".itn-wt .itn-cr-controls select")[1], "reading:lesson:18");
+    await m.wait(() => m.w.document.querySelectorAll(".itn-wt-step").length === 1);
+    tick(m.w, "Bek"); tick(m.w, "Cara");
+    stepButton(m.w, "R-074").click();
+    await m.wait(() => plan(m.w).length > 1);
+    assert.deepEqual(plan(m.w), ["1 new task for 1 student.", "Bek needs a finished Listening screener first, so will get no Listening task."]);
+    m.button("Assign 1 task").click();
+    await m.wait(() => /Nothing was assigned\. Your choice is kept/.test(m.w.document.querySelector(".itn-wt-assign").textContent));
+    assert.equal(rowOf(m.w, "Cara").querySelector('input[type="checkbox"]').checked, true);
+    m.button("Assign 1 task").click();
+    await m.wait(() => !!m.w.document.querySelector(".itn-wt-done"));
+    const [first, second] = sends(m);
+    assert.equal(first.body.p_request, second.body.p_request, "the retry is the same request, so nothing can be given twice");
+    assert.match(m.w.document.querySelector(".itn-wt-done").textContent, /Assigned 1 task to 1 student\.Bek needs a finished Listening screener first, so got no Listening task\./);
   } finally { m.close(); }
 });
 
@@ -163,6 +251,7 @@ test("choosing a batch or a lesson reads once more for that scope and shows that
     await m.wait(() => m.w.document.querySelectorAll(".itn-wt-grid thead th").length === 3);
     assert.match(m.w.document.querySelector(".itn-wt-grid thead").textContent, /R-074/);
     assert.equal(rowOf(m.w, "Aida").querySelector("button.itn-wt-give").textContent, "Give step 1");
+    assert.equal(m.w.document.querySelectorAll('.itn-wt-step[aria-pressed="true"]').length, 0, "steps are cleared when the lesson changes");
   } finally { m.close(); }
 });
 
@@ -175,6 +264,7 @@ test("when the tracker cannot load it says so, offers a retry and the earlier li
     await m.wait(() => [...m.w.document.querySelectorAll("h3")].some((h) => h.textContent === "Assigned work and reviews"));
     assert.match(m.w.document.body.textContent, /Aida · L-031/);
     assert.ok(m.button("Confirm and assign"), "the assign form is still there");
+    assert.equal(m.w.document.querySelector("details.itn-wt-more").open, true, "and it is open, because it is the only way left");
   } finally { m.close(); }
 });
 
