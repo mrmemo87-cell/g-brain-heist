@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { analyseClassProgress, bandFor, skillArea, suggestTests, type CprData } from '../src/lib/classProgressReport.js';
-import { buildClassProgressPrint, SUPPORT_ROWS_PAGE_2 } from '../src/lib/classProgressReportPrint.js';
+import { buildClassProgressPrint, studentSummary, SUPPORT_ROWS_PAGE_2 } from '../src/lib/classProgressReportPrint.js';
 import { DEFAULT_BOOKLET_PRINT_SETTINGS } from '../src/lib/paperScan/printBooklets.js';
 
 const NOW = Date.parse('2026-11-27T12:00:00Z');
@@ -114,14 +114,14 @@ test('with no two tests the report compares earlier and recent work and says so'
 test('prints fixed A4 pages with the school logo, the smart print reminder and every student', () => {
   const model = analyseClassProgress(fixture(), { now: NOW });
   const doc = buildClassProgressPrint(model, { settings: DEFAULT_BOOKLET_PRINT_SETTINGS, teacherNote: 'Edited <note>', focus: ['One', '', 'Two'], documentId: 'CLS-TEST' });
-  assert.equal(doc.pages, 3);
+  assert.equal(doc.pages, 4);
   assert.equal(doc.plan.physicalSheets, 2);
   assert.match(doc.html, /Every student/);
   for (const s of model.students) assert.ok(doc.html.includes(s.name), `${s.name} is on the report`);
   assert.match(doc.html, /school-logos\/logo\.jpg/);
   assert.match(doc.html, /Double-sided · 1 page per side · A4 · Portrait/);
   assert.match(doc.html, /Edited &lt;note&gt;/);
-  assert.equal((doc.html.match(/class="print-page cp-page"/g) ?? []).length, 3);
+  assert.equal((doc.html.match(/class="print-page cp-page"/g) ?? []).length, 4);
   assert.doesNotMatch(doc.html, /<li><\/li>/);
 });
 
@@ -130,7 +130,7 @@ test('a long support list continues on extra pages instead of overflowing', () =
   const model = analyseClassProgress(data, { now: NOW });
   assert.ok(model.support.length > SUPPORT_ROWS_PAGE_2);
   const doc = buildClassProgressPrint(model, { settings: DEFAULT_BOOKLET_PRINT_SETTINGS, teacherNote: '', focus: [] });
-  assert.equal(doc.pages, 5, '2 + 1 support continuation + 2 every-student pages');
+  assert.equal(doc.pages, 8, '2 + 1 support continuation + 2 every-student pages + 3 student-by-student pages');
   assert.match(doc.html, /Students who need support · continued/);
   assert.match(doc.html, /Every student · continued/);
 });
@@ -170,4 +170,24 @@ test('a skill area with no tagged answers on one of the two tests is not drawn',
   const model = analyseClassProgress(data, { now: NOW });
   assert.equal(model.skills.some((a) => a.name === 'Reading'), false);
   assert.equal(model.focus.some((f) => /reading questions/.test(f)), false);
+});
+
+test('every student gets a summary and a next step from their own results, and the pages can be switched off', () => {
+  const model = analyseClassProgress(fixture(), { now: NOW });
+  for (const s of model.students) {
+    const { summary, nextStep } = studentSummary(model, s);
+    assert.ok(summary.length > 10 && nextStep.length > 5, s.name);
+    if (s.now !== null) assert.ok(summary.includes(`${s.now}%`), 'the end result is stated');
+    if (s.change !== null && s.change >= 3) assert.match(summary, new RegExp(`Up ${s.change} points from ${s.start}%`));
+    if (s.assigned > 0) assert.ok(summary.includes(`Completed ${s.done} of ${s.assigned} tasks set.`));
+  }
+  const supported = model.support[0];
+  if (supported) assert.match(studentSummary(model, supported.student).nextStep, /support plan/);
+  const base = { settings: DEFAULT_BOOKLET_PRINT_SETTINGS, teacherNote: '', focus: [] };
+  const on = buildClassProgressPrint(model, base);
+  assert.match(on.html, /Student by student/);
+  assert.match(on.html, /not the teacher.{1,6}s written comments/);
+  const off = buildClassProgressPrint(model, { ...base, studentSummaries: false });
+  assert.equal(off.pages, on.pages - 1);
+  assert.ok(!off.html.includes('Student by student'));
 });
