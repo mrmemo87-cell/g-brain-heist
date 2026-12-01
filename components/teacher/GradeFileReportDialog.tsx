@@ -31,6 +31,8 @@ const GradeFileReportDialog: React.FC<Props> = ({ schoolId, schoolName, schoolLo
   const [note, setNote] = useState('');
   const [focus, setFocus] = useState('');
   const [edited, setEdited] = useState(false);
+  const [classes, setClasses] = useState<Record<string, string>>({});
+  const [summaries, setSummaries] = useState(true);
   const [settings, setSettings] = useState<BookletPrintSettings>(DEFAULT_BOOKLET_PRINT_SETTINGS);
   const [popupBlocked, setPopupBlocked] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -53,6 +55,7 @@ const GradeFileReportDialog: React.FC<Props> = ({ schoolId, schoolName, schoolLo
     try {
       const value = parseGradeFile(text);
       setParsed(value); setError(null); setGroupName(value.groupName); setStartTask(''); setEndTask(''); setEdited(false);
+      setClasses(Object.fromEntries(value.students.filter((st) => st.classCode).map((st) => [st.name, st.classCode as string])));
     } catch (err) {
       setParsed(null);
       setError(err instanceof GradeFileError ? err.message : 'The file could not be read. Export the grade book as CSV, or copy the table and paste it here.');
@@ -66,9 +69,9 @@ const GradeFileReportDialog: React.FC<Props> = ({ schoolId, schoolName, schoolLo
   };
 
   const model = useMemo(() => (parsed ? analyseGradeFile(parsed, {
-    schoolName, schoolLogoUrl, teacherName: teacher, groupName, expectedLevel: level.level, expectedLevelSet: level.set,
+    schoolName, schoolLogoUrl, teacherName: teacher, groupName, expectedLevel: level.level, expectedLevelSet: level.set, classes,
     startTask: startTask === '' ? null : Number(startTask), endTask: endTask === '' ? null : Number(endTask),
-  }) : null), [parsed, schoolName, schoolLogoUrl, teacher, groupName, level, startTask, endTask]);
+  }) : null), [parsed, schoolName, schoolLogoUrl, teacher, groupName, level, startTask, endTask, classes]);
 
   // The note and focus are drafted from the data until the teacher edits them.
   useEffect(() => {
@@ -80,7 +83,7 @@ const GradeFileReportDialog: React.FC<Props> = ({ schoolId, schoolName, schoolLo
   const print = () => {
     if (!model) return;
     const reserved = window.open('', '_blank');
-    const win = openGradeFilePrint(model, { settings, teacherNote: note, focus: focus.split('\n'), schoolId }, reserved);
+    const win = openGradeFilePrint(model, { settings, teacherNote: note, focus: focus.split('\n'), schoolId, studentSummaries: summaries }, reserved);
     setPopupBlocked(!win);
   };
 
@@ -176,6 +179,36 @@ const GradeFileReportDialog: React.FC<Props> = ({ schoolId, schoolName, schoolLo
                   : 'Leave both empty unless the grade book has two comparable tests. Topic tasks are not a start and an end, so the report shows where the class stands and claims no improvement.'}
               </p>
             </section>
+
+            <details className="rounded-xl border border-slate-200 p-3">
+              <summary className="cursor-pointer text-sm font-semibold text-slate-800">
+                Each student's class (optional) · {Object.values(classes).filter(Boolean).length} of {model.rosterSize} set
+              </summary>
+              <p className="mt-2 text-xs text-slate-500">The grade file does not say which class a student is in. Set it here and it prints beside the name.</p>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                {model.students.map((st) => (
+                  <label key={st.name} className="flex items-center justify-between gap-2 text-sm">
+                    <span className="min-w-0 truncate text-slate-800">{st.name}</span>
+                    {parsed.classOptions.length >= 2 ? (
+                      <select className="w-24 rounded-lg border border-slate-300 px-2 py-1" aria-label={`Class of ${st.name}`} value={classes[st.name] ?? ''}
+                        onChange={(e) => setClasses((c) => ({ ...c, [st.name]: e.target.value }))}>
+                        <option value="">—</option>
+                        {parsed.classOptions.map((code) => <option key={code} value={code}>{code}</option>)}
+                      </select>
+                    ) : (
+                      <input className="w-24 rounded-lg border border-slate-300 px-2 py-1" aria-label={`Class of ${st.name}`} placeholder="6A" maxLength={4} value={classes[st.name] ?? ''}
+                        onChange={(e) => setClasses((c) => ({ ...c, [st.name]: e.target.value }))} />
+                    )}
+                  </label>
+                ))}
+              </div>
+            </details>
+
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" className="mt-1" checked={summaries} onChange={(e) => setSummaries(e.target.checked)} />
+              <span><span className="font-semibold text-slate-800">Add a short summary for every student</span>
+                <span className="block text-xs text-slate-500">Extra pages with each student's marks, level, strongest and weakest task, and one next step, drafted from the marks.</span></span>
+            </label>
 
             <label className="block text-sm">
               <span className="font-semibold text-slate-800">Teacher's note</span>
