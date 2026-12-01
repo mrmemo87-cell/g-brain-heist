@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { analyseGradeFile, parseGradeFile, readMarks, GradeFileError } from '../src/lib/gradeFileReport.js';
-import { buildGradeFilePrint, GF_SUPPORT_ROWS_PAGE_2 } from '../src/lib/gradeFileReportPrint.js';
+import { buildGradeFilePrint, GF_SUPPORT_ROWS_PAGE_2, paginateStudentCards } from '../src/lib/gradeFileReportPrint.js';
 import { DEFAULT_BOOKLET_PRINT_SETTINGS } from '../src/lib/paperScan/printBooklets.js';
 
 // The shape of an EduPage grade-book export. Every name and note is invented.
@@ -117,7 +117,7 @@ test('start and end are compared only when the teacher picks two columns, for st
 test('the print carries the school, the source and note counts, never the wording of a note or remark', () => {
   const model = analyseGradeFile(parseGradeFile(EDUPAGE), options);
   const doc = buildGradeFilePrint(model, { settings: DEFAULT_BOOKLET_PRINT_SETTINGS, teacherNote: model.teacherNote, focus: model.focus, documentId: 'CLS-TEST' });
-  assert.equal(doc.pages, 3);
+  assert.equal(doc.pages, 4);
   assert.match(doc.html, /Test School/);
   assert.match(doc.html, /Term snapshot/);
   assert.match(doc.html, /EduPage grade book, exported 30 Nov 2026/);
@@ -133,7 +133,8 @@ test('a long support list continues on its own pages and every student is still 
   const model = analyseGradeFile(parseGradeFile(csv), options);
   assert.equal(model.support.length, 30);
   const doc = buildGradeFilePrint(model, { settings: DEFAULT_BOOKLET_PRINT_SETTINGS, teacherNote: '', focus: [] });
-  assert.equal(doc.pages, 2 + Math.ceil((30 - GF_SUPPORT_ROWS_PAGE_2) / 16) + 2);
+  assert.equal(doc.pages, 2 + Math.ceil((30 - GF_SUPPORT_ROWS_PAGE_2) / 16) + 2 + paginateStudentCards(model.students, model.tasks.length).length);
+  assert.equal(paginateStudentCards(model.students, model.tasks.length).flat().length, 30, 'no student is dropped by paging');
 });
 
 test('a participation column is never the hardest task or something to reteach', () => {
@@ -151,4 +152,44 @@ test('the grade-file dialog is mounted in the Teacher Portal shell, so its butto
   const shellEnd = portal.indexOf('{navTooltip && <CollapsedNavTooltip');
   assert.ok(mount > 0 && shellEnd > mount && shellEnd - mount < 1200);
   assert.match(portal, /data-testid="teacher-grade-file-report"/);
+});
+
+test('classes come from the group name, a class column or the teacher, and print beside the name', () => {
+  const parsed = parseGradeFile(EDUPAGE);
+  assert.deepEqual(parsed.classOptions, ['6A', '6B']);
+  assert.equal(parsed.students[0]?.classCode, null);
+  const model = analyseGradeFile(parsed, { ...options, classes: { 'Alpha, Ada': '06a', 'Bravo, Ben': 'not a class' } });
+  assert.equal(model.students[0]?.classCode, '6A');
+  assert.equal(model.students[1]?.classCode, null);
+  const withColumn = parseGradeFile('Student,Class,Quiz 1,Quiz 2\nAda Alpha,7 b,9/10,8/10\nBen Bravo,7C,5/10,6/10\n');
+  assert.deepEqual(withColumn.tasks.map((t) => t.name), ['Quiz 1', 'Quiz 2']);
+  assert.deepEqual(withColumn.students.map((s) => s.classCode), ['7B', '7C']);
+  assert.deepEqual(withColumn.classOptions, ['7B', '7C']);
+});
+
+test('every student gets a summary and a next step drafted from the marks alone', () => {
+  const model = analyseGradeFile(parseGradeFile(EDUPAGE), options);
+  const by = (name: string) => model.students.find((s) => s.name === name);
+  assert.equal(by('Alpha, Ada')?.summary, 'Average 95%, above the expected level. Strongest: Present Simple (100%). Weakest: Pronouns (80%).');
+  assert.equal(by('Alpha, Ada')?.nextStep, 'Offer extension tasks');
+  assert.equal(by('Echo, Eve')?.summary, 'No grades are recorded this term.');
+  assert.match(by('Echo, Eve')?.nextStep ?? '', /Confirm attendance/);
+  assert.match(by('Charlie, Cy')?.summary ?? '', /Class Participation mark: 40%\./);
+  assert.match(by('Delta, Dee')?.summary ?? '', /Absent for 3 tasks\./);
+  assert.match(by('Bravo, Ben')?.summary ?? '', /1 task not marked\./);
+  for (const s of model.students) assert.ok(!/improv|declin|progress/i.test(s.summary), 'a snapshot summary claims no trend');
+});
+
+test('the student-by-student pages print by default and can be switched off', () => {
+  const model = analyseGradeFile(parseGradeFile(EDUPAGE), { ...options, classes: { 'Alpha, Ada': '6A' } });
+  const base = { settings: DEFAULT_BOOKLET_PRINT_SETTINGS, teacherNote: '', focus: [] };
+  const on = buildGradeFilePrint(model, base);
+  assert.equal(on.pages, 4);
+  assert.match(on.html, /Student by student/);
+  assert.match(on.html, /1\. Alpha, Ada<\/strong><span>6A · Above expected/);
+  assert.match(on.html, /not the teacher.{1,6}s written comments/);
+  for (const secret of ['Private wording', 'laughing', 'Teacher One']) assert.ok(!on.html.includes(secret), secret);
+  const off = buildGradeFilePrint(model, { ...base, studentSummaries: false });
+  assert.equal(off.pages, 3);
+  assert.ok(!off.html.includes('Student by student'));
 });

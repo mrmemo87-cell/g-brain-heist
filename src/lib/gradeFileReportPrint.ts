@@ -9,12 +9,36 @@ import { BAND_LABELS, BAND_ORDER, bandFor, longDate } from "./classProgressRepor
 import { CLASS_PROGRESS_PRINT_CSS, classProgressPrinterReminder, writeSmartPrintWindow } from "./classProgressReportPrint";
 import type { GfModel, GfStudentRow, GfSupportRow } from "./gradeFileReport";
 
-export interface GradeFilePrintOptions { settings: BookletPrintSettings; teacherNote: string; focus: string[]; documentId?: string; schoolId?: string | null }
+export interface GradeFilePrintOptions { settings: BookletPrintSettings; teacherNote: string; focus: string[]; documentId?: string; schoolId?: string | null; /** Add the student-by-student pages. Default true. */ studentSummaries?: boolean }
 export interface GradeFilePrintDocument { html: string; plan: BookletPrintPlan; documentId: string; status: string; reminder: string; title: string; pages: number }
 
 export const GF_SUPPORT_ROWS_PAGE_2 = 8;
 export const GF_SUPPORT_ROWS_NEXT_PAGE = 16;
 export const GF_STUDENT_ROWS_PER_PAGE = 22;
+/** Height in mm the student cards may fill on their first page (it carries the task key) and on later pages. */
+export const GF_CARDS_FIRST_PAGE_MM = 212;
+export const GF_CARDS_NEXT_PAGE_MM = 226;
+
+/** A cautious estimate of one summary card's printed height in mm, from the length of its text. */
+export function studentCardHeight(student: Pick<GfStudentRow, "summary" | "nextStep">, taskCount: number): number {
+  const lines = (text: string, lead = 0) => (text ? Math.ceil((text.length + lead) / 62) : 0);
+  return 4.4 + 8 + (Math.min(taskCount, 8) > 6 ? 7.4 : 3.8) + 2.4 + 3.7 * (lines(student.summary) + lines(student.nextStep, 11)) + (student.nextStep ? 0.8 : 0);
+}
+
+/** Cards are laid out two to a row; a page takes rows until its height is used. */
+export function paginateStudentCards(students: GfStudentRow[], taskCount: number): GfStudentRow[][] {
+  const pages: GfStudentRow[][] = [];
+  let current: GfStudentRow[] = [], used = 0;
+  for (let i = 0; i < students.length; i += 2) {
+    const pair = students.slice(i, i + 2);
+    const row = Math.max(...pair.map((s) => studentCardHeight(s, taskCount))) + 2.4;
+    const budget = pages.length === 0 ? GF_CARDS_FIRST_PAGE_MM : GF_CARDS_NEXT_PAGE_MM;
+    if (current.length && used + row > budget) { pages.push(current); current = []; used = 0; }
+    current.push(...pair); used += row;
+  }
+  if (current.length) pages.push(current);
+  return pages;
+}
 /** Task bars on page 1. */
 export const GF_TASK_BARS = 6;
 /** Task columns that fit beside a readable name column in the every-student table. */
@@ -97,7 +121,7 @@ function cards(model: GfModel) {
 function supportTable(rows: GfSupportRow[]) {
   if (!rows.length) return `<p class="cp-empty">No student is flagged for support.</p>`;
   return `<table class="cp-table gf-support"><thead><tr><th>Student</th><th>Concern</th><th>Suggested next step</th><th>Average</th></tr></thead><tbody>${rows.map((r) =>
-    `<tr><td><strong>${esc(r.student.name)}</strong></td><td>${esc(r.concern)}</td><td>${esc(r.nextStep)}</td><td class="${r.student.band === "below" || r.student.average === null ? "st-needs_plan" : ""}"><strong>${esc(pct(r.student.average))}</strong></td></tr>`).join("")}</tbody></table>`;
+    `<tr><td><strong>${esc(r.student.name)}</strong>${r.student.classCode ? ` <span class="gf-cls">· ${esc(r.student.classCode)}</span>` : ""}</td><td>${esc(r.concern)}</td><td>${esc(r.nextStep)}</td><td class="${r.student.band === "below" || r.student.average === null ? "st-needs_plan" : ""}"><strong>${esc(pct(r.student.average))}</strong></td></tr>`).join("")}</tbody></table>`;
 }
 
 function pageTwo(model: GfModel, brand: string, documentId: string, total: number, rows: GfSupportRow[], more: number, options: GradeFilePrintOptions) {
@@ -130,7 +154,7 @@ function studentsPage(model: GfModel, brand: string, documentId: string, page: n
   };
   const body = rows.map((s) => {
     const notes = [s.concernNotes ? `${s.concernNotes} concern` : "", s.positiveNotes ? `${s.positiveNotes} positive` : ""].filter(Boolean).map((n) => `<span>${n}</span>`).join("");
-    const sub = s.average === null ? "No grades recorded · p. 2" : support.has(s.name) ? "Needs support · p. 2" : "";
+    const sub = [s.classCode ?? "", s.average === null ? "No grades recorded · p. 2" : support.has(s.name) ? "Needs support · p. 2" : ""].filter(Boolean).join(" · ");
     const change = model.compare ? `<td class="num ${s.change === null ? "" : s.change >= 3 ? "pos" : s.change <= -3 ? "neg" : ""}">${s.change === null ? "—" : `${s.change > 0 ? "+" : ""}${s.change}`}</td>` : "";
     return `<tr><td><strong>${esc(s.name)}</strong>${sub ? `<small>${esc(sub)}</small>` : ""}</td>${showTasks ? model.tasks.map((t) => cell(s, t.index)).join("") : `<td class="num">${s.marked} / ${model.tasks.length}</td>`}${change}<td class="num"><strong>${esc(pct(s.average))}</strong></td><td class="gf-lvl">${esc(s.band ? BAND_LABELS[s.band] : "—")}</td>${model.hasNotes ? `<td class="gf-n">${notes}</td>` : ""}</tr>`;
   }).join("");
@@ -142,7 +166,35 @@ function studentsPage(model: GfModel, brand: string, documentId: string, page: n
   ${footer(model, `${model.officialAverage ? "Average is the grade book's own figure. " : "Average is the mean of the student's marks. "}abs = absent · — = not marked.${model.hasNotes ? " Notes are counted from the grade book." : ""}`)}</section>`;
 }
 
+function cardsPage(model: GfModel, brand: string, documentId: string, page: number, total: number, rows: GfStudentRow[], first: boolean, offset: number) {
+  const support = new Set(model.support.map((r) => r.student.name));
+  const cardsHtml = rows.map((s, i) => {
+    const tone = s.average === null ? "none" : support.has(s.name) ? "support" : "ok";
+    const marks = model.tasks.slice(0, 8).map((t) => {
+      const c = s.cells[t.index];
+      const v = !c || c.status === "missing" ? "—" : c.status === "absent" ? "abs" : `${Math.round(c.pct as number)}`;
+      return `<span><b>T${t.index + 1}</b> ${v}</span>`;
+    }).join("");
+    return `<article class="gf-card gf-card--${tone}"><header><strong>${offset + i + 1}. ${esc(s.name)}</strong><span>${[s.classCode ? esc(s.classCode) : "", s.band ? esc(BAND_LABELS[s.band]) : "No grades"].filter(Boolean).join(" · ")}</span><b>${esc(pct(s.average))}</b></header>
+      <div class="gf-card-marks">${marks}</div><p>${esc(s.summary)}</p>${s.nextStep ? `<p class="gf-card-next"><b>Next step:</b> ${esc(s.nextStep)}</p>` : ""}</article>`;
+  }).join("");
+  return `<section class="print-page cp-page">${header(model, brand, documentId, page, total)}
+  <section><h2>Student by student${first ? "" : " · continued"}</h2>${first ? `<p class="cp-sub gf-tkey">Marks in percent · ${model.tasks.slice(0, 8).map((t) => `<b>T${t.index + 1}</b> ${esc(t.name)}`).join(" &nbsp;·&nbsp; ")}</p>` : ""}
+  <div class="gf-cards">${cardsHtml}</div></section>
+  ${footer(model, "Summaries are drafted by Brains Heist from the marks in the grade book: average, strongest and weakest task, absences. They are not the teacher's written comments.")}</section>`;
+}
+
 const css = `${CLASS_PROGRESS_PRINT_CSS}
+  .gf-cls { color:#5d6b82; font-size:8pt; font-weight:400; white-space:nowrap; }
+  .gf-cards { display:grid; grid-template-columns:1fr 1fr; gap:2.4mm 4mm; margin-top:2mm; }
+  .gf-card { border:1px solid #dce3ed; border-left:1.4mm solid #0b2f70; border-radius:1.6mm; padding:2mm 2.6mm 2.2mm; break-inside:avoid; min-width:0; }
+  .gf-card--support { border-left-color:#f0b440; background:#fffaf0; } .gf-card--none { border-left-color:#b9c4d4; background:#f7f9fc; }
+  .gf-card header { display:grid; grid-template-columns:1fr auto; column-gap:2mm; align-items:baseline; }
+  .gf-card header strong { font-size:9.5pt; color:#13213c; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .gf-card header b { grid-row:1 / span 2; grid-column:2; align-self:center; font-size:13pt; color:#0b2f70; }
+  .gf-card header span { font-size:7.5pt; color:#5d6b82; }
+  .gf-card-marks { display:flex; flex-wrap:wrap; gap:.6mm 2.4mm; margin:1.2mm 0; font-size:7.5pt; color:#13213c; font-variant-numeric:tabular-nums; } .gf-card-marks b { color:#5d6b82; font-weight:700; }
+  .gf-card p { margin:0; font-size:8pt; line-height:1.35; color:#27344d; } .gf-card p.gf-card-next { margin-top:.8mm; color:#13213c; }
   .gf-task { grid-template-columns:72mm 1fr 26mm; margin-bottom:1.8mm; } .gf-task > div:first-child { min-width:0; } .gf-task > div:first-child strong { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .gf-bar--low { background:#f0b440; } .cp-legend i.gf-low { background:#f0b440; }
   .gf-task .cp-skill-n strong { font-size:11pt; }
@@ -174,12 +226,15 @@ export function buildGradeFilePrint(model: GfModel, options: GradeFilePrintOptio
   for (let i = 0; i < rest.length; i += GF_SUPPORT_ROWS_NEXT_PAGE) chunks.push(rest.slice(i, i + GF_SUPPORT_ROWS_NEXT_PAGE));
   const studentChunks: GfStudentRow[][] = [];
   for (let i = 0; i < model.students.length; i += GF_STUDENT_ROWS_PER_PAGE) studentChunks.push(model.students.slice(i, i + GF_STUDENT_ROWS_PER_PAGE));
-  const total = 2 + chunks.length + studentChunks.length;
+  const cardChunks = options.studentSummaries !== false ? paginateStudentCards(model.students, model.tasks.length) : [];
+  const cardOffsets = cardChunks.map((_rows, i) => cardChunks.slice(0, i).reduce((n, rows) => n + rows.length, 0));
+  const total = 2 + chunks.length + studentChunks.length + cardChunks.length;
   const pages = [
     pageOne(model, brand, documentId, total),
     pageTwo(model, brand, documentId, total, firstRows, rest.length, options),
     ...chunks.map((rows, i) => continuationPage(model, brand, documentId, 3 + i, total, rows)),
     ...studentChunks.map((rows, i) => studentsPage(model, brand, documentId, 3 + chunks.length + i, total, rows, i === 0)),
+    ...cardChunks.map((rows, i) => cardsPage(model, brand, documentId, 3 + chunks.length + studentChunks.length + i, total, rows, i === 0, cardOffsets[i] ?? 0)),
   ];
   const settings = { ...options.settings, keepTogether: false };
   const plan = planBookletPrint([pages.length], settings);

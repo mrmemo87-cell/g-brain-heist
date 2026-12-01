@@ -13,7 +13,7 @@ import { BAND_ORDER, DEFAULT_EXPECTED_LEVEL, bandFor, type CprBand } from "./cla
 export type GfCellStatus = "marked" | "absent" | "missing";
 export interface GfCell { status: GfCellStatus; pct: number | null; marks: number }
 export interface GfTask { index: number; name: string }
-export interface GfStudentRaw { name: string; cells: GfCell[]; officialAverage: number | null; concernNotes: number; positiveNotes: number }
+export interface GfStudentRaw { name: string; classCode: string | null; cells: GfCell[]; officialAverage: number | null; concernNotes: number; positiveNotes: number }
 export interface GfParsed {
   source: "edupage" | "table";
   title: string;
@@ -28,6 +28,8 @@ export interface GfParsed {
   students: GfStudentRaw[];
   hasOfficialAverage: boolean;
   hasNotes: boolean;
+  /** Classes the teacher can pick from: read from the group name ("06A+06B+06C" gives 6A, 6B, 6C) and any class column. */
+  classOptions: string[];
 }
 
 export class GradeFileError extends Error {}
@@ -85,6 +87,13 @@ export function readMarks(cell: string): RawMarks {
 const scaleFor = (values: number[]) => { const max = Math.max(0, ...values); return max <= 5 ? 5 : max <= 10 ? 10 : max <= 12 ? 12 : 100; };
 const mean = (values: number[]) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : null);
 
+/** "06A" and "6 a" are the same class as "6A". Anything that is not a short class code is dropped. */
+export function normaliseClass(value: string): string | null {
+  const v = value.replace(/\s+/g, "").toUpperCase().replace(/^0+(?=\d)/, "");
+  return /^\d{1,2}\p{L}{0,2}$/u.test(v) ? v : null;
+}
+const classesInGroupName = (name: string) => [...name.matchAll(/(?<![\p{L}\d])0?(\d{1,2})\s?(\p{L})(?![\p{L}\d])/gu)].map((m) => `${Number(m[1])}${(m[2] ?? "").toUpperCase()}`);
+
 const isoDate = (d: string) => { const m = d.match(/(\d{2})\.(\d{2})\.(\d{4})/); return m ? `${m[3]}-${m[2]}-${m[1]}T00:00:00Z` : null; };
 
 /** Parse a grade book: an EduPage export (CSV, or the table pasted from a spreadsheet) or a plain student-by-task table. */
@@ -117,11 +126,12 @@ export function parseGradeFile(input: string): GfParsed {
 
   const width = Math.max(header.length, ...body.map((r) => r.length));
   const taskCols: number[] = [];
-  let avgCol = -1, finalCol = -1;
+  let avgCol = -1, finalCol = -1, classCol = -1;
   for (let c = nameCol + 1; c < width; c += 1) {
     const h = header[c] ?? "";
     if (!h) continue; // an unlabelled column holds free remarks, which the report does not copy
-    if (/средн|average|\bavg\b|\bmean\b/i.test(h)) avgCol = c;
+    if (/^(class|form|класс)$/i.test(h)) classCol = c;
+    else if (/средн|average|\bavg\b|\bmean\b/i.test(h)) avgCol = c;
     else if (/итог|final|overall|\btotal\b/i.test(h)) finalCol = c;
     else taskCols.push(c);
   }
@@ -141,7 +151,7 @@ export function parseGradeFile(input: string): GfParsed {
       return pct !== null ? { status: "marked", pct, marks: pcts.length } : { status: m.absent ? "absent" : "missing", pct: null, marks: 0 };
     });
     const official = averages[i] ?? null;
-    return { name: clean(r[nameCol]).replace(/\s+,/g, ","), cells, officialAverage: official === null ? null : (official / avgScale) * 100, concernNotes: 0, positiveNotes: 0 };
+    return { name: clean(r[nameCol]).replace(/\s+,/g, ","), classCode: classCol >= 0 ? normaliseClass(r[classCol] ?? "") : null, cells, officialAverage: official === null ? null : (official / avgScale) * 100, concernNotes: 0, positiveNotes: 0 };
   });
 
   // EduPage notes: one row per note, the student's name only on the first row of a run. Counted, never copied.
@@ -177,6 +187,7 @@ export function parseGradeFile(input: string): GfParsed {
     periodFrom: dates.length >= 3 ? dates[1] ?? null : dates.length === 2 ? dates[0] ?? null : null,
     periodTo: dates.length >= 3 ? dates[2] ?? null : dates.length === 2 ? dates[1] ?? null : null,
     tasks: taskCols.map((c, index) => ({ index, name: header[c] ?? `Task ${index + 1}` })),
+    classOptions: [...new Set([...classesInGroupName(subjectMatch?.[2] ?? title), ...students.map((st) => st.classCode).filter((v): v is string => Boolean(v))])],
     students,
     hasOfficialAverage: avgCol >= 0 && students.some((s) => s.officialAverage !== null),
     hasNotes,
@@ -189,12 +200,17 @@ export interface GfStudentRow {
   name: string; average: number | null; band: CprBand | null; cells: GfCell[];
   marked: number; absent: number; missing: number; concernNotes: number; positiveNotes: number;
   start: number | null; end: number | null; change: number | null;
+  classCode: string | null;
+  /** One or two plain sentences drafted from the marks, and one next step. Nothing here is a judgement the marks do not show. */
+  summary: string; nextStep: string;
 }
 export interface GfTaskRow { index: number; name: string; average: number | null; marked: number; absent: number; missing: number }
 export interface GfSupportRow { student: GfStudentRow; concern: string; nextStep: string }
 export interface GfOptions {
   schoolName: string; schoolLogoUrl?: string | null; teacherName?: string; groupName?: string; subject?: string | null;
   expectedLevel?: number | null; expectedLevelSet?: boolean; startTask?: number | null; endTask?: number | null; now?: number;
+  /** The class of each student, by the student's name as it appears in the file. Overrides a class column. */
+  classes?: Record<string, string>;
 }
 export interface GfModel {
   schoolName: string; schoolLogoUrl: string | null; teacherName: string; groupName: string; subject: string | null;
@@ -232,6 +248,7 @@ export function analyseGradeFile(parsed: GfParsed, options: GfOptions): GfModel 
       marked: s.cells.filter((c) => c.status === "marked").length, absent: s.cells.filter((c) => c.status === "absent").length,
       missing: s.cells.filter((c) => c.status === "missing").length, concernNotes: s.concernNotes, positiveNotes: s.positiveNotes,
       start, end, change: start !== null && end !== null ? end - start : null,
+      classCode: normaliseClass(options.classes?.[s.name] ?? "") ?? s.classCode, summary: "", nextStep: "",
     };
   });
 
@@ -274,6 +291,28 @@ export function analyseGradeFile(parsed: GfParsed, options: GfOptions): GfModel 
     support.push({ student: s, concern: reasons.join(" · "), nextStep });
   }
   support.sort((a, b) => (a.student.average ?? -1) - (b.student.average ?? -1));
+
+  // A short summary and one next step for every student, drafted from the marks alone.
+  const supportStep = new Map(support.map((r) => [r.student, r.nextStep]));
+  const levelPhrase: Record<CprBand, string> = { above: "above the expected level", at: "at the expected level", working: "below the expected level", below: "well below the expected level" };
+  for (const s of students) {
+    if (s.average === null || s.band === null) { s.summary = "No grades are recorded this term."; s.nextStep = supportStep.get(s) ?? ""; continue; }
+    const marked = s.cells.map((c, i) => ({ pct: c.pct === null ? null : Math.round(c.pct), name: parsed.tasks[i]?.name ?? "" })).filter((x): x is { pct: number; name: string } => x.pct !== null);
+    const topics = marked.filter((x) => !isConductTask(x.name));
+    const best = [...topics].sort((a, b) => b.pct - a.pct)[0], worst = [...topics].sort((a, b) => a.pct - b.pct)[0];
+    const conduct = marked.find((x) => isConductTask(x.name) && x.pct < level);
+    const parts = [`Average ${s.average}%, ${levelPhrase[s.band]}.`];
+    if (best && worst && topics.length >= 2) parts.push(best.pct === worst.pct ? `${best.pct}% on every marked task.` : `Strongest: ${best.name} (${best.pct}%). Weakest: ${worst.name} (${worst.pct}%).`);
+    else if (best) parts.push(`One task marked: ${best.name} (${best.pct}%).`);
+    if (conduct) parts.push(`${conduct.name} mark: ${conduct.pct}%.`);
+    if (s.absent) parts.push(`Absent for ${plural(s.absent, "task", "tasks")}.`);
+    if (s.missing) parts.push(`${plural(s.missing, "task", "tasks")} not marked.`);
+    if (s.change !== null) parts.push(`Start to end: ${s.change > 0 ? "+" : ""}${s.change} points.`);
+    s.summary = parts.join(" ");
+    s.nextStep = supportStep.get(s) ?? (worst && worst.pct < level + 10 ? `Revise ${worst.name}`
+      : s.absent + s.missing > 0 ? "Catch-up on the tasks that were missed"
+      : s.band === "above" && s.average >= 90 ? "Offer extension tasks" : "Keep up the current work");
+  }
 
   let compare: GfModel["compare"] = null;
   if (comparing) {
