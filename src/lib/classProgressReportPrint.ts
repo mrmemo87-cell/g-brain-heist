@@ -15,6 +15,8 @@ export interface ClassProgressPrintOptions {
   documentId?: string;
   schoolId?: string | null;
   groupId?: string | null;
+  /** Add the student-by-student pages. Default true. */
+  studentSummaries?: boolean;
 }
 export interface ClassProgressPrintDocument { html: string; plan: BookletPrintPlan; documentId: string; status: string; reminder: string; title: string; pages: number }
 
@@ -22,7 +24,9 @@ export interface ClassProgressPrintDocument { html: string; plan: BookletPrintPl
 export const SUPPORT_ROWS_PAGE_2 = 6;
 export const SUPPORT_ROWS_NEXT_PAGE = 18;
 /** Rows of the every-student table on one page. */
-export const STUDENT_ROWS_PER_PAGE = 26;
+export const STUDENT_ROWS_PER_PAGE = 24;
+/** Student summary cards on one page: two columns of six. */
+export const STUDENT_CARDS_PER_PAGE = 12;
 
 const STATUS_TEXT: Record<CprSupportRow["status"], string> = { plan_active: "Plan active", plan_planned: "Plan planned", needs_plan: "Needs plan" };
 const TONE: Record<CprModel["status"]["tone"], string> = { good: "good", working: "working", watch: "watch", below: "below" };
@@ -155,6 +159,50 @@ function studentsPage(model: CprModel, brand: string, documentId: string, page: 
 }
 const CHANGE_MARK = 3;
 
+/** A short summary and one next step for a student, drafted from their results in this report and nothing else. */
+export function studentSummary(model: CprModel, s: CprStudentRow): { summary: string; nextStep: string } {
+  const tests = model.mode === "tests";
+  const support = model.support.find((r) => r.student.id === s.id);
+  const band = s.now === null ? null : bandFor(s.now, model.expectedLevel);
+  const levelPhrase = { above: "above the expected level", at: "at the expected level", working: "below the expected level", below: "well below the expected level" } as const;
+  const parts: string[] = [];
+  if (s.now === null) parts.push(s.start === null ? `No ${tests ? "test" : "marked"} result in this period.` : `${tests ? "Sat the start test" : "Earlier work"} (${s.start}%) but has no ${tests ? "end test" : "recent"} result.`);
+  else {
+    parts.push(`${tests ? "End test" : "Recent work"} ${s.now}%, ${levelPhrase[band as keyof typeof levelPhrase]}.`);
+    if (s.change === null) parts.push(`No ${tests ? "start test" : "earlier result"} to compare with.`);
+    else if (s.change >= CHANGE_MARK) parts.push(`Up ${s.change} points from ${s.start}%.`);
+    else if (s.change <= -CHANGE_MARK) parts.push(`Down ${-s.change} points from ${s.start}%.`);
+    else parts.push(`Steady from ${s.start}%.`);
+  }
+  if (s.assigned > 0) parts.push(`Completed ${s.done} of ${s.assigned} tasks set.`);
+  const nextStep = support ? (support.status === "needs_plan" ? "Agree a support plan with the student" : `Continue the support plan: ${support.plan}`)
+    : s.now === null ? `Sit the ${tests ? "end test" : "next marked task"}`
+    : s.completion !== null && s.completion < 60 ? "Catch up on the tasks that were set"
+    : s.change !== null && s.change <= -CHANGE_MARK ? "Review what slipped since the start"
+    : band === "working" || band === "below" ? "Targeted practice and a recheck in two weeks"
+    : band === "above" && s.now >= 90 ? "Offer extension tasks" : "Keep up the current work";
+  return { summary: parts.join(" "), nextStep };
+}
+
+function cardsPage(model: CprModel, brand: string, documentId: string, page: number, total: number, rows: CprStudentRow[], first: boolean, offset: number) {
+  const support = new Set(model.support.map((r) => r.student.id));
+  const pct = (v: number | null) => (v === null ? "—" : `${v}%`);
+  const startHead = model.mode === "tests" ? "Start" : "Earlier", nowHead = model.mode === "tests" ? "End" : "Recent";
+  const cards = rows.map((s, i) => {
+    const { summary, nextStep } = studentSummary(model, s);
+    const tone = s.now === null ? "none" : support.has(s.id) ? "support" : "ok";
+    const level = s.now === null ? "No result" : BAND_LABELS[bandFor(s.now, model.expectedLevel)];
+    const change = s.change === null ? "—" : `${s.change > 0 ? "+" : ""}${s.change}`;
+    return `<article class="cp-scard cp-scard--${tone}"><header><strong>${offset + i + 1}. ${esc(s.name)}</strong><span>${[s.classCode ? esc(s.classCode) : "", esc(level)].filter(Boolean).join(" · ")}</span><b>${esc(pct(s.now))}</b></header>
+      <div class="cp-scard-marks"><span><b>${startHead}</b> ${esc(pct(s.start))}</span><span><b>${nowHead}</b> ${esc(pct(s.now))}</span><span><b>Change</b> ${esc(change)}</span><span><b>Tasks</b> ${s.done} / ${s.assigned}</span></div>
+      <p>${esc(summary)}</p><p class="cp-scard-next"><b>Next step:</b> ${esc(nextStep)}</p></article>`;
+  }).join("");
+  return `<section class="print-page cp-page">${header(model, brand, documentId, page, total)}
+  <section><h2>Student by student${first ? "" : " · continued"}</h2>${first ? `<p class="cp-sub">${esc(model.startLabel)} → ${esc(model.nowLabel)} · level against the ${model.expectedLevel}% expected level</p>` : ""}
+  <div class="cp-scards">${cards}</div></section>
+  ${footer(model, "Summaries are drafted by Brains Heist from each student's results and tasks in this report. They are not the teacher's written comments.")}</section>`;
+}
+
 function continuationPage(model: CprModel, brand: string, documentId: string, page: number, total: number, rows: CprSupportRow[]) {
   return `<section class="print-page cp-page">${header(model, brand, documentId, page, total)}
   <section><h2>Students who need support · continued</h2>${supportTable(rows)}</section>
@@ -185,6 +233,16 @@ export const SMART_PRINT_SHELL_CSS = `
   @media screen and (max-width:850px) { .bar { gap:10px; padding:12px; } }`;
 
 const css = `
+  .cp-all td:first-child strong, .cp-all td:first-child small { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cp-scards { display:grid; grid-template-columns:1fr 1fr; gap:2.4mm 4mm; margin-top:2mm; }
+  .cp-scard { border:1px solid #dce3ed; border-left:1.4mm solid #0b2f70; border-radius:1.6mm; padding:2mm 2.6mm 2.2mm; break-inside:avoid; min-width:0; }
+  .cp-scard--support { border-left-color:#f0b440; background:#fffaf0; } .cp-scard--none { border-left-color:#b9c4d4; background:#f7f9fc; }
+  .cp-scard header { display:grid; grid-template-columns:1fr auto; column-gap:2mm; align-items:baseline; }
+  .cp-scard header strong { font-size:9.5pt; color:#13213c; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cp-scard header b { grid-row:1 / span 2; grid-column:2; align-self:center; font-size:13pt; color:#0b2f70; }
+  .cp-scard header span { font-size:7.5pt; color:#5d6b82; }
+  .cp-scard-marks { display:flex; flex-wrap:wrap; gap:.6mm 3mm; margin:1.2mm 0; font-size:7.5pt; color:#13213c; font-variant-numeric:tabular-nums; } .cp-scard-marks b { color:#5d6b82; font-weight:700; }
+  .cp-scard p { margin:0; font-size:8pt; line-height:1.35; color:#27344d; } .cp-scard p.cp-scard-next { margin-top:.8mm; color:#13213c; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
   @page { size:A4 portrait; margin:0; }
   * { box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   body { margin:0; background:#e8edf4; font-family:Inter,"Noto Sans",Arial,sans-serif; color:#13213c; }
@@ -292,12 +350,15 @@ export function buildClassProgressPrint(model: CprModel, options: ClassProgressP
   const everyone = [...model.students].sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
   const studentChunks: CprStudentRow[][] = [];
   for (let i = 0; i < everyone.length; i += STUDENT_ROWS_PER_PAGE) studentChunks.push(everyone.slice(i, i + STUDENT_ROWS_PER_PAGE));
-  const total = 2 + chunks.length + studentChunks.length;
+  const cardChunks: CprStudentRow[][] = [];
+  if (options.studentSummaries !== false) for (let i = 0; i < everyone.length; i += STUDENT_CARDS_PER_PAGE) cardChunks.push(everyone.slice(i, i + STUDENT_CARDS_PER_PAGE));
+  const total = 2 + chunks.length + studentChunks.length + cardChunks.length;
   const pages = [
     pageOne(model, brand, documentId, total),
     pageTwo(model, brand, documentId, total, firstRows, rest.length, options),
     ...chunks.map((rows, i) => continuationPage(model, brand, documentId, 3 + i, total, rows)),
     ...studentChunks.map((rows, i) => studentsPage(model, brand, documentId, 3 + chunks.length + i, total, rows, i === 0)),
+    ...cardChunks.map((rows, i) => cardsPage(model, brand, documentId, 3 + chunks.length + studentChunks.length + i, total, rows, i === 0, i * STUDENT_CARDS_PER_PAGE)),
   ];
   const settings = { ...options.settings, keepTogether: false };
   const plan = planBookletPrint([pages.length], settings);

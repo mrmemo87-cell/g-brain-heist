@@ -25,6 +25,7 @@ const ClassProgressReportDialog: React.FC<Props> = ({ groupId, groupName, onClos
   const [edited, setEdited] = useState(false);
   const [settings, setSettings] = useState<BookletPrintSettings>(DEFAULT_BOOKLET_PRINT_SETTINGS);
   const [popupBlocked, setPopupBlocked] = useState(false);
+  const [summaries, setSummaries] = useState(true);
 
   useEffect(() => {
     let active = true;
@@ -62,7 +63,7 @@ const ClassProgressReportDialog: React.FC<Props> = ({ groupId, groupName, onClos
     if (!model || !data) return;
     const reserved = window.open('', '_blank');
     const win = openClassProgressPrint(model, {
-      settings, teacherNote: note, focus: focus.split('\n'), schoolId: data.school.id, groupId: data.group.id,
+      settings, teacherNote: note, focus: focus.split('\n'), schoolId: data.school.id, groupId: data.group.id, studentSummaries: summaries,
     }, reserved);
     setPopupBlocked(!win);
   };
@@ -143,6 +144,12 @@ const ClassProgressReportDialog: React.FC<Props> = ({ groupId, groupName, onClos
                 onChange={(e) => { setEdited(true); setFocus(e.target.value.split('\n').slice(0, 4).join('\n')); }} />
             </label>
             {edited ? <button type="button" className="text-xs font-semibold text-blue-700 underline" onClick={() => setEdited(false)}>Restore the drafted note and focus</button> : null}
+
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" className="mt-1" checked={summaries} onChange={(e) => setSummaries(e.target.checked)} />
+              <span><span className="font-semibold text-slate-800">Add a short summary for every student</span>
+                <span className="block text-xs text-slate-500">Extra pages with each student's results, level, tasks done and one next step, drafted from the data.</span></span>
+            </label>
 
             <section className="grid gap-3 sm:grid-cols-2">
               <label className="block text-sm">
