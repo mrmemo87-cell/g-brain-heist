@@ -137,8 +137,9 @@ Deno.serve(async (req: Request) => {
   const raw = await req.text();
   if (raw.length > 500) return json(413, { error: 'invalid_request' });
   const body = (() => { try { return JSON.parse(raw); } catch { return null; } })();
-  if (!body || !uuid.test(String(body.attemptId || '')) || Object.keys(body).some(k => k !== 'attemptId' && k !== 'asTeacher')
-    || (body.asTeacher !== undefined && typeof body.asTeacher !== 'boolean')) return json(400, { error: 'invalid_request' });
+  if (!body || !uuid.test(String(body.attemptId || '')) || Object.keys(body).some(k => k !== 'attemptId' && k !== 'asTeacher' && k !== 'redo')
+    || (body.asTeacher !== undefined && typeof body.asTeacher !== 'boolean')
+    || (body.redo !== undefined && (body.redo !== true || body.asTeacher !== true))) return json(400, { error: 'invalid_request' });
   // A school IELTS teacher may run feedback for a student's attempt (Bible 2.2.0 section 10.7); the review claim
   // checks school access and returns an audio path in the TEACHER's own folder, where their browser put the WAV.
   const claimRpc = body.asTeacher ? 'rpc_ielts_practice_speaking_feedback_claim_review' : 'rpc_ielts_practice_speaking_feedback_claim';
@@ -148,10 +149,12 @@ Deno.serve(async (req: Request) => {
   const caller = createClient(url, anon, { global: { headers: { Authorization: auth } }, auth: { persistSession: false, autoRefreshToken: false } });
   const { data: identity, error: authError } = await caller.auth.getUser();
   if (authError || !identity.user) return json(401, { error: 'sign_in_required' });
-  const { data: claim, error: claimError } = await caller.rpc(claimRpc, { p_attempt: body.attemptId, p_model: primaryModel(model) });
+  // A teacher may redo older, unconfirmed feedback with the latest check; the earlier feedback is kept if it fails.
+  const claimArgs = body.redo ? { p_attempt: body.attemptId, p_model: primaryModel(model), p_redo: true } : { p_attempt: body.attemptId, p_model: primaryModel(model) };
+  const { data: claim, error: claimError } = await caller.rpc(claimRpc, claimArgs);
   if (claimError) {
-    const known = ['ai_rate_limit', 'ai_already_working', 'too_short'].find(k => claimError.message.includes(k));
-    return json(known === 'too_short' ? 422 : known ? 429 : 403, { error: known ?? 'not_available' });
+    const known = ['ai_rate_limit', 'ai_already_working', 'too_short', 'already_confirmed'].find(k => claimError.message.includes(k));
+    return json(known === 'too_short' ? 422 : known === 'already_confirmed' ? 409 : known ? 429 : 403, { error: known ?? 'not_available' });
   }
   if (claim.ready) return json(200, claim.feedback);
   const admin = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });

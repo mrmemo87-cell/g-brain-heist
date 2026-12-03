@@ -42,6 +42,7 @@ const errors: Record<string, string> = {
   sign_in_required: 'Please sign in again to get feedback.',
   audio_missing: 'Your recording could not be prepared. Try again.',
   not_authorized: 'You can only run feedback for students in your school.',
+  already_confirmed: 'This feedback is already confirmed, so it cannot be redone.',
 };
 const failure = async (error: unknown, fallback: string) => {
   let code = '';
@@ -75,7 +76,13 @@ export async function speakingPracticeFeedback(attemptId: string): Promise<Pract
  * Converts the learner's own recording to 16 kHz mono WAV, stores it in their folder, then asks for feedback.
  * `loadRecording` returns the original practice recording (in memory, or downloaded from their folder).
  */
-export async function requestSpeakingPracticeFeedback(attemptId: string, loadRecording: () => Promise<Blob>, options: { asTeacher?: boolean } = {}): Promise<PracticeFeedbackView> {
+/** Prompt versions of the latest Speaking practice check (supabase/functions/_shared/ieltsPracticeSpeakingFeedback.ts). */
+export const LATEST_SPEAKING_PRACTICE_PROMPT_VERSIONS = ['bh-ielts-speaking-practice-feedback-v5', 'bh-ielts-speaking-practice-feedback-v5-transcript'];
+/** Teacher view: ready, unconfirmed Speaking feedback made by an older check can be redone with the latest one. */
+export const speakingFeedbackIsOutdated = (view: PracticeFeedbackView | null) =>
+  !!view && view.status === 'ready' && !view.confirmed && !!view.fields && !LATEST_SPEAKING_PRACTICE_PROMPT_VERSIONS.includes(view.fields.prompt_version);
+
+export async function requestSpeakingPracticeFeedback(attemptId: string, loadRecording: () => Promise<Blob>, options: { asTeacher?: boolean; redo?: boolean } = {}): Promise<PracticeFeedbackView> {
   const { data: session } = await supabase.auth.getSession();
   const userId = session?.session?.user?.id;
   if (!userId) throw new Error(errors['sign_in_required']);
@@ -85,7 +92,8 @@ export async function requestSpeakingPracticeFeedback(attemptId: string, loadRec
   const path = `speaking/${userId}/feedback/${attemptId}.wav`;
   const { error: uploadError } = await supabase.storage.from('ielts-recordings').upload(path, wav, { contentType: 'audio/wav', upsert: true });
   if (uploadError) throw new Error(errors['audio_missing']);
-  const { data, error } = await supabase.functions.invoke('ielts_practice_speaking_feedback', { body: options.asTeacher ? { attemptId, asTeacher: true } : { attemptId } });
+  const body = options.asTeacher ? (options.redo ? { attemptId, asTeacher: true, redo: true } : { attemptId, asTeacher: true }) : { attemptId };
+  const { data, error } = await supabase.functions.invoke('ielts_practice_speaking_feedback', { body });
   if (error) throw await failure(error, 'Feedback could not be prepared right now. Your recording is saved; try again later.');
   return data as PracticeFeedbackView;
 }

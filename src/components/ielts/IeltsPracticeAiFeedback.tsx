@@ -6,6 +6,7 @@ import {
   confirmSpeakingPracticeFeedback,
   speakingPracticeFeedback,
   requestSpeakingPracticeFeedback,
+  speakingFeedbackIsOutdated,
   criterionLabel,
   type PracticeFeedbackView,
   type SpeakingHighlight,
@@ -76,8 +77,8 @@ export default function IeltsPracticeAiFeedback({ attemptId, mode, skill = 'writ
     if (lock.current) return; lock.current = true; setBusy(true); setError('');
     try { const next = await f(); setView(next); onFeedback?.(next); } catch (e) { setError((e as Error).message); } finally { lock.current = false; setBusy(false); }
   };
-  const request = () => run(() => (skill === 'speaking'
-    ? requestSpeakingPracticeFeedback(attemptId, loadRecording ?? (() => Promise.reject(new Error('recording_unavailable'))), { asTeacher: mode === 'teacher' })
+  const request = (redo = false) => run(() => (skill === 'speaking'
+    ? requestSpeakingPracticeFeedback(attemptId, loadRecording ?? (() => Promise.reject(new Error('recording_unavailable'))), { asTeacher: mode === 'teacher', redo: redo && mode === 'teacher' })
     : requestPracticeFeedback(attemptId, { asTeacher: mode === 'teacher' })));
 
   const autoStarted = useRef(false);
@@ -152,6 +153,13 @@ export default function IeltsPracticeAiFeedback({ attemptId, mode, skill = 'writ
                     <p><strong>Older feedback.</strong> It was made before colour highlights and word-by-word pronunciation corrections were added.</p>
                     <button type="button" className="pf-cta" disabled={busy} onClick={() => void request()}>
                       {busy ? 'Upgrading…' : 'Upgrade with highlights and pronunciation'}
+                    </button>
+                  </div>
+                ) : speakingFeedbackIsOutdated(view) && loadRecording ? (
+                  <div className="pf-upgrade" role="note">
+                    <p><strong>Made with an older AI check.</strong> The AI check has improved since. Redo it before you confirm; if the redo fails, this feedback stays.</p>
+                    <button type="button" className="pf-cta" disabled={busy} onClick={() => void request(true)}>
+                      {busy ? 'Redoing…' : 'Redo with the latest AI check'}
                     </button>
                   </div>
                 ) : null}
