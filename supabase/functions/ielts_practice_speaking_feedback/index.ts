@@ -6,6 +6,7 @@ import {
   speakingPracticeFeedbackSchema,
   withPronunciationNotAssessed,
   parseSpeakingJson,
+  speakingTaskForMarking,
   speakingTranscriptionHint,
   validateSpeakingPracticeFeedback,
   type SpeakingPracticeContext,
@@ -164,7 +165,8 @@ Deno.serve(async (req: Request) => {
     }
     const bytes = await audio.arrayBuffer();
     const { duration } = inspectSpeakingWav(bytes);
-    const task = { part: context.part, question: context.prompt, follow_ups: context.follow_ups };
+    // Only what the learner saw (main question plus follow-up questions or cue card points), never timer settings.
+    const task = speakingTaskForMarking(context);
     const signal = AbortSignal.timeout(130000);
     // Two passes: write down the words first, then judge with both the transcript and the audio.
     // Scribe first (no hint, so the question can never be echoed); words it was unsure of are never highlighted.

@@ -116,7 +116,8 @@ const SpeakingPractice: React.FC = () => {
   });
 
   // Guided-practice completion means an actual non-empty recording, not an IELTS score.
-  const MIN_RECORDING_SECONDS = task?.practice_revision ? 1 : 120;
+  // Part 1 is short answers to several questions (about 15-20 seconds each), so it needs 1 minute, not 2.
+  const MIN_RECORDING_SECONDS = task?.practice_revision ? 1 : task?.part === 1 ? 60 : 120;
 
   const submitMutation = useMutation({
     mutationFn: async (blob: Blob) => {
@@ -222,7 +223,7 @@ const SpeakingPractice: React.FC = () => {
   // Part 1: 4-5 min total, Part 2: 1 min prep + 2 min speak, Part 3: 4-5 min
   const getDefaultTimes = (part: number) => {
     switch(part) {
-      case 1: return { prep: 0, speak: 120 }; // Part 1: No prep, 2 min speak
+      case 1: return { prep: 0, speak: 120 }; // Part 1: No prep, short answers (1 min minimum recording)
       case 2: return { prep: 60, speak: 120 }; // Part 2: 1 min prep, 2 min speak
       case 3: return { prep: 0, speak: 120 }; // Part 3: No prep, 2 min speak
       default: return { prep: 60, speak: 120 };
@@ -636,7 +637,7 @@ const SpeakingPractice: React.FC = () => {
               marginBottom: '1rem'
             }}>
               <h3 style={{ fontSize: '0.875rem', fontWeight: '600', color: '#1e293b', marginBottom: '0.5rem' }}>
-                Discussion Questions:
+                {task.part === 1 ? 'Answer each question in turn, in 2 or 3 sentences:' : 'Discussion Questions:'}
               </h3>
               <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
                 {task.follow_ups.questions.map((question, idx) => (
@@ -824,7 +825,7 @@ const SpeakingPractice: React.FC = () => {
                 </div>
                 {recordingDuration < MIN_RECORDING_SECONDS && (
                   <p style={{ fontSize: '0.8125rem', color: '#b91c1c', marginTop: '0.5rem', marginBottom: 0, fontWeight: 600 }}>
-                    Record at least 2:00 to complete this assignment.
+                    Record at least {minimumRecordingLabel} to complete this assignment.
                   </p>
                 )}
               </div>
