@@ -5,7 +5,7 @@ const load = async (entry) => {
   const out = (await build({ entryPoints: [entry], bundle: true, format: 'esm', write: false, logLevel: 'silent' })).outputFiles[0].text;
   return import('data:text/javascript;base64,' + Buffer.from(out).toString('base64'));
 };
-const { SPEAKING_PRACTICE_FEEDBACK_INSTRUCTIONS, parseSpeakingJson, speakingKeys, speakingTranscriptionHint, validateSpeakingPracticeFeedback } = await load('supabase/functions/_shared/ieltsPracticeSpeakingFeedback.ts');
+const { SPEAKING_PRACTICE_FEEDBACK_INSTRUCTIONS, SPEAKING_PRACTICE_TRANSCRIPT_INSTRUCTIONS, parseSpeakingJson, speakingKeys, speakingTaskForMarking, speakingTranscriptionHint, validateSpeakingPracticeFeedback } = await load('supabase/functions/_shared/ieltsPracticeSpeakingFeedback.ts');
 // Diagnostic Bible 2.1.0 sections 10.3, 10.5 and 10.6.
 const transcript = 'I usually get up at seven because my classes start early, and at weekends I sleep until nine.';
 const output = () => ({
@@ -18,7 +18,7 @@ test('valid speaking feedback keeps ranges per criterion and quotes from the tra
   const f = validateSpeakingPracticeFeedback(output(), { part: 1 });
   assert.equal(f.criteria.pronunciation.indication?.low, 6);
   assert.equal(f.criteria.fluency_coherence.evidence[0]?.quote, 'because my classes start early');
-  assert.equal(f.prompt_version, 'bh-ielts-speaking-practice-feedback-v4');
+  assert.equal(f.prompt_version, 'bh-ielts-speaking-practice-feedback-v5');
 });
 test('quotes not in the transcript, single numbers, overall bands, extra keys and unheard pronunciation ranges are rejected', () => {
   const fake = output(); fake.criteria['lexical_resource'].quotes = ['I love travelling']; assert.throws(() => validateSpeakingPracticeFeedback(fake, { part: 1 }));
@@ -54,4 +54,21 @@ test('instructions keep feedback on the task, leave names alone and distrust mis
   assert.match(SPEAKING_PRACTICE_FEEDBACK_INSTRUCTIONS, /Do not switch to an unrelated topic/);
   assert.match(SPEAKING_PRACTICE_FEEDBACK_INSTRUCTIONS, /certain is correct for standard English/);
   assert.match(speakingTranscriptionHint({ question: 'Do you work or study?' }), /Question: Do you work or study\?/);
+});
+
+test('the AI gets the questions the learner saw, never the timer settings', () => {
+  const follow_ups = { prep_time: 0, speaking_time: 30, questions: ['What is the busiest part of your day?', '', 7, 'Has your routine changed?'] };
+  assert.deepEqual(speakingTaskForMarking({ part: 1, prompt: 'What time do you get up?', follow_ups }),
+    { part: 1, question: 'What time do you get up?', follow_up_questions: ['What is the busiest part of your day?', 'Has your routine changed?'] });
+  assert.deepEqual(speakingTaskForMarking({ part: 2, prompt: 'Describe a park.', follow_ups: { cue_card_points: ['where it is'], questions: ['Do you like parks?'] } }),
+    { part: 2, question: 'Describe a park.', cue_card_points: ['where it is'] }, 'Part 2 follow-ups are shown only after recording');
+  assert.deepEqual(speakingTaskForMarking({ part: 3, prompt: 'Why do routines matter?', follow_ups: null }), { part: 3, question: 'Why do routines matter?' });
+});
+test('answering follow-up questions is on task in both feedback prompts', () => {
+  for (const text of [SPEAKING_PRACTICE_FEEDBACK_INSTRUCTIONS, SPEAKING_PRACTICE_TRANSCRIPT_INSTRUCTIONS]) {
+    assert.match(text, /Answering a follow-up question or covering a cue card point is ON TASK/);
+    assert.match(text, /never criticise the length of the recording when there are several questions/);
+    assert.match(text, /if the learner did not answer the main question, let that lower the range/);
+    assert.doesNotMatch(text, /\$\{/);
+  }
 });

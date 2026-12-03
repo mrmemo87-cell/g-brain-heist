@@ -5,7 +5,7 @@
  */
 import { HIGHLIGHT_INSTRUCTIONS, PRONUNCIATION_PASS_PROMPT_VERSION, cleanHighlights, highlightSchema, type PronunciationPass, type PronunciationWord, type SpeakingHighlight } from './ieltsSpeakingAnnotations.ts';
 
-export const SPEAKING_PRACTICE_FEEDBACK_PROMPT_VERSION = 'bh-ielts-speaking-practice-feedback-v4';
+export const SPEAKING_PRACTICE_FEEDBACK_PROMPT_VERSION = 'bh-ielts-speaking-practice-feedback-v5';
 export const speakingKeys = ['fluency_coherence', 'lexical_resource', 'grammar_range_accuracy', 'pronunciation'] as const;
 export type SpeakingKey = typeof speakingKeys[number];
 export type SpeakingCriterion = { comment: string; action: string; evidence: { quote: string }[]; indication: { low: number; high: number } | null };
@@ -31,6 +31,31 @@ export type SpeakingPracticeContext = { part: number; prompt: string; follow_ups
 export const speakingTranscriptionHint = (task: { question?: unknown }) =>
   `An English learner answers an IELTS-style Speaking practice question. Write exactly what they say, including mistakes. Question: ${String(task.question ?? '').slice(0, 400)}`;
 
+const textList = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string' && v.trim() !== '').map(v => v.trim().slice(0, 300)).slice(0, 8) : [];
+
+/**
+ * The task exactly as the learner saw it while recording, without the app's timer settings. In Parts 1 and 3 the
+ * follow-up questions are shown on the same screen as the main question and answered in the same recording. In
+ * Part 2 the cue card points are shown before recording and the follow-up questions only afterwards.
+ */
+export const speakingTaskForMarking = (context: Pick<SpeakingPracticeContext, 'part' | 'prompt' | 'follow_ups'>) => {
+  const extra = (context.follow_ups && typeof context.follow_ups === 'object' ? context.follow_ups : {}) as Record<string, unknown>;
+  const task: { part: number; question: string; follow_up_questions?: string[]; cue_card_points?: string[] } =
+    { part: context.part, question: String(context.prompt ?? '').slice(0, 600) };
+  if (context.part === 2) {
+    const points = textList(extra['cue_card_points']);
+    if (points.length) task.cue_card_points = points;
+  } else {
+    const questions = textList(extra['questions']);
+    if (questions.length) task.follow_up_questions = questions;
+  }
+  return task;
+};
+
+/** Shared by both feedback prompts: what counts as answering the task. */
+const TASK_SCOPE_INSTRUCTIONS = `Judge the answer against THIS task. The task has a main question and may also list follow_up_questions (Parts 1 and 3) or cue_card_points (Part 2). The learner sees all of them on one screen and answers them in ONE recording, in any order. Answering a follow-up question or covering a cue card point is ON TASK: never call it wandering, off-topic or not answering the question, and never criticise the length of the recording when there are several questions to answer. Give credit for each question answered. If the main question or a follow-up question was not answered at all, name it plainly in the fluency_coherence comment; if the learner did not answer the main question, let that lower the range. In Part 1, good answers are about 2-3 sentences per question; if the learner says far more than needed on one question, you may suggest shorter, more direct answers.`;
+
 /**
  * Pass 2: the audio model judges the recording, using the pass-1 transcript as the record of the words. It listens to
  * the audio for pronunciation and delivery. Quotes must come from the supplied transcript.
@@ -44,7 +69,7 @@ Speech-to-text can mishear. If a word in the transcript looks unlikely, odd or o
 Names are not language errors. Never comment on the pronunciation, spelling, stress or repetition of names of people, places, brands, schools, tests (for example IELTS) or acronyms, and never tell the learner to replace a name with another word. Repeating a necessary name is fine.
 Only give pronunciation advice you are certain is correct for standard English. Describe the problem (for example a sound, a dropped ending or flat intonation) rather than writing stress patterns or respellings you are unsure of.
 Criteria: Fluency and Coherence (sustained speech, natural pauses, logical development, linking); Lexical Resource (accurate, suitable words, range, paraphrase - never demand fancy words or idioms); Grammatical Range and Accuracy (spoken sentence variety and control; allow normal spoken fragments and self-correction); Pronunciation (judge from the AUDIO: intelligibility, sounds, word and sentence stress, rhythm, intonation; never require a native accent).
-Judge the answer against THIS task. If the learner did not answer the question that was asked (for example the question asks for a time and no time is given), say so plainly in the fluency_coherence comment and let it lower that range.
+${TASK_SCOPE_INSTRUCTIONS}
 Give each criterion its own range from its own evidence; do not copy the same range to every criterion when the evidence differs.
 Grammar comments must name real errors from the transcript with their correction; never call a correct sentence a mistake, and credit correct complex forms (for example the present perfect).
 Write directly to the learner in SIMPLE, kind, specific English: short sentences and common words.
@@ -62,7 +87,7 @@ Return ONLY JSON with exactly these keys: criteria (with exactly fluency_coheren
  * 10.3/10.5: pronunciation is never scored from text, so the server marks it "not assessed" after validation
  * (withPronunciationNotAssessed). Recorded under its own prompt version.
  */
-export const SPEAKING_PRACTICE_TRANSCRIPT_PROMPT_VERSION = 'bh-ielts-speaking-practice-feedback-v4-transcript';
+export const SPEAKING_PRACTICE_TRANSCRIPT_PROMPT_VERSION = 'bh-ielts-speaking-practice-feedback-v5-transcript';
 export const SPEAKING_PRACTICE_TRANSCRIPT_INSTRUCTIONS = `You give FAST FIRST-PASS PRACTICE FEEDBACK to ONE learner on ONE IELTS-style Speaking practice answer for Brains Heist.
 Your output is a provisional practice estimate and is not an official IELTS result. It is not an examiner judgement.
 You receive the task (part and question) and a TRANSCRIPT of the learner's recording made by a speech-to-text system. You cannot hear the recording. Only the learner speaks.
@@ -71,7 +96,7 @@ Speech-to-text can mishear and usually removes pauses, fillers and hesitation. I
 Names are not language errors. Never comment on the spelling or repetition of names of people, places, brands, schools, tests (for example IELTS) or acronyms, and never tell the learner to replace a name with another word.
 Criteria you CAN judge from the transcript: Fluency and Coherence (length and development of the answer, logical order, linking; not pauses or speed); Lexical Resource (accurate, suitable words, range, paraphrase - never demand fancy words or idioms); Grammatical Range and Accuracy (spoken sentence variety and control; allow normal spoken fragments and self-correction).
 Pronunciation: you CANNOT judge it. For pronunciation set comment to "Pronunciation was not assessed because this feedback was made from a written transcript of your recording, not from the sound.", action to "Listen to your recording and compare it with a model answer for this question.", quotes to [], low and high to null. Set pronunciation_assessed to false.
-Judge the answer against THIS task. If the learner did not answer the question that was asked (for example the question asks for a time and no time is given), say so plainly in the fluency_coherence comment and let it lower that range.
+${TASK_SCOPE_INSTRUCTIONS}
 Give each criterion its own range from its own evidence; do not copy the same range to every criterion when the evidence differs.
 Grammar comments must name real errors from the transcript with their correction; never call a correct sentence a mistake, and credit correct complex forms (for example the present perfect).
 Write directly to the learner in SIMPLE, kind, specific English: short sentences and common words.
