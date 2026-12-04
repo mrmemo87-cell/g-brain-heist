@@ -2,6 +2,8 @@ import React from 'react';
 import {
   ARABIC_BOOKS,
   ARABIC_BOOK_LEVELS,
+  arabicLessonStars,
+  arabicLessonUrl,
   getMyArabicBookAccess,
   requestArabicBookAccess,
   signedArabicBookCovers,
@@ -9,6 +11,7 @@ import {
   type ArabicBookAccessStatus,
 } from '../../services/arabicBooksService';
 import { PRODUCT_LOGO_URL } from '../../src/lib/schoolBranding';
+import { MIMO_LESSONS } from '../../services/arabicBooksLessons';
 
 const CSS = `
 .abk{min-height:100vh;background:#fff8ec;color:#12305f;font-family:'Noto Naskh Arabic','Segoe UI',system-ui,sans-serif;direction:rtl}
@@ -31,6 +34,16 @@ const CSS = `
 .abk .bk .acts button{flex:1;border:0;border-radius:12px;font:inherit;font-size:15px;font-weight:700;padding:7px 4px;cursor:pointer;background:var(--c);color:#fff}
 .abk .bk .acts button.o{background:#fff;color:var(--c);border:2px solid var(--c)}
 .abk .err{color:#b42318;font-size:15px;margin-top:8px}
+.abk .games{margin-top:16px;background:#12305f;border-radius:20px;padding:14px 14px 16px;color:#fff}
+.abk .games h3{margin:0 0 8px;font-size:20px}.abk .games p{margin:0 0 10px;font-size:14px;opacity:.85}
+.abk .gch{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.abk .gc{background:#ffffff14;border-radius:14px;padding:8px}.abk .gc b{display:block;font-size:15px;margin:0 4px 6px}
+.abk .gl{display:flex;align-items:center;gap:8px;width:100%;border:0;border-radius:10px;background:#fff;color:#12305f;font:inherit;font-size:14px;padding:5px 8px;margin-top:5px;cursor:pointer;text-align:right}
+.abk .gl i{font-style:normal;min-width:30px;height:30px;border-radius:8px;background:#1E6FD9;color:#fff;display:grid;place-items:center;font-weight:700;font-size:15px}
+.abk .gl span{flex:1}.abk .gl small{color:#c47a1a;font-size:12px;white-space:nowrap}
+.abk .player{position:fixed;inset:0;z-index:50;background:#0b1630;display:flex;flex-direction:column}
+.abk .player iframe{flex:1;border:0;width:100%}
+.abk .player .close{position:absolute;top:8px;left:8px;z-index:2;border:0;border-radius:999px;background:#fff;color:#12305f;font:inherit;font-weight:700;padding:4px 14px;cursor:pointer}
 .abk footer{text-align:center;font-size:13px;color:#7a8799;margin-top:30px;font-family:system-ui}
 `;
 
@@ -43,6 +56,26 @@ const ArabicBooksPage: React.FC = () => {
   const [busy, setBusy] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [covers, setCovers] = React.useState<Record<string, string>>({});
+  const [player, setPlayer] = React.useState<string | null>(null);
+  const [starTick, setStarTick] = React.useState(0);
+
+  React.useEffect(() => {
+    const onMsg = (e: MessageEvent) => {
+      const d = e.data as { arabi?: string } | null;
+      if (d?.arabi === 'home') { setPlayer((u) => { if (u) URL.revokeObjectURL(u); return null; }); setStarTick((t) => t + 1); }
+      if (d?.arabi === 'stars') setStarTick((t) => t + 1);
+    };
+    window.addEventListener('message', onMsg);
+    return () => window.removeEventListener('message', onMsg);
+  }, []);
+
+  const play = async (level: 'l1' | 'l2', c: number, n: number) => {
+    const key = `${level}-${c}-${n}`; setBusy(key); setError(null);
+    try { setPlayer(await arabicLessonUrl(level, c, n)); }
+    catch (e) { setError(e instanceof Error ? e.message : 'تعذّر فتح الدرس.'); }
+    finally { setBusy(null); }
+  };
+  const closePlayer = () => { setPlayer((u) => { if (u) URL.revokeObjectURL(u); return null; }); setStarTick((t) => t + 1); };
 
   const load = React.useCallback(async () => {
     setError(null);
@@ -125,10 +158,26 @@ const ArabicBooksPage: React.FC = () => {
               </article>;
             })}
           </div>
+          <div className="games" data-tick={starTick}>
+            <h3>🎮 رِحْلَةُ مِيمُو · {level.title}</h3>
+            <p>لعبة تفاعلية لكل درس: ست محطات مع الصوت. تُحفظ النجوم على هذا الجهاز.</p>
+            <div className="gch">
+              {MIMO_LESSONS[level.id].map((ch, ci) => <div className="gc" key={ci}>
+                <b>{ci + 1}. {ch.title}</b>
+                {ch.lessons.map((ls, li) => {
+                  const s = arabicLessonStars(level.id, ci + 1, li + 1); const key = `${level.id}-${ci + 1}-${li + 1}`;
+                  return <button key={li} className="gl" disabled={busy === key} onClick={() => void play(level.id, ci + 1, li + 1)}>
+                    <i>{ls.tag.length <= 2 ? ls.tag : li + 1}</i><span>{busy === key ? '…' : ls.title}</span><small>{s ? `⭐ ${s}/18` : ''}</small>
+                  </button>;
+                })}
+              </div>)}
+            </div>
+          </div>
         </section>)}
         {error ? <p className="err" style={{ textAlign: 'center' }}>{error}</p> : null}
         <p style={{ textAlign: 'center', marginTop: 24 }}>صوت الدروس: امسح رمز QR في كتاب الطالب.</p>
       </> : null}
+      {player ? <div className="player"><button className="close" onClick={closePlayer}>✕ إغلاق</button><iframe name="arabi-lesson" title="رحلة ميمو" src={player} allow="autoplay; fullscreen" allowFullScreen /></div> : null}
       <footer>© 2026 Brains Heist LLC · تأليف: الأستاذة أماني منصور</footer>
     </main>
   </div>;
