@@ -1,29 +1,150 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>جرّب «العربية للأطفال» مجانًا · Brains Heist</title>
-<meta name="description" content="درس تفاعلي مجاني وصوت الدرس الأول من سلسلة العربية للأطفال للأعمار ٧–٩.">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@700&family=Noto+Naskh+Arabic:wght@500;700&display=swap" rel="stylesheet">
+<meta name="description" content="اسمع حوار الدرس الأول والعب لعبته من سلسلة «العربية للأطفال» للأعمار ٧–٩.">
+<meta property="og:title" content="جرّب «العربية للأطفال» مجانًا">
+<meta property="og:image" content="https://www.brainsheist.com/arabic-kids/demo/comic.jpg">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@600;800&family=Noto+Naskh+Arabic:wght@500;700&display=swap" rel="stylesheet">
 <style>
-body{margin:0;background:#fff8ec;color:#12305f;font-family:'Noto Naskh Arabic',system-ui,sans-serif}
-header{background:#1E6FD9;color:#fff;text-align:center;padding:26px 16px 30px;border-radius:0 0 30px 30px}
-h1{font-family:'Baloo Bhaijaan 2';font-size:34px;margin:0;line-height:1.4}header p{margin:6px 0 0;font-size:17px;opacity:.92}
-main{max-width:900px;margin:0 auto;padding:22px 16px 50px}
-.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
-.card{background:#fff;border:2.5px solid #d5e1fb;border-radius:22px;padding:20px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
-.card .ic{font-size:46px}.card h2{font-family:'Baloo Bhaijaan 2';font-size:22px;margin:0}.card p{margin:0;font-size:16px;line-height:1.8;color:#40516b;flex:1}
-.btn{display:inline-block;background:#1E6FD9;color:#fff;text-decoration:none;font-weight:700;font-size:18px;padding:10px 28px;border-radius:999px;margin-top:6px}
-.btn.g{background:#2E9E4F}.btn.o{background:#E8891A}
-.hero{display:flex;gap:20px;align-items:center;margin-bottom:22px;flex-wrap:wrap;justify-content:center}
-.hero img{width:180px;border-radius:12px;box-shadow:0 6px 18px #0002}.hero div{flex:1;min-width:250px;font-size:17px;line-height:1.9}
-footer{text-align:center;color:#7a8799;font-size:14px;margin-top:30px}
-</style></head><body>
-<header><h1>جَرِّبِ «الْعَرَبِيَّةَ لِلْأَطْفَالِ» مَجَّانًا</h1><p>سلسلة لتعليم العربية للأطفال من ٧ إلى ٩ سنوات</p></header>
-<main>
-<div class="hero"><img src="cover-l1.jpg" alt="غلاف كتاب الطالب – المستوى الأول"><div>
-خمسة كتب لكل مستوى: كتاب الطالب، والتدريبات، والمعلّم، وكرّاسة الخطّ، وكتيّب القراءة. في كل درس رمز QR يُشغّل الصوت، ولعبة تفاعلية للدرس نفسه.<br>جرّب الدرس الأول من المستوى الأول هنا.</div></div>
-<div class="row">
-<div class="card"><div class="ic">🎮</div><h2>الْعَبِ الدَّرْسَ الْأَوَّلَ</h2><p>«رحلة ميمو»: الدرس ١ «السلام عليكم» كاملًا، على الهاتف أو الحاسوب.</p><a class="btn g" href="l1-lesson1.html">ابدأ اللعب</a></div>
-<div class="card"><div class="ic">🎧</div><h2>اسْتَمِعْ إِلَى الدَّرْسِ</h2><p>الصفحة التي يفتحها رمز QR في كتاب الطالب: المفردات والحوار والقراءة بصوت المعلّم والأطفال.</p><a class="btn" href="../l1/c1/1.html">استمع</a></div>
-<div class="card"><div class="ic">📚</div><h2>الْكُتُبُ كَامِلَةً</h2><p>للمدارس والمعلّمين: اطلب الوصول إلى الكتب الخمسة من حسابك على Brains Heist.</p><a class="btn o" href="/arabic-books">اطلب الكتب</a></div>
+:root{--sky:#bfe6fa;--ink:#1f2d52;--wood:#7a4524;--wood2:#9b5b31;--gold:#f4b740;--grass:#6dbb5a;--grass2:#4f9d42;--paper:#fff}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--ink);font:500 18px/1.9 'Noto Naskh Arabic',serif;background:var(--sky)}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+h1,h2{font-family:'Baloo Bhaijaan 2',sans-serif;line-height:1.25;margin:0}
+.sky{position:relative;overflow:hidden;padding:22px 0 0;
+  background:radial-gradient(60px 30px at 12% 30%,#fff 98%,transparent),radial-gradient(90px 38px at 18% 26%,#fff 98%,transparent),
+  radial-gradient(70px 30px at 82% 18%,#fff 98%,transparent),radial-gradient(100px 40px at 88% 22%,#fff 98%,transparent),var(--sky)}
+.top{display:flex;justify-content:space-between;align-items:center}
+.top img{height:40px;border-radius:10px;background:#fff;padding:3px;display:block}
+.top a{font-weight:700;text-decoration:none;font-size:16px;background:#ffffffb3;padding:4px 14px;border-radius:999px}
+.plaque{margin:26px auto 0;max-width:640px;text-align:center;background:linear-gradient(#8c5230,var(--wood));color:#fff;
+  border:5px solid var(--gold);border-radius:28px;padding:16px 22px 18px;box-shadow:0 6px 0 #5a2f15}
+.plaque h1{font-size:clamp(38px,7vw,64px);font-weight:800;text-shadow:0 3px 0 #0003}
+.plaque p{margin:2px 0 0;font-size:18px;color:#ffe6b0}
+.scene{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:34px;align-items:center;padding:40px 0 60px}
+.page{position:relative;background:var(--paper);padding:12px;border-radius:8px;transform:rotate(-1.2deg);
+  box-shadow:0 18px 30px -12px #1f2d5266,0 0 0 1px #0000000d}
+.page img{display:block;width:100%;height:auto;border-radius:4px}
+.panel{position:absolute;width:calc(50% - 12px);height:calc(50% - 12px);border:0;background:transparent;cursor:pointer;border-radius:10px;padding:0}
+.panel[data-i="1"]{top:12px;right:12px}.panel[data-i="2"]{top:12px;left:12px}
+.panel[data-i="3"]{bottom:12px;right:12px}.panel[data-i="4"]{bottom:12px;left:12px}
+.panel::after{content:"";position:absolute;inset:4px;border-radius:10px;border:4px solid transparent;transition:border-color .2s}
+.panel:hover::after{border-color:#f4b74088}
+.panel.on::after{border-color:var(--gold)}
+.side h2{font-size:clamp(30px,4vw,42px);font-weight:800}
+.side p{margin:10px 0 0}
+.say{margin-top:18px;min-height:64px;background:#fff;border-radius:18px;padding:10px 16px;font-family:'Baloo Bhaijaan 2';font-size:26px;
+  position:relative;box-shadow:0 3px 0 #1f2d5222}
+.say::before{content:"";position:absolute;top:18px;right:-11px;border:11px solid transparent;border-left-color:#fff;border-right:0}
+.say small{display:block;font:600 14px 'Noto Naskh Arabic';color:#5d6b8a}
+.more{display:inline-block;margin-top:14px;font-weight:700}
+.hill{background:var(--grass);position:relative;padding:70px 0 64px;color:#fff}
+.hill::before{content:"";position:absolute;inset:-40px 0 auto;height:80px;background:var(--grass);border-radius:50% 50% 0 0/100% 100% 0 0}
+.game{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:34px;align-items:center;position:relative}
+.game h2{font-size:clamp(30px,4vw,42px);font-weight:800}
+.game p{margin:8px 0 0;color:#f0ffe9}
+.tab{display:block;background:var(--ink);border-radius:26px;padding:14px;box-shadow:0 14px 0 var(--grass2)}
+.tab img{display:block;width:100%;height:auto;border-radius:14px}
+.btn{display:inline-block;margin-top:18px;background:var(--gold);color:var(--ink);font:800 21px 'Baloo Bhaijaan 2';text-decoration:none;
+  padding:10px 30px;border-radius:999px;box-shadow:0 5px 0 #c98b14}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #c98b14}
+.note{font-size:15px;opacity:.9}
+.room{background:#fbeedb;padding:56px 0 10px}
+.room h2{font-size:clamp(28px,3.6vw,38px);font-weight:800}
+.room .lead{max-width:60ch;margin:6px 0 0}
+.shelf{display:flex;gap:16px;align-items:flex-end;margin-top:30px;padding:0 14px;position:relative}
+.shelf::after{content:"";position:absolute;left:0;right:0;bottom:-16px;height:18px;background:var(--wood2);border-radius:4px;box-shadow:0 8px 0 var(--wood)}
+.shelf img{flex:1;min-width:0;width:100%;height:auto;display:block;border-radius:4px 10px 10px 4px;box-shadow:-5px 0 0 #00000022 inset,0 4px 10px #0003}
+.names{display:flex;gap:16px;padding:0 14px;margin-top:30px}
+.names span{flex:1;text-align:center;font-weight:700;font-size:15px;line-height:1.5}
+.ask{margin-top:34px;display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}
+.ask .btn{margin:0}
+footer{padding:26px 0 30px;font-size:14px;color:#6b5a48}
+@media (max-width:800px){
+  .scene,.game{grid-template-columns:1fr}
+  .page{transform:none}
+  .say::before{display:none}
+  .shelf,.names{gap:8px;padding:0 6px}
+  .names span{font-size:12px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="sky">
+  <div class="wrap">
+    <div class="top"><a href="/" aria-label="Brains Heist"><img src="/logo.png" alt=""></a><a href="/arabic-books">الكتب كاملة للمدارس</a></div>
+    <div class="plaque"><h1>الْعَرَبِيَّةُ لِلْأَطْفَالِ</h1><p>جرّب الدرس الأول من المستوى الأول، مجانًا</p></div>
+    <section class="scene" aria-labelledby="t1">
+      <div class="page">
+        <img src="/arabic-kids/demo/comic.jpg" width="1496" height="1207" alt="حوار الدرس الأول: عمر والمعلّم وآدم وسارة يتعارفون في الفصل">
+        <button class="panel" data-i="1" aria-label="المشهد ١: السلام عليكم"></button>
+        <button class="panel" data-i="2" aria-label="المشهد ٢: أنا معلّم، أنا عمر"></button>
+        <button class="panel" data-i="3" aria-label="المشهد ٣: أنا آدم، أنا سارة"></button>
+        <button class="panel" data-i="4" aria-label="المشهد ٤: مع السلامة"></button>
+      </div>
+      <div class="side">
+        <h2 id="t1">اضْغَطْ عَلَى مَشْهَدٍ وَاسْمَعْ</h2>
+        <p>هذه صفحة الحوار من كتاب الطالب كما هي. في الكتاب يمسح الطفل رمز QR فيسمع الحوار بأصوات المعلّم والأطفال.</p>
+        <div class="say" aria-live="polite"><small id="who">ابدأ بالمشهد الأول</small><span id="line">السَّلَامُ عَلَيْكُمْ!</span></div>
+        <a class="more" href="/arabic-kids/l1/c1/1.html">اسمع الدرس الأول كاملًا: المفردات والحوار والقراءة</a>
+      </div>
+    </section>
+  </div>
 </div>
-<footer>تأليف: الأستاذة أماني منصور · نشر: Brains Heist LLC</footer>
-</main></body></html>
+<section class="hill" aria-labelledby="t2">
+  <div class="wrap game">
+    <div>
+      <h2 id="t2">ثُمَّ يَلْعَبُ الدَّرْسَ</h2>
+      <p>«رحلة ميمو»: ست محطات للدرس نفسه، يتعرّف فيها الطفل على الكلمات ويطابقها ويرتّب الحوار، مع القطّ ميمو.</p>
+      <a class="btn" href="/arabic-kids/demo/l1-lesson1.html">العب الدرس الأول</a>
+      <p class="note">على الهاتف: أدِر الشاشة بالعرض.</p>
+    </div>
+    <a class="tab" href="/arabic-kids/demo/l1-lesson1.html" aria-label="افتح لعبة الدرس الأول"><img src="/arabic-kids/demo/game.jpg" width="1200" height="675" alt="" loading="lazy"></a>
+  </div>
+</section>
+<section class="room" aria-labelledby="t3">
+  <div class="wrap">
+    <h2 id="t3">خَمْسَةُ كُتُبٍ لِكُلِّ مُسْتَوًى</h2>
+    <p class="lead">ثمانية فصول واثنان وثلاثون درسًا في كل مستوى، والمستويان الأول والثاني جاهزان. تأليف الأستاذة أماني منصور.</p>
+    <div class="shelf" aria-hidden="true">
+      <img src="/arabic-kids/demo/student.jpg" alt="" loading="lazy" width="661" height="935">
+      <img src="/arabic-kids/demo/workbook.jpg" alt="" loading="lazy" width="661" height="935">
+      <img src="/arabic-kids/demo/teacher.jpg" alt="" loading="lazy" width="661" height="935">
+      <img src="/arabic-kids/demo/copybook.jpg" alt="" loading="lazy" width="661" height="935">
+      <img src="/arabic-kids/demo/reader.jpg" alt="" loading="lazy" width="661" height="935">
+    </div>
+    <div class="names"><span>كتاب الطالب</span><span>كتاب التدريبات</span><span>كتاب المعلّم</span><span>كرّاسة الخطّ</span><span>كتيّب القراءة</span></div>
+    <div class="ask"><a class="btn" href="/arabic-books">اطلب الكتب لمدرستك</a><span>تُفتح الكتب من حسابك على Brains Heist بعد موافقتنا.</span></div>
+  </div>
+  <footer class="wrap">نشر Brains Heist LLC</footer>
+</section>
+<script>
+const A='/arabic-kids/l1/c1/audio/';
+const N={omar:'عُمَرُ',teacher:'الْمُعَلِّمُ',adam:'آدَمُ',sara:'سَارَةُ'};
+const S={1:[['1d01','omar','السَّلَامُ عَلَيْكُمْ!'],['1d02','teacher','وَعَلَيْكُمُ السَّلَامُ! مَرْحَبًا!']],
+2:[['1d03','teacher','أَنَا مُعَلِّمٌ.'],['1d04','omar','أَنَا عُمَرُ.']],
+3:[['1d05','adam','أَنَا آدَمُ. أَنَا وَلَدٌ.'],['1d06','sara','أَنَا سَارَةُ. أَنَا بِنْتٌ.']],
+4:[['1d07','omar','مَعَ السَّلَامَةِ!'],['1d08','adam','مَعَ السَّلَامَةِ!']]};
+const au=new Audio(); let run=0;
+const who=document.getElementById('who'), line=document.getElementById('line');
+document.querySelectorAll('.panel').forEach(b=>b.addEventListener('click',async()=>{
+  const id=++run; document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('on',x===b));
+  for(const [f,sp,t] of S[b.dataset.i]){
+    if(id!==run) return;
+    who.textContent=N[sp]; line.textContent=t;
+    au.src=A+f+'.mp3';
+    try{await au.play(); await new Promise(r=>{au.onended=r; au.onerror=r;});}catch(e){return;}
+  }
+  if(id===run) b.classList.remove('on');
+}));
+</script>
+</body>
+</html>
