@@ -69,6 +69,14 @@ h1,h2{font-family:'Baloo Bhaijaan 2',sans-serif;line-height:1.25;margin:0}
 .btn.alt{background:#fff;box-shadow:0 5px 0 #d9c3a3}
 .ask+.ask{margin-top:18px}
 footer{padding:26px 0 30px;font-size:14px;color:#6b5a48}
+.langs{display:flex;gap:4px;background:#ffffffb3;padding:3px;border-radius:999px}
+.langs button{border:0;background:transparent;font:700 14px 'Noto Naskh Arabic',system-ui,sans-serif;color:var(--ink);padding:3px 12px;border-radius:999px;cursor:pointer}
+.langs button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.en-name{display:block;font:700 18px system-ui,sans-serif;color:#ffe6b0;margin-top:2px}.en-name:empty{display:none}
+[dir="ltr"] body,[dir="ltr"] .side p,[dir="ltr"] .game p,[dir="ltr"] .lead{font-family:system-ui,-apple-system,'Segoe UI',sans-serif}
+[dir="ltr"] .btn,[dir="ltr"] .say small,[dir="ltr"] h2,[dir="ltr"] .top a,[dir="ltr"] .names span{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-weight:800}
+[dir="ltr"] .say::before{right:auto;left:-11px;border-left-color:transparent;border-right-color:#fff}
+@media (max-width:800px){.top{flex-wrap:wrap;gap:8px}}
 @media (max-width:800px){
   .scene,.game{grid-template-columns:1fr}
   .page{transform:none}
@@ -82,8 +90,8 @@ footer{padding:26px 0 30px;font-size:14px;color:#6b5a48}
 <body>
 <div class="sky">
   <div class="wrap">
-    <div class="top"><a href="/" aria-label="Brains Heist"><img src="/logo.png" alt=""></a><a href="/arabic-kids/demo/sample-l1.pdf" download="العربية-للأطفال-عينة-المستوى-الأول.pdf">عيّنة الكتب PDF</a></div>
-    <div class="plaque"><h1>الْعَرَبِيَّةُ لِلْأَطْفَالِ</h1><p>جرّب الدرس الأول من المستوى الأول، مجانًا</p></div>
+    <div class="top"><a href="/" aria-label="Brains Heist"><img src="/logo.png" alt=""></a><div class="langs" role="group" aria-label="Language"><button data-l="ar" lang="ar">عربي</button><button data-l="en" lang="en">English</button><button data-l="ru" lang="ru">Русский</button></div><a href="/arabic-kids/demo/sample-l1.pdf" download="العربية-للأطفال-عينة-المستوى-الأول.pdf" data-t="pdf">عيّنة الكتب PDF</a></div>
+    <div class="plaque"><h1 lang="ar">الْعَرَبِيَّةُ لِلْأَطْفَالِ</h1><span class="en-name" data-t="name"></span><p data-t="sub">جرّب الدرس الأول من المستوى الأول، مجانًا</p></div>
     <section class="scene" aria-labelledby="t1">
       <div class="page">
         <img src="/arabic-kids/demo/comic.jpg" width="1496" height="1207" alt="حوار الدرس الأول: عمر والمعلّم وآدم وسارة يتعارفون في الفصل">
@@ -93,10 +101,10 @@ footer{padding:26px 0 30px;font-size:14px;color:#6b5a48}
         <button class="panel" data-i="4" aria-label="المشهد ٤: مع السلامة"></button>
       </div>
       <div class="side">
-        <h2 id="t1">اضْغَطْ عَلَى مَشْهَدٍ وَاسْمَعْ</h2>
-        <p>هذه صفحة الحوار من كتاب الطالب كما هي. في الكتاب يمسح الطفل رمز QR فيسمع الحوار بأصوات المعلّم والأطفال.</p>
-        <div class="say" aria-live="polite"><small id="who">ابدأ بالمشهد الأول</small><span id="line">السَّلَامُ عَلَيْكُمْ!</span></div>
-        <a class="more" href="/arabic-kids/l1/c1/1.html">اسمع الدرس الأول كاملًا: المفردات والحوار والقراءة</a>
+        <h2 id="t1" data-t="h1">اضْغَطْ عَلَى مَشْهَدٍ وَاسْمَعْ</h2>
+        <p data-t="p1">هذه صفحة الحوار من كتاب الطالب كما هي. في الكتاب يمسح الطفل رمز QR فيسمع الحوار بأصوات المعلّم والأطفال.</p>
+        <div class="say" aria-live="polite"><small id="who" data-t="start">ابدأ بالمشهد الأول</small><span id="line">السَّلَامُ عَلَيْكُمْ!</span></div>
+        <a class="more" href="/arabic-kids/l1/c1/1.html" data-t="more">اسمع الدرس الأول كاملًا: المفردات والحوار والقراءة</a>
       </div>
     </section>
   </div>
@@ -104,18 +112,18 @@ footer{padding:26px 0 30px;font-size:14px;color:#6b5a48}
 <section class="hill" aria-labelledby="t2">
   <div class="wrap game">
     <div>
-      <h2 id="t2">الْعَبِ الدَّرْسَ</h2>
-      <p>«رحلة ميمو»: ست محطات للدرس نفسه مع القطّ ميمو: يتعرّف الطفل على الكلمات، ويؤدّي الحوار، ويميّز صوت الحرف، ويبني الجمل.</p>
-      <a class="btn" href="/arabic-kids/demo/l1-lesson1.html">العب الدرس الأول</a>
-      <p class="note">على الهاتف: أدِر الشاشة بالعرض.</p>
+      <h2 id="t2" data-t="h2">الْعَبِ الدَّرْسَ</h2>
+      <p data-t="p2">«رحلة ميمو»: ست محطات للدرس نفسه مع القطّ ميمو: يتعرّف الطفل على الكلمات، ويؤدّي الحوار، ويميّز صوت الحرف، ويبني الجمل.</p>
+      <a class="btn" href="/arabic-kids/demo/l1-lesson1.html" data-t="play">العب الدرس الأول</a>
+      <p class="note" data-t="note">على الهاتف: أدِر الشاشة بالعرض.</p>
     </div>
     <a class="tab" href="/arabic-kids/demo/l1-lesson1.html" aria-label="افتح لعبة الدرس الأول"><img src="/arabic-kids/demo/game.jpg" width="1200" height="675" alt="" loading="lazy"></a>
   </div>
 </section>
 <section class="room" aria-labelledby="t3">
   <div class="wrap">
-    <h2 id="t3">خَمْسَةُ كُتُبٍ لِكُلِّ مُسْتَوًى</h2>
-    <p class="lead">ثمانية فصول واثنان وثلاثون درسًا في كل مستوى، والمستويان الأول والثاني جاهزان. تأليف الأستاذة أماني منصور.</p>
+    <h2 id="t3" data-t="h3">خَمْسَةُ كُتُبٍ لِكُلِّ مُسْتَوًى</h2>
+    <p class="lead" data-t="lead">ثمانية فصول واثنان وثلاثون درسًا في كل مستوى، والمستويان الأول والثاني جاهزان. تأليف الأستاذة أماني منصور.</p>
     <div class="shelf" aria-hidden="true">
       <img src="/arabic-kids/demo/student.jpg" alt="" loading="lazy" width="661" height="935">
       <img src="/arabic-kids/demo/workbook.jpg" alt="" loading="lazy" width="661" height="935">
@@ -123,11 +131,11 @@ footer{padding:26px 0 30px;font-size:14px;color:#6b5a48}
       <img src="/arabic-kids/demo/copybook.jpg" alt="" loading="lazy" width="661" height="935">
       <img src="/arabic-kids/demo/reader.jpg" alt="" loading="lazy" width="661" height="935">
     </div>
-    <div class="names"><span>كتاب الطالب</span><span>كتاب التدريبات</span><span>كتاب المعلّم</span><span>كرّاسة الخطّ</span><span>كتيّب القراءة</span></div>
-    <div class="ask"><a class="btn alt" href="/arabic-kids/demo/sample-l1.pdf" download="العربية-للأطفال-عينة-المستوى-الأول.pdf">تصفّح عيّنة من الكتب (PDF)</a><span>١٤ صفحة من الكتب الخمسة للمستوى الأول.</span></div>
-    <div class="ask"><a class="btn" href="/arabic-books">اطلب الكتب لمدرستك</a><span>تُفتح الكتب من حسابك على Brains Heist بعد موافقتنا.</span></div>
+    <div class="names"><span data-t="b1">كتاب الطالب</span><span data-t="b2">كتاب التدريبات</span><span data-t="b3">كتاب المعلّم</span><span data-t="b4">كرّاسة الخطّ</span><span data-t="b5">كتيّب القراءة</span></div>
+    <div class="ask"><a class="btn alt" href="/arabic-kids/demo/sample-l1.pdf" download="العربية-للأطفال-عينة-المستوى-الأول.pdf" data-t="pdf2">تصفّح عيّنة من الكتب (PDF)</a><span data-t="pdf2s">١٤ صفحة من الكتب الخمسة للمستوى الأول.</span></div>
+    <div class="ask"><a class="btn" href="/arabic-books" data-t="ask">اطلب الكتب لمدرستك</a><span data-t="asks">تُفتح الكتب من حسابك على Brains Heist بعد موافقتنا.</span></div>
   </div>
-  <footer class="wrap">نشر Brains Heist LLC</footer>
+  <footer class="wrap" data-t="foot">نشر Brains Heist LLC</footer>
 </section>
 <script>
 const A='/arabic-kids/l1/c1/audio/';
@@ -148,6 +156,28 @@ document.querySelectorAll('.panel').forEach(b=>b.addEventListener('click',async(
   }
   if(id===run) b.classList.remove('on');
 }));
+
+const T={
+en:{title:"Try «Arabic for Kids» for free · Brains Heist",name:"Arabic for Kids",sub:"Try the first lesson of Level 1, for free",pdf:"Book sample (PDF)",h1:"Tap a scene to hear it",
+p1:"This is the dialogue page from the student book, exactly as printed. In the book, children scan a QR code to hear it in the voices of the teacher and the children.",start:"Start with the first scene",
+more:"Hear the whole first lesson: words, dialogue and reading",h2:"Play the lesson",p2:"«Mimo's Journey»: six stations for the same lesson with Mimo the cat. Children learn the words, act out the dialogue, hear the letter sound and build sentences.",
+play:"Play the first lesson",note:"On a phone: turn the screen sideways.",h3:"Five books for every level",lead:"Eight chapters and thirty-two lessons in each level. Levels 1 and 2 are ready. Written by Ms. Amani Mansour.",
+b1:"Student book",b2:"Workbook",b3:"Teacher's book",b4:"Handwriting copybook",b5:"Reader",pdf2:"Browse a sample of the books (PDF)",pdf2s:"14 pages from the five Level 1 books.",
+ask:"Request the books for your school",asks:"Books open from your Brains Heist account once we approve it.",foot:"Published by Brains Heist LLC"},
+ru:{title:"Попробуйте «Арабский для детей» бесплатно · Brains Heist",name:"Арабский для детей",sub:"Попробуйте первый урок 1-го уровня бесплатно",pdf:"Образец книг (PDF)",h1:"Нажмите на сцену и послушайте",
+p1:"Это страница с диалогом из учебника — точно как в книге. В книге ребёнок сканирует QR-код и слышит диалог голосами учителя и детей.",start:"Начните с первой сцены",
+more:"Послушать весь первый урок: слова, диалог и чтение",h2:"Сыграйте урок",p2:"«Путешествие Мимо»: шесть станций по тому же уроку вместе с котом Мимо. Ребёнок учит слова, разыгрывает диалог, слышит звук буквы и собирает предложения.",
+play:"Играть в первый урок",note:"На телефоне: поверните экран горизонтально.",h3:"Пять книг на каждый уровень",lead:"В каждом уровне восемь глав и тридцать два урока. Уровни 1 и 2 готовы. Автор — Амани Мансур.",
+b1:"Учебник",b2:"Рабочая тетрадь",b3:"Книга для учителя",b4:"Прописи",b5:"Книга для чтения",pdf2:"Посмотреть образец книг (PDF)",pdf2s:"14 страниц из пяти книг 1-го уровня.",
+ask:"Запросить книги для школы",asks:"Книги открываются в вашем аккаунте Brains Heist после нашего одобрения.",foot:"Издатель: Brains Heist LLC"}};
+const AR={};document.querySelectorAll('[data-t]').forEach(e=>AR[e.dataset.t]=e.innerHTML);AR.title=document.title;AR.name="";
+let LANG='ar';
+function setLang(l){LANG=T[l]?l:'ar';const d=LANG==='ar'?AR:T[LANG];document.documentElement.lang=LANG;document.documentElement.dir=LANG==='ar'?'rtl':'ltr';
+document.title=d.title;document.querySelectorAll('[data-t]').forEach(e=>{const v=d[e.dataset.t];if(v!==undefined)e.innerHTML=v;});
+document.querySelectorAll('.langs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===LANG));try{localStorage.setItem('ak_lang',LANG)}catch(e){}}
+document.querySelectorAll('.langs button').forEach(b=>b.onclick=()=>setLang(b.dataset.l));
+let saved=null;try{saved=localStorage.getItem('ak_lang')}catch(e){}
+const nav=(navigator.language||'ar').slice(0,2);setLang(new URLSearchParams(location.search).get('lang')||saved||(T[nav]?nav:'ar'));
 </script>
 </body>
 </html>
