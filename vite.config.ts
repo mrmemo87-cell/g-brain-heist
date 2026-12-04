@@ -91,6 +91,7 @@ export default defineConfig(({ mode }) => {
             parentPortal: path.resolve(__dirname, 'parent-portal.html'),
             guardianManagement: path.resolve(__dirname, 'guardian-management.html'),
             teacherInterventions: path.resolve(__dirname, 'teacher-interventions.html'),
+            arabicBooks: path.resolve(__dirname, 'arabic-books.html'),
           },
           output: {
             manualChunks: {

@@ -1,0 +1,95 @@
+import { supabase } from './supabaseClient';
+
+export type ArabicBookAccessStatus = 'none' | 'pending' | 'approved' | 'rejected';
+export type ArabicBookKind = 'student' | 'workbook' | 'teacher' | 'copybook' | 'reader';
+
+export const ARABIC_BOOK_LEVELS = [
+  { id: 'l1', title: 'المستوى الأول' },
+  { id: 'l2', title: 'المستوى الثاني' },
+] as const;
+
+export const ARABIC_BOOKS: { kind: ArabicBookKind; title: string; color: string }[] = [
+  { kind: 'student', title: 'كتاب الطالب', color: '#1E6FD9' },
+  { kind: 'workbook', title: 'كتاب التدريبات', color: '#2E9E4F' },
+  { kind: 'teacher', title: 'كتاب المعلّم', color: '#7B3FC4' },
+  { kind: 'copybook', title: 'كرّاسة الخطّ', color: '#E8891A' },
+  { kind: 'reader', title: 'كتيّب القراءة', color: '#C7286B' },
+];
+
+const BUCKET = 'arabic-books';
+const message = (error: unknown, fallback: string) =>
+  error && typeof error === 'object' && 'message' in error && typeof (error as { message: unknown }).message === 'string'
+    ? (error as { message: string }).message
+    : fallback;
+
+export async function getMyArabicBookAccess(): Promise<{ status: ArabicBookAccessStatus; reviewNote: string | null }> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error('signed-out');
+  const { data: admin } = await supabase.rpc('is_superadmin');
+  if (admin === true) return { status: 'approved', reviewNote: null };
+  const { data, error } = await supabase
+    .from('arabic_book_access')
+    .select('status, review_note')
+    .eq('user_id', user.id)
+    .maybeSingle();
+  if (error) throw new Error(message(error, 'Access status could not be loaded.'));
+  if (!data) return { status: 'none', reviewNote: null };
+  return { status: data.status as ArabicBookAccessStatus, reviewNote: data.review_note ?? null };
+}
+
+export async function requestArabicBookAccess(note: string): Promise<ArabicBookAccessStatus> {
+  const { data, error } = await supabase.rpc('request_arabic_book_access', { p_note: note || null });
+  if (error) throw new Error(message(error, 'The request could not be sent.'));
+  return data as ArabicBookAccessStatus;
+}
+
+export async function signedArabicBookUrl(path: string, downloadName?: string): Promise<string> {
+  const { data, error } = await supabase.storage
+    .from(BUCKET)
+    .createSignedUrl(path, 60 * 10, downloadName ? { download: downloadName } : undefined);
+  if (error || !data?.signedUrl) throw new Error(message(error, 'The file could not be opened.'));
+  return data.signedUrl;
+}
+
+export async function signedArabicBookCovers(): Promise<Record<string, string>> {
+  const paths = ARABIC_BOOK_LEVELS.flatMap((l) => ARABIC_BOOKS.map((b) => `${l.id}/${b.kind}-cover.jpg`));
+  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(paths, 60 * 60);
+  if (error || !data) return {};
+  return Object.fromEntries(data.filter((x) => x.signedUrl && x.path).map((x) => [x.path as string, x.signedUrl]));
+}
+
+export interface ArabicBookAccessRequest {
+  userId: string;
+  status: Exclude<ArabicBookAccessStatus, 'none'>;
+  note: string | null;
+  reviewNote: string | null;
+  requestedAt: string;
+  reviewedAt: string | null;
+  name: string;
+  email: string | null;
+}
+
+export async function listArabicBookAccess(status: 'pending' | 'approved' | 'rejected' | 'all'): Promise<ArabicBookAccessRequest[]> {
+  const { data, error } = await supabase.rpc('superadmin_list_arabic_book_access', { p_status: status });
+  if (error) throw new Error(message(error, 'Requests could not be loaded.'));
+  type Row = { user_id: string; status: string; note: string | null; review_note: string | null; requested_at: string;
+    reviewed_at: string | null; full_name: string | null; username: string | null; email: string | null };
+  return ((data || []) as Row[]).map((r) => ({
+    userId: r.user_id,
+    status: r.status as ArabicBookAccessRequest['status'],
+    note: r.note,
+    reviewNote: r.review_note,
+    requestedAt: r.requested_at,
+    reviewedAt: r.reviewed_at,
+    name: r.full_name || r.username || r.email || 'Unknown account',
+    email: r.email,
+  }));
+
+}
+
+export async function decideArabicBookAccess(userId: string, decision: 'approved' | 'rejected', note: string): Promise<void> {
+  const { error } = await supabase.rpc('superadmin_decide_arabic_book_access', {
+    p_user_id: userId, p_decision: decision, p_note: note || null,
+  });
+  if (error) throw new Error(message(error, 'The request could not be updated.'));
+}

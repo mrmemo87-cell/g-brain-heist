@@ -29,6 +29,7 @@ type NavIconName =
   | 'analytics'
   | 'cambridge'
   | 'ielts'
+  | 'books'
   | 'system';
 
 interface SuperadminShellProps {
@@ -72,6 +73,7 @@ const NAV_GROUPS: NavGroup[] = [
       { id: 'clans', label: 'Clans', description: 'Clan governance and membership', icon: 'clans' },
       { id: 'cambridge', label: 'Cambridge', description: 'Cambridge assessment administration', icon: 'cambridge' },
       { id: 'ielts', label: 'IELTS', description: 'IELTS product administration', icon: 'ielts' },
+      { id: 'arabic-books', label: 'Arabic Books', description: 'Approve access to the Arabic for Kids PDFs', icon: 'books' },
     ],
   },
   {
@@ -131,6 +133,8 @@ const NavIcon: React.FC<{ name: NavIconName }> = ({ name }) => {
       return <svg {...common}><path d="M3 9l9-5 9 5-9 5z" /><path d="M7 12v5c3 2 7 2 10 0v-5" /><path d="M21 9v6" /></svg>;
     case 'ielts':
       return <svg {...common}><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9S14.4 18.5 12 21c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z" /></svg>;
+    case 'books':
+      return <svg {...common}><path d="M4 19.5V5a2 2 0 0 1 2-2h12v15H6a2 2 0 0 0-2 2z" /><path d="M4 19.5A2 2 0 0 0 6 21.5h12v-3.5" /><path d="M9 7h6M9 10.5h4" /></svg>;
     case 'system':
       return <svg {...common}><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21h-4v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H3v-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 0 0 1.9.3A1.7 1.7 0 0 0 10 3V3h4v.1a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.1v4H21a1.7 1.7 0 0 0-1.6 1z" /></svg>;
   }

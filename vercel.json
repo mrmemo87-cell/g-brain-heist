@@ -29,6 +29,10 @@
       "destination": "/booked.html"
     },
     {
+      "source": "/arabic-books",
+      "destination": "/arabic-books.html"
+    },
+    {
       "source": "/watch",
       "destination": "/watch.html"
     },
