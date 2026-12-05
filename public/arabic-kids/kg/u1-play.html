@@ -59,7 +59,7 @@ svg.pic{width:100%;height:100%;display:block}
 .bl i{display:block;width:2px;height:60px;background:#7d8aa0;margin:auto}
 @keyframes rise{from{transform:translateY(0)}to{transform:translateY(calc(-100vh - 260px))}}
 .pop{animation:pop .35s forwards!important}@keyframes pop{to{transform:scale(1.6);opacity:0}}
-.big{position:absolute;top:8px;left:50%;transform:translateX(-50%);white-space:nowrap;min-width:170px;text-align:center;z-index:3;font-size:clamp(70px,12vh,120px);color:#e5484d;background:#fff;border-radius:30px;padding:0 34px;box-shadow:0 7px 0 #8fc6e0;line-height:1.3}
+.big{position:absolute;top:8px;left:50%;transform:translateX(-50%);white-space:nowrap;min-width:140px;text-align:center;z-index:3;font-size:64px;color:#e5484d;background:#fff;border-radius:30px;padding:14px 30px 4px;box-shadow:0 7px 0 #8fc6e0;line-height:1.4}
 /* trace */
 .tr{display:flex;gap:3vw;align-items:center;margin:auto}
 #cv{background:#fff;border-radius:30px;box-shadow:0 8px 0 #8fc6e0;touch-action:none}
@@ -112,7 +112,7 @@ function hub(){document.querySelectorAll('.door').forEach(d=>d.classList.toggle(
  $('#tot').innerHTML=Object.keys({cards:1,quiz:1,alif:1,paint:1,baa:1}).map(g=>`<i class="${done[g]?'on':''}">${STARSVG}</i>`).join('');show('hub')}
 function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));$('#win').classList.remove('on')}
 function bar(id){const s=$('#'+id+' .stars');s.innerHTML=Array.from({length:+s.dataset.n},()=>`<i>${STARSVG}</i>`).join('');return n=>{const i=s.children[n-1];if(i)i.classList.add('on')}}
-function win(g){done[g]=1;save();tone(true);$('#win').classList.add('on');
+function win(g){done[g]=1;save();$('#win').classList.add('on');
  for(let i=0;i<40;i++){const c=document.createElement('div');c.className='cf';c.style.left=Math.random()*100+'vw';c.style.background=['#f28c28','#4dabf7','#ffd34d','#2bb673','#e5484d'][i%5];c.style.animationDelay=Math.random()*.8+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),3400)}}
 const shuf=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
 let uq=0;function U(svg){uq++;return svg.replace(/id="([^"]+)"/g,(m,a)=>`id="${a}_${uq}"`).replace(/url\(#([^)]+)\)/g,(m,a)=>`url(#${a}_${uq})`).replace(/href="#([^"]+)"/g,(m,a)=>`href="#${a}_${uq}"`)}
@@ -146,7 +146,7 @@ alif(){show('alif');const st=bar('alif'),P=$('#play');let got=new Set(),i=0;cons
   b.style.right=(5+Math.random()*75)+'%';b.style.bottom='-260px';b.style.animationDuration=(9+Math.random()*3)+'s';
   b.innerHTML=`<div class="bb" style="background:${cols[i%cols.length]}">${U(D[k].p)}</div><i></i>`;
   b.onpointerdown=()=>{say(k);if(C.alifYes.includes(k)){tone(true);b.classList.add('pop');setTimeout(()=>b.remove(),350);
-    if(!got.has(k)){got.add(k);st(got.size);if(got.size===C.alifYes.length){stop();setTimeout(()=>win('alif'),900)}}}
+    if(!got.has(k)){got.add(k);st(got.size);if(got.size===C.alifYes.length){timers.forEach(clearInterval);timers=[];setTimeout(()=>{stop();win('alif')},1400)}}}
    else{b.classList.add('shake');setTimeout(()=>b.classList.remove('shake'),450)}};
   b.addEventListener('animationend',e=>{if(e.animationName==='rise')b.remove()});P.appendChild(b)}
  launch();timers.push(setInterval(launch,1700))},
