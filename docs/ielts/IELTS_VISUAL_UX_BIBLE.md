@@ -1,8 +1,8 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.26.1
-**Effective date:** 2026-11-29\
+**Version:** 1.27.0
+**Effective date:** 2026-12-05\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
 
@@ -367,6 +367,15 @@ Every rule below applies to both kinds unless it names one. A first sitting read
 - **Print.** Brains Heist smart printing: fixed A4 portrait pages, the school's logo and name on every page, summary tiles and the distribution of overall bands on page 1, then the table; a band from the teacher's judgement alone carries an asterisk; a student with nothing saved reads "Not yet estimated"; the footer on every page starts "Not an official IELTS result." and names the teacher and date; signature lines on the last page.
 - **Words.** Always "Teacher's expected band". Never "band score", "predicted score" or "result" without that label.
 
+### 13.17 Course progress and student progress (Diagnostic Bible section 15.1A) — v1.27.0
+
+- **Where.** Students tab → **Course progress** (programme lead and school administrators), beside Class report, and on Today's map under "Know your students". The address keeps `report=progress`, and an opened student adds `progressStudent`, so Back and reload work; any tab closes it.
+- **Class view.** A group picker (all students, a course batch, a class). Four summary tiles: main path average units, students who finished a unit in the last 7 days, students with no new unit for 10+ days (amber text, never red), and the open computer mock done / not started / started. Then one row per student: the name (a button that opens the student), one square per main-path unit and per vocabulary unit (filled = done, outlined = started, grey = not started; the hover text names the unit and date; the row carries an accessible summary), unit tasks done with the newest result or "N waiting for your review", the last unit date with "No new unit for N days" when it applies, and the mock state as a chip. The table scrolls inside its own box on a phone. A legend explains the squares.
+- **Student view.** "← Course progress", the name, class, start date, units and last unit; a "Last 4 weeks / Since the start" toggle. A facts line (units finished, course tasks done, teacher-confirmed bands) with chips for work waiting for review and no new unit. Four skill cards: the number of results, "First X · latest Y" (or "One result" / "No results yet"), one dot per result on a small chart (repeats hollow and dashed, each dot titled with date, task and result), the list of results and what they are (marks, or bands the teacher confirmed). Under the cards: "Each dot is one piece of work…" (Diagnostic Bible 15.1A). Then Mock tests (the mark book cells) and Course units, newest first, with each task's result.
+- **Words.** Never "improving", "up", "down", "progressing", "declining" or "stalled". Marks read "4/6"; bands read "Band 5.5".
+- **Not yet.** No printing or download in this view; the class report keeps those.
+- **Acceptance.** DOM tests cover opening from Students, the squares and their summary, task, quiet, mock and summary text, the student page, repeats, the absence of improvement words, the mock table, the units list, the range toggle and Back. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
 ## 14. Native app motivation layer — v1.4.0
 
 This section applies **only inside the installed iPhone and Android apps** (`isNativeApp()`). The website keeps sections 12.4 and 13.6 unchanged. Where this section allows more than 12.4 or 13.6, it overrides them for the app only.
@@ -394,6 +403,10 @@ The app uses one recorded sound set for Brains Heist and IELTS (public/sounds/ma
 
 ### 14.6 Honest meaning
 Blaze's size, colour and crown show only the practice streak. They never imply an IELTS level, band, readiness or progress beyond the streak; section 2's "no misleading gamification" still applies.
+
+### 14.38 Revision record — 1.27.0 (2026-12-05)
+
+Owner request and preview approval (2026-12-05): course progress and each student's results over time for teachers. New section 13.17 (Diagnostic Bible 2.8.2 section 15.1A). The preview's "Up / Flat" and "Improving in…" wording was replaced by facts (first and latest result) because Diagnostic Bible section 8A.5 forbids improvement claims from higher totals.
 
 ### 14.37 Revision record — 1.26.1 (2026-11-30)
 

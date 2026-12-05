@@ -32,6 +32,7 @@ const Batches = React.lazy(() => import("./IeltsCourseBatches"));
 const Exams = React.lazy(() => import("./IeltsExamManager"));
 const Speaking = React.lazy(() => import("../../components/ielts/teacher/IeltsTeacherSpeaking"));
 const ClassReport = React.lazy(() => import("../../components/ielts/teacher/IeltsClassReport"));
+const CourseProgress = React.lazy(() => import("../../components/ielts/teacher/IeltsCourseProgress"));
 type Section =
   | "overview"
   | "students"
@@ -126,8 +127,13 @@ export default function IeltsProgrammeWorkspace({
   const [planStudent, setPlanStudent] = useState<string | null>(null);
   // Class report (UX Bible 13.13): a view inside Students, kept in the address so Back and reload work.
   const [report, setReport] = useState(() => new URLSearchParams(window.location.search).get("report") === "1");
+  // Course progress (UX Bible 13.17): the same kind of view, at report=progress.
+  const [progress, setProgress] = useState(() => new URLSearchParams(window.location.search).get("report") === "progress");
   useEffect(() => {
-    const sync = () => setReport(new URLSearchParams(window.location.search).get("report") === "1");
+    const sync = () => {
+      const r = new URLSearchParams(window.location.search).get("report");
+      setReport(r === "1"); setProgress(r === "progress");
+    };
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
   }, []);
@@ -231,9 +237,11 @@ export default function IeltsProgrammeWorkspace({
     }
     setSection(s);
     setReport(false);
+    setProgress(false);
     const u = new URL(window.location.href);
     u.searchParams.set("programmeSection", s);
     u.searchParams.delete("report");
+    u.searchParams.delete("progressStudent");
     if (data && !embedded) u.searchParams.set("school", data.school_id);
     window.history.pushState({}, "", u.pathname + u.search + u.hash);
     onSectionChange?.(s);
@@ -242,9 +250,23 @@ export default function IeltsProgrammeWorkspace({
     const u = new URL(window.location.href);
     u.searchParams.set("programmeSection", "students");
     if (on) u.searchParams.set("report", "1"); else u.searchParams.delete("report");
+    u.searchParams.delete("progressStudent");
     window.history.pushState({}, "", u.pathname + u.search + u.hash);
     setPlanStudent(null);
     setReport(on);
+    setProgress(false);
+    if (section !== "students") { setSection("students"); onSectionChange?.("students"); }
+    window.scrollTo?.({ top: 0 });
+  };
+  const openProgress = (on: boolean) => {
+    const u = new URL(window.location.href);
+    u.searchParams.set("programmeSection", "students");
+    if (on) u.searchParams.set("report", "progress"); else u.searchParams.delete("report");
+    u.searchParams.delete("progressStudent");
+    window.history.pushState({}, "", u.pathname + u.search + u.hash);
+    setPlanStudent(null);
+    setReport(false);
+    setProgress(on);
     if (section !== "students") { setSection("students"); onSectionChange?.("students"); }
     window.scrollTo?.({ top: 0 });
   };
@@ -346,9 +368,10 @@ export default function IeltsProgrammeWorkspace({
     school: ["School", "School IELTS administration", "Results, each student's journey and the school's IELTS settings."],
   };
   const head = heads[section];
-  const openFromToday = (target: IeltsTeacherTab | "assign" | "targeted" | "history" | "interviews" | "report") => {
+  const openFromToday = (target: IeltsTeacherTab | "assign" | "targeted" | "history" | "interviews" | "report" | "progress") => {
     if (target === "targeted" || target === "history") openPractice(target);
     else if (target === "report") openReport(true);
+    else if (target === "progress") openProgress(true);
     else if (target === "interviews") navigate("/ielts/speaking-interviews");
     else if (target === "assign") openPractice("history");
     else navigateTeacher(target);
@@ -437,7 +460,7 @@ export default function IeltsProgrammeWorkspace({
                 </select>
               </label>
             )}
-            {head && !(section === "students" && (planStudent || (report && data?.can_manage))) && (
+            {head && !(section === "students" && (planStudent || ((report || progress) && data?.can_manage))) && (
               <div className="isn-head itn-head">
                 <p className="isn-eyebrow">{head[0]}</p>
                 <h1>{head[1]}</h1>
@@ -495,13 +518,24 @@ export default function IeltsProgrammeWorkspace({
                   <ClassReport key={data.school_id} schoolId={data.school_id} schoolName={data.schools.find((s) => s.id === data.school_id)?.name} onClose={() => openReport(false)} />
                 </React.Suspense>
               )}
-              {section === "students" && !planStudent && !(report && data.can_manage) && data.can_manage && (
+              {section === "students" && !planStudent && !report && progress && data.can_manage && (
+                <React.Suspense fallback={<p role="status">Opening course progress…</p>}>
+                  <CourseProgress key={data.school_id} schoolId={data.school_id} schoolName={data.schools.find((s) => s.id === data.school_id)?.name} onClose={() => openProgress(false)} />
+                </React.Suspense>
+              )}
+              {section === "students" && !planStudent && !((report || progress) && data.can_manage) && data.can_manage && (
                 <div className="itn-cr-open">
                   <button type="button" className="itn-sd-btn is-main" onClick={() => openReport(true)}>Class report</button>
                   <span>Every piece of work each student was given, with results. Print it, save it as a PDF or download it for Excel.</span>
                 </div>
               )}
-              {section === "students" && !planStudent && !(report && data.can_manage) && (
+              {section === "students" && !planStudent && !((report || progress) && data.can_manage) && data.can_manage && (
+                <div className="itn-cr-open">
+                  <button type="button" className="itn-sd-btn is-main" onClick={() => openProgress(true)}>Course progress</button>
+                  <span>Each student's course units, task results and results over time in every skill.</span>
+                </div>
+              )}
+              {section === "students" && !planStudent && !((report || progress) && data.can_manage) && (
                 <IeltsStudentProgress
                   data={data}
                   search={search}
