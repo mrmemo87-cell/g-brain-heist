@@ -35,7 +35,7 @@ button{font:inherit;cursor:pointer}
 #map h2{color:#fff;text-shadow:0 3px 0 #2f8cff;font-size:32px;margin:6px 0}
 .isl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(42vw,150px),1fr));gap:14px;padding:10px 16px 24px;width:min(100%,560px)}
 .st{position:relative;border:0;border-radius:28px;padding:14px 8px 12px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:22px;color:#fff;box-shadow:0 7px 0 rgba(0,0,0,.18)}
-.st .ic{width:62px;height:62px;display:flex;align-items:center;justify-content:center;font-size:46px;background:rgba(255,255,255,.3);border-radius:50%}
+.st .ic{overflow:hidden;line-height:1;width:62px;height:62px;display:flex;align-items:center;justify-content:center;font-size:46px;background:rgba(255,255,255,.3);border-radius:50%}
 .st small{font-family:Kufi;font-weight:500;font-size:12px;opacity:.95}
 .st.done::after{content:"⭐";position:absolute;top:-12px;left:-6px;font-size:36px;animation:pop .5s}
 .st.done{filter:saturate(.75)}
@@ -180,7 +180,7 @@ const SECS=[
  {k:"family",t:"أُسْرَتِي",ic:"👨‍👩‍👧",bg:"#f2a91c",sh:"#b77c0a"},
  {k:"food",t:"الطَّعَامُ",ic:"🍌",bg:"#e0562b",sh:"#a63a19"},
  {k:"talk",t:"نَتَكَلَّمُ",ic:"💬",bg:"#3a7bd5",sh:"#24559c",mode:"oral"},
- {k:"letters",t:"الْحُرُوفُ",ic:"أ ب",bg:"#9b5de5",sh:"#6c3bb0"},
+ {k:"letters",t:"الْحُرُوفُ",ic:"<span style='font-size:26px;line-height:1;white-space:nowrap'>أ ب</span>",bg:"#9b5de5",sh:"#6c3bb0"},
  {k:"first",t:"أَوَّلُ صَوْتٍ",ic:"👂",bg:"#7a5cff",sh:"#5139c2",mode:"tap"},
  {k:"read",t:"أَقْرَأُ",ic:"📖",bg:"#2a9d8f",sh:"#1c6e64",mode:"oral"}];
 const MODE=k=>(SECS.find(s=>s.k==k)||{}).mode||"both";
