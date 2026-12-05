@@ -1,0 +1,73 @@
+/* Course progress and student progress (Visual & UX Bible 13.17). Tokens from ielts-design-system.css. */
+.icp, .icp-student { display: grid; gap: 1.25rem; color: var(--bh-ielts-foreground, #15243A); font-family: var(--bh-ielts-font-body, 'IBM Plex Sans', Inter, system-ui, sans-serif); }
+.icp-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem; }
+.icp-head h2 { margin: .15rem 0; font-size: clamp(1.6rem, 3vw, 2.1rem); letter-spacing: -0.02em; }
+.icp-scope { display: grid; gap: .25rem; font-size: .8rem; font-weight: 600; color: var(--bh-ielts-foreground-muted, #4C6076); }
+.icp-scope select { min-height: 44px; padding: 0 .75rem; border: 1px solid var(--bh-ielts-input-border, #A4AEC5); border-radius: 10px; background: #fff; color: inherit; font: inherit; font-size: .95rem; }
+
+.icp-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+.icp-tile { display: grid; gap: .2rem; padding: 1rem 1.2rem; background: #fff; border: 1px solid var(--bh-ielts-border, #DCE5EF); border-radius: 13px; }
+.icp-tile > span { font-size: .82rem; font-weight: 600; color: var(--bh-ielts-foreground-muted, #4C6076); }
+.icp-tile strong { font-size: 1.6rem; line-height: 1.2; }
+.icp-tile small { font-size: .82rem; color: var(--bh-ielts-foreground-muted, #4C6076); }
+.icp .is-good, .icp-student .is-good { color: var(--bh-ielts-success, #087F5B); font-weight: 600; }
+.icp .is-warn, .icp-student .is-warn { color: var(--bh-ielts-warning, #946200); font-weight: 600; }
+
+.icp-table-wrap { overflow-x: auto; background: #fff; border: 1px solid var(--bh-ielts-border, #DCE5EF); border-radius: 13px; }
+.icp-table { width: 100%; min-width: 980px; border-collapse: collapse; font-size: .92rem; }
+.icp-table.is-compact { min-width: 560px; }
+.icp-table th, .icp-table td { padding: .8rem 1rem; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--bh-ielts-secondary, #EEF3FA); }
+.icp-table thead th { font-size: .74rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--bh-ielts-foreground-muted, #4C6076); border-bottom-color: var(--bh-ielts-border, #DCE5EF); white-space: nowrap; }
+.icp-table tbody th, .icp-table td { font-weight: 400; }
+.icp-table tbody th > span, .icp-table td small, .icp-table th small { display: block; font-size: .8rem; color: var(--bh-ielts-foreground-muted, #4C6076); }
+.icp-table tbody tr:last-child > * { border-bottom: 0; }
+.icp-name { padding: 0; min-height: 32px; border: 0; background: none; color: var(--bh-ielts-primary, #1746B0); font: inherit; font-weight: 600; font-size: .95rem; text-align: left; cursor: pointer; }
+.icp-name:hover { text-decoration: underline; }
+.icp-name:focus-visible { outline: 3px solid var(--bh-ielts-focus, #0E7490); outline-offset: 2px; border-radius: 4px; }
+
+.icp-squares { display: flex; flex-wrap: wrap; gap: 4px; max-width: 360px; }
+.icp-sq { display: inline-block; width: 16px; height: 16px; border-radius: 4px; box-sizing: border-box; flex: none; }
+.icp-sq.is-done { background: var(--bh-ielts-primary, #1746B0); }
+.icp-sq.is-started { background: #fff; border: 2px solid var(--bh-ielts-primary, #1746B0); }
+.icp-sq.is-todo { background: var(--bh-ielts-border, #DCE5EF); }
+
+.icp-chip { display: inline-flex; align-items: center; padding: .3rem .65rem; border-radius: 999px; font-size: .8rem; font-weight: 600; white-space: nowrap; }
+.icp-chip.is-done { background: #E6F4EE; color: var(--bh-ielts-success, #087F5B); }
+.icp-chip.is-in_progress { background: var(--bh-ielts-secondary, #EEF3FA); color: var(--bh-ielts-primary, #1746B0); }
+.icp-chip.is-not_started { background: #FFF4DB; color: #7A5100; }
+.icp-chip.is-none { background: var(--bh-ielts-secondary, #EEF3FA); color: var(--bh-ielts-secondary-foreground, #284B72); }
+
+.icp-legend { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; font-size: .82rem; color: var(--bh-ielts-foreground-muted, #4C6076); }
+.icp-legend > span { display: inline-flex; align-items: center; gap: .4rem; }
+.icp-note { margin: 0; font-size: .82rem; color: var(--bh-ielts-foreground-muted, #4C6076); }
+.icp-empty { margin: 0; padding: 1rem; color: var(--bh-ielts-foreground-muted, #4C6076); }
+
+.icp-facts { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem 1.5rem; padding: 1rem 1.25rem; background: #fff; border: 1px solid var(--bh-ielts-border, #DCE5EF); border-radius: 13px; }
+.icp-facts p { margin: 0; flex: 1 1 380px; font-size: 1.05rem; font-weight: 600; }
+.icp-facts div { display: flex; flex-wrap: wrap; gap: .5rem; }
+
+.icp-skills { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
+.icp-skill { display: grid; gap: .5rem; align-content: start; padding: 1rem 1.2rem; background: #fff; border: 1px solid var(--bh-ielts-border, #DCE5EF); border-radius: 13px; }
+.icp-skill header { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+.icp-skill h3 { margin: 0; font-size: 1.05rem; }
+.icp-skill-fact { margin: 0; font-size: 1.25rem; font-weight: 700; }
+.icp-skill svg { width: 100%; height: 90px; display: block; }
+.icp-axis { stroke: var(--bh-ielts-border, #DCE5EF); stroke-width: 1; }
+.icp-dot { fill: var(--bh-ielts-primary, #1746B0); stroke: #fff; stroke-width: 2; }
+.icp-dot.is-repeat { fill: #fff; stroke: var(--bh-ielts-primary, #1746B0); stroke-dasharray: 3 2; }
+.icp-skill-list, .icp-skill-basis { margin: 0; font-size: .82rem; color: var(--bh-ielts-foreground-muted, #4C6076); }
+
+.icp-card { display: grid; gap: .6rem; padding: 1.1rem 1.25rem; background: #fff; border: 1px solid var(--bh-ielts-border, #DCE5EF); border-radius: 13px; }
+.icp-card h3 { margin: 0; font-size: 1.1rem; }
+.icp-card .icp-table-wrap { border: 0; border-radius: 0; }
+.icp-card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .5rem 1rem; }
+.icp-card-head span { font-size: .88rem; color: var(--bh-ielts-foreground-muted, #4C6076); }
+.icp-units { list-style: none; margin: 0; padding: 0; }
+.icp-units li { display: grid; grid-template-columns: 90px minmax(0, 1fr) minmax(0, 1.2fr); gap: .5rem 1rem; padding: .7rem 0; border-top: 1px solid var(--bh-ielts-secondary, #EEF3FA); font-size: .92rem; align-items: baseline; }
+.icp-unit-date { font-size: .85rem; color: var(--bh-ielts-foreground-muted, #4C6076); }
+
+@media (max-width: 640px) {
+  .icp-units li { grid-template-columns: 1fr; gap: .15rem; }
+  .icp-head { align-items: stretch; }
+  .icp-tile strong { font-size: 1.35rem; }
+}
