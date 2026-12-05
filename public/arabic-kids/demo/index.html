@@ -56,6 +56,20 @@ h1,h2{font-family:'Baloo Bhaijaan 2',sans-serif;line-height:1.25;margin:0}
   padding:10px 30px;border-radius:999px;box-shadow:0 5px 0 #c98b14}
 .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #c98b14}
 .note{font-size:15px;opacity:.9}
+.kg{background:linear-gradient(#ffe8b0,#ffd27a);padding:60px 0 64px;position:relative}
+.kg h2{font-size:clamp(28px,3.6vw,38px);font-weight:800;margin:0}
+.kg .lead{max-width:62ch;margin:6px 0 0}
+.kg .badge{display:inline-block;background:#f28c28;color:#fff;font:800 15px 'Baloo Bhaijaan 2',sans-serif;border-radius:999px;padding:2px 14px 4px;margin-bottom:8px}
+.kg .row{display:flex;gap:26px;align-items:center;flex-wrap:wrap;margin-top:24px}
+.kg .song{display:flex;align-items:center;gap:16px;background:#fff;border-radius:28px;padding:12px 22px 12px 12px;box-shadow:0 6px 0 #e0a640;border:0;cursor:pointer;font:800 22px 'Baloo Bhaijaan 2',sans-serif;color:var(--ink)}
+.kg .song img{width:84px;height:84px;border-radius:50%;background:#ffe2bf;transition:transform .2s}
+.kg .song.on img{animation:kgd .45s ease-in-out infinite alternate}
+@keyframes kgd{from{transform:rotate(-9deg)}to{transform:rotate(9deg) translateY(-6px)}}
+.kg .song small{display:block;font:500 15px 'Noto Naskh Arabic',serif;color:#8a6a3a}
+.kg .pages{display:flex;gap:16px;margin-top:30px;overflow-x:auto;padding-bottom:10px}
+.kg .pages img{height:250px;border-radius:10px;box-shadow:0 8px 18px rgba(120,70,0,.25);background:#fff;flex:none}
+.kg .pages img:nth-child(odd){transform:rotate(-1.5deg)}.kg .pages img:nth-child(even){transform:rotate(1.5deg)}
+@media (prefers-reduced-motion:reduce){.kg .song.on img{animation:none}}
 .room{background:#fbeedb;padding:56px 0 10px}
 .room h2{font-size:clamp(28px,3.6vw,38px);font-weight:800}
 .room .lead{max-width:60ch;margin:6px 0 0}
@@ -120,6 +134,19 @@ footer{padding:26px 0 30px;font-size:14px;color:#6b5a48}
     <a class="tab" href="/arabic-kids/demo/l1-lesson1.html" aria-label="افتح لعبة الدرس الأول"><img src="/arabic-kids/demo/game.jpg" width="1200" height="675" alt="" loading="lazy"></a>
   </div>
 </section>
+<section class="kg" aria-labelledby="t4">
+  <div class="wrap">
+    <span class="badge" data-t="kgb">جديد</span>
+    <h2 id="t4" data-t="h4">الْمُسْتَوَى التَّمْهِيدِيُّ: ٥–٦ سَنَوَاتٍ</h2>
+    <p class="lead" data-t="kgl">قبل المدرسة: الطفل لا يقرأ بعد، فيتعلّم العربية بالسماع والكلام والأناشيد والحركة، ويعرف الحروف بأصواتها وأشكالها. كتاب نشاط مليء بالتلوين والقصّ واللصق والدمى، ودليل للمعلّم، وألعاب تفاعلية.</p>
+    <div class="row">
+      <button class="song" id="kgSong" type="button"><img src="kg-mimo.png" alt=""><span><span data-t="kgs">▶ اسمع نشيد ميمو</span><small data-t="kgss">ميمو يقول والأطفال يردّون</small></span></button>
+      <a class="btn" href="/arabic-kids/kg/u1-play.html" data-t="kgp">العب مع ميمو</a>
+      <a class="btn alt" href="/arabic-kids/demo/sample-kg.pdf" download="العربية-للأطفال-التمهيدي-عينة.pdf" data-t="kgd">عيّنة الوحدة الأولى (PDF)</a>
+    </div>
+    <div class="pages"><img src="kg1.jpg" alt="" loading="lazy"><img src="kg2.jpg" alt="" loading="lazy"><img src="kg3.jpg" alt="" loading="lazy"><img src="kg4.jpg" alt="" loading="lazy"></div>
+  </div>
+</section>
 <section class="room" aria-labelledby="t3">
   <div class="wrap">
     <h2 id="t3" data-t="h3">خَمْسَةُ كُتُبٍ لِكُلِّ مُسْتَوًى</h2>
@@ -157,19 +184,21 @@ document.querySelectorAll('.panel').forEach(b=>b.addEventListener('click',async(
   if(id===run) b.classList.remove('on');
 }));
 
+const kgA=new Audio('/arabic-kids/kg/audio/mimo-song.mp3'),kgB=document.getElementById('kgSong');
+kgB.onclick=()=>{if(kgA.paused){au.pause();kgA.play();kgB.classList.add('on')}else{kgA.pause();kgB.classList.remove('on')}};kgA.onended=()=>kgB.classList.remove('on');
 const T={
 en:{title:"Try «Arabic for Kids» for free · Brains Heist",name:"Arabic for Kids",sub:"Try the first lesson of Level 1, for free",pdf:"Book sample (PDF)",h1:"Tap a scene to hear it",
 p1:"This is the dialogue page from the student book, exactly as printed. In the book, children scan a QR code to hear it in the voices of the teacher and the children.",start:"Start with the first scene",
 more:"Hear the whole first lesson: words, dialogue and reading",h2:"Play the lesson",p2:"«Mimo's Journey»: six stations for the same lesson with Mimo the cat. Children learn the words, act out the dialogue, hear the letter sound and build sentences.",
 play:"Play the first lesson",note:"On a phone: turn the screen sideways.",h3:"Five books for every level",lead:"Eight chapters and thirty-two lessons in each level. Levels 1 and 2 are ready. Written by Ms. Amani Mansour.",
 b1:"Student book",b2:"Workbook",b3:"Teacher's book",b4:"Handwriting copybook",b5:"Reader",pdf2:"Browse a sample of the books (PDF)",pdf2s:"14 pages from the five Level 1 books.",
-ask:"Request the books for your school",asks:"Books open from your Brains Heist account once we approve it.",foot:"Published by Brains Heist LLC"},
+ask:"Request the books for your school",asks:"Books open from your Brains Heist account once we approve it.",foot:"Published by Brains Heist LLC",kgb:"New",h4:"Pre-school level: ages 5–6",kgl:"Before school, children cannot read yet, so they learn Arabic by listening, speaking, songs and movement, and meet the letters by their sounds and shapes. An activity book full of colouring, cutting, sticking and puppets, a teacher\u2019s guide and interactive games.",kgs:"▶ Hear Mimo\u2019s song",kgss:"Mimo sings, the children answer",kgp:"Play with Mimo",kgd:"Unit 1 sample (PDF)"},
 ru:{title:"Попробуйте «Арабский для детей» бесплатно · Brains Heist",name:"Арабский для детей",sub:"Попробуйте первый урок 1-го уровня бесплатно",pdf:"Образец книг (PDF)",h1:"Нажмите на сцену и послушайте",
 p1:"Это страница с диалогом из учебника — точно как в книге. В книге ребёнок сканирует QR-код и слышит диалог голосами учителя и детей.",start:"Начните с первой сцены",
 more:"Послушать весь первый урок: слова, диалог и чтение",h2:"Сыграйте урок",p2:"«Путешествие Мимо»: шесть станций по тому же уроку вместе с котом Мимо. Ребёнок учит слова, разыгрывает диалог, слышит звук буквы и собирает предложения.",
 play:"Играть в первый урок",note:"На телефоне: поверните экран горизонтально.",h3:"Пять книг на каждый уровень",lead:"В каждом уровне восемь глав и тридцать два урока. Уровни 1 и 2 готовы. Автор — Амани Мансур.",
 b1:"Учебник",b2:"Рабочая тетрадь",b3:"Книга для учителя",b4:"Прописи",b5:"Книга для чтения",pdf2:"Посмотреть образец книг (PDF)",pdf2s:"14 страниц из пяти книг 1-го уровня.",
-ask:"Запросить книги для школы",asks:"Книги открываются в вашем аккаунте Brains Heist после нашего одобрения.",foot:"Издатель: Brains Heist LLC"}};
+ask:"Запросить книги для школы",asks:"Книги открываются в вашем аккаунте Brains Heist после нашего одобрения.",foot:"Издатель: Brains Heist LLC",kgb:"Новое",h4:"Подготовительный уровень: 5–6 лет",kgl:"До школы ребёнок ещё не читает, поэтому учит арабский через слушание, речь, песни и движение, а буквы узнаёт по звуку и форме. Тетрадь с раскрасками, вырезанием, наклейками и пальчиковыми куклами, книга для учителя и интерактивные игры.",kgs:"▶ Песенка Мимо",kgss:"Мимо поёт — дети отвечают",kgp:"Играть с Мимо",kgd:"Образец 1-го раздела (PDF)"}};
 const AR={};document.querySelectorAll('[data-t]').forEach(e=>AR[e.dataset.t]=e.innerHTML);AR.title=document.title;AR.name="";
 let LANG='ar';
 function setLang(l){LANG=T[l]?l:'ar';const d=LANG==='ar'?AR:T[LANG];document.documentElement.lang=LANG;document.documentElement.dir=LANG==='ar'?'rtl':'ltr';
