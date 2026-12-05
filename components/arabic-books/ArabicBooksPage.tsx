@@ -4,6 +4,8 @@ import {
   ARABIC_BOOK_LEVELS,
   arabicLessonStars,
   arabicLessonUrl,
+  signInForArabicBooks,
+  signUpForArabicBooks,
   getMyArabicBookAccess,
   requestArabicBookAccess,
   signedArabicBookCovers,
@@ -23,6 +25,10 @@ const CSS = `
 .abk .box h2{margin:0 0 8px;font-size:24px}.abk .box p{margin:6px 0;font-size:17px;line-height:1.9;color:#40516b}
 .abk textarea{width:100%;box-sizing:border-box;border:2px solid #d5e1fb;border-radius:14px;padding:10px;font:inherit;font-size:16px;margin-top:10px;direction:rtl}
 .abk .btn{display:inline-block;border:0;border-radius:999px;background:#1E6FD9;color:#fff;font:inherit;font-size:17px;font-weight:700;padding:10px 26px;margin-top:14px;cursor:pointer;text-decoration:none}
+.abk .in{display:block;width:100%;box-sizing:border-box;border:2px solid #d5e1fb;border-radius:14px;padding:10px 12px;font:inherit;font-size:16px;margin-top:10px}
+.abk .tabs{display:flex;gap:6px;background:#eef3fb;border-radius:999px;padding:4px;margin-bottom:8px}
+.abk .tabs button{flex:1;border:0;border-radius:999px;background:transparent;font:inherit;font-weight:700;font-size:16px;padding:6px;cursor:pointer;color:#12305f}
+.abk .tabs button.on{background:#1E6FD9;color:#fff}
 .abk .btn:disabled{opacity:.6}.abk .btn.alt{background:#fff;color:#1E6FD9;border:2px solid #1E6FD9}
 .abk .lvl{margin:26px 0 10px;font-size:24px;display:flex;align-items:center;gap:10px}.abk .lvl::after{content:"";flex:1;border-top:2px dashed #e2d3b5}
 .abk .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
@@ -57,6 +63,25 @@ const ArabicBooksPage: React.FC = () => {
   const [error, setError] = React.useState<string | null>(null);
   const [covers, setCovers] = React.useState<Record<string, string>>({});
   const [player, setPlayer] = React.useState<string | null>(null);
+  const [authMode, setAuthMode] = React.useState<'signup' | 'login'>('signup');
+  const [form, setForm] = React.useState({ name: '', email: '', password: '' });
+  const [sent, setSent] = React.useState(false);
+
+  const submitAuth = async (e: React.FormEvent) => {
+    e.preventDefault(); setBusy('auth'); setError(null);
+    try {
+      if (authMode === 'signup') {
+        if (form.password.length < 8) throw new Error('كلمة المرور ٨ أحرف على الأقل.');
+        const r = await signUpForArabicBooks(form.name, form.email, form.password);
+        if (r === 'confirm-email') { setSent(true); return; }
+      } else {
+        await signInForArabicBooks(form.email, form.password);
+      }
+      if (form.name) setNote((n) => n || form.name);
+      await load();
+    } catch (err) { setError(err instanceof Error ? err.message : 'حدث خطأ.'); }
+    finally { setBusy(null); }
+  };
   const [starTick, setStarTick] = React.useState(0);
 
   React.useEffect(() => {
@@ -122,10 +147,23 @@ const ArabicBooksPage: React.FC = () => {
       {view === 'loading' ? <div className="box"><p>جَارٍ التَّحْمِيلُ…</p></div> : null}
       {view === 'error' ? <div className="box"><h2>حَدَثَ خَطَأٌ</h2><p className="err">{error}</p><button className="btn" onClick={() => void load()}>حاول مرة أخرى</button></div> : null}
       {view === 'signed-out' ? <div className="box">
-        <h2>سَجِّلِ الدُّخُولَ أَوَّلًا</h2>
-        <p>الكتب متاحة لأصحاب الحسابات في Brains Heist بعد موافقة الإدارة.</p>
-        <a className="btn" href="/">تسجيل الدخول</a>
-        <p style={{ fontSize: 14 }}>بعد تسجيل الدخول ارجع إلى هذه الصفحة.</p>
+        {sent ? <>
+          <h2>تَحَقَّقْ مِنْ بَرِيدِكَ 📩</h2>
+          <p>أرسلنا رسالة إلى <b dir="ltr">{form.email}</b>. اضغط الرابط فيها لتأكيد حسابك، ثم ارجع إلى هذه الصفحة وسجّل الدخول.</p>
+          <button className="btn alt" onClick={() => { setSent(false); setAuthMode('login'); }}>سجّل الدخول</button>
+        </> : <form onSubmit={(e) => void submitAuth(e)}>
+          <div className="tabs" role="tablist">
+            <button type="button" role="tab" aria-selected={authMode === 'signup'} className={authMode === 'signup' ? 'on' : ''} onClick={() => { setAuthMode('signup'); setError(null); }}>حساب جديد</button>
+            <button type="button" role="tab" aria-selected={authMode === 'login'} className={authMode === 'login' ? 'on' : ''} onClick={() => { setAuthMode('login'); setError(null); }}>لديّ حساب</button>
+          </div>
+          <p>{authMode === 'signup' ? 'أنشئ حسابًا مجانيًا، ثم اطلب الوصول إلى الكتب. لا تحتاج إلى مدرسة مسجّلة في Brains Heist.' : 'سجّل الدخول بحسابك في Brains Heist.'}</p>
+          {authMode === 'signup' ? <input className="in" required autoComplete="name" placeholder="الاسم الكامل" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /> : null}
+          <input className="in" required type="email" dir="ltr" autoComplete="email" placeholder="email@example.com" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+          <input className="in" required type="password" dir="ltr" autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'} placeholder={authMode === 'signup' ? 'كلمة مرور (٨ أحرف على الأقل)' : 'كلمة المرور'} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+          <button className="btn" type="submit" disabled={busy === 'auth'}>{busy === 'auth' ? '…' : authMode === 'signup' ? 'أنشئ الحساب' : 'تسجيل الدخول'}</button>
+          {error ? <p className="err">{error}</p> : null}
+          {authMode === 'login' ? <p style={{ fontSize: 14 }}>نسيت كلمة المرور؟ <a href="/">أعد تعيينها من صفحة الدخول</a></p> : null}
+        </form>}
       </div> : null}
       {view === 'none' || view === 'rejected' ? <div className="box">
         <h2>{view === 'none' ? 'اُطْلُبِ الْوُصُولَ إِلَى الْكُتُبِ' : 'لَمْ تَتِمَّ الْمُوَافَقَةُ عَلَى طَلَبِكَ'}</h2>

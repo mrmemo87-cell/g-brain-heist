@@ -111,3 +111,26 @@ export function arabicLessonStars(level: 'l1' | 'l2', chapter: number, lesson: n
     return 0;
   }
 }
+
+/** Book-library accounts: a plain teacher account with no school, for people who only need the Arabic books. */
+export async function signUpForArabicBooks(name: string, email: string, password: string): Promise<'signed-in' | 'confirm-email'> {
+  const username = (email.split('@')[0] || 'teacher').replace(/[^a-zA-Z0-9_.-]/g, '').slice(0, 24) || 'teacher';
+  const { data, error } = await supabase.auth.signUp({
+    email: email.trim(),
+    password,
+    options: {
+      emailRedirectTo: `${window.location.origin}/arabic-books`,
+      data: { username, role: 'teacher', full_name: name.trim(), signup_source: 'arabic_books' },
+    },
+  });
+  if (error) throw new Error(/registered|exists/i.test(error.message) ? 'هذا البريد مسجّل من قبل. سجّل الدخول بدلًا من ذلك.' : message(error, 'تعذّر إنشاء الحساب.'));
+  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+    throw new Error('هذا البريد مسجّل من قبل. سجّل الدخول بدلًا من ذلك.');
+  }
+  return data.session ? 'signed-in' : 'confirm-email';
+}
+
+export async function signInForArabicBooks(email: string, password: string): Promise<void> {
+  const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+  if (error) throw new Error(/confirm/i.test(error.message) ? 'أكّد بريدك الإلكتروني أولًا من الرسالة التي وصلتك.' : 'البريد أو كلمة المرور غير صحيحة.');
+}
