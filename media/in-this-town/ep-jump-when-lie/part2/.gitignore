@@ -5,3 +5,5 @@ fonts/
 voice/
 *.wav
 tts.log
+narr_retake_*/
+premix.wav
