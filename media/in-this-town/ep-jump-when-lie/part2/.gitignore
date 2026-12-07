@@ -1,0 +1,7 @@
+stills/
+frames/
+narr_raw/
+fonts/
+voice/
+*.wav
+tts.log
