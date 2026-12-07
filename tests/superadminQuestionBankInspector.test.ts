@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { findCorrectOptionIndex, optionLetter, splitQuestionPrompt } from '../components/admin/tabs/questionBankPromptParts';
 
 const migration = readFileSync('supabase/migrations/20260816100000_superadmin_question_bank_inspector.sql', 'utf8');
 const service = readFileSync('services/adminQuestionBankService.ts', 'utf8');
 const inspector = readFileSync('components/admin/tabs/QuestionBankInspectorTab.tsx', 'utf8');
+const inspectorStyles = readFileSync('components/admin/tabs/QuestionBankInspectorTab.css', 'utf8');
 const adminPortal = readFileSync('components/AdminPortal.tsx', 'utf8');
 
 test('question-bank catalog fails closed at a dedicated superadmin RPC boundary', () => {
@@ -50,4 +52,39 @@ test('question-bank navigation and rendering require confirmed superadmin state'
   assert.match(adminPortal, /<QuestionBankInspectorTab \/>/);
   assert.match(adminPortal, /React\.lazy\(\(\) => import\('\.\/admin\/tabs\/QuestionBankInspectorTab'\)\)/);
   assert.doesNotMatch(adminPortal, /const ADMIN_TABS:[^\n]+question-bank/);
+});
+test('reading questions show the text and the question separately without changing stored content', () => {
+  const stored = "Read:\nSCHOOL CHESS CLUB\nThe chess club meets every Wednesday at 3:30 in Room 12.\n\nWhere does the chess club meet?";
+  assert.deepEqual(splitQuestionPrompt(stored), {
+    passage: 'SCHOOL CHESS CLUB\nThe chess club meets every Wednesday at 3:30 in Room 12.',
+    stem: 'Where does the chess club meet?',
+  });
+  assert.deepEqual(splitQuestionPrompt('Read the notice:\r\nBring a notebook.\r\n\r\nWhat should you bring?'), {
+    passage: 'Bring a notebook.',
+    stem: 'What should you bring?',
+  });
+  assert.deepEqual(splitQuestionPrompt('Choose the correct sentence.'), { passage: null, stem: 'Choose the correct sentence.' });
+  assert.deepEqual(splitQuestionPrompt('Line one\nLine two'), { passage: null, stem: 'Line one\nLine two' });
+  assert.deepEqual(splitQuestionPrompt(null), { passage: null, stem: '' });
+});
+
+test('the correct option is marked only when the stored answer matches exactly one option', () => {
+  assert.equal(findCorrectOptionIndex(['in the library', 'in Room 12'], ' In Room 12 '), 1);
+  assert.equal(findCorrectOptionIndex([{ text: 'four' }, { text: 'five' }], 'five'), 1);
+  assert.equal(findCorrectOptionIndex(['yes', 'Yes'], 'yes'), -1);
+  assert.equal(findCorrectOptionIndex(['a', 'b'], 'c'), -1);
+  assert.equal(findCorrectOptionIndex(undefined, 'a'), -1);
+  assert.equal(optionLetter(0), 'A');
+  assert.equal(optionLetter(3), 'D');
+});
+
+test('the question inspector opens above the superadmin shell and can be stepped through', () => {
+  assert.match(inspector, /createPortal\(/);
+  assert.match(inspector, /document\.querySelector\('\.superadmin-shell'\) \?\? document\.body/);
+  assert.match(inspector, /event\.key === 'ArrowLeft' && previousQuestion/);
+  assert.match(inspector, /event\.key === 'ArrowRight' && nextQuestion/);
+  assert.match(inspector, /\^\(INPUT\|TEXTAREA\|SELECT\)\$/);
+  assert.match(inspector, /View as student/);
+  assert.match(inspectorStyles, /\.qb-inspector__passage p \{[^}]*white-space: pre-line/);
+  assert.match(inspectorStyles, /\.qb-inspector-layer \*::after \{[\s\S]*animation-duration: 0\.01ms !important/);
 });

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   createSuperadminQuestionSourceReviewLink,
   governSuperadminSchoolQuestion,
@@ -18,6 +19,7 @@ import {
 import { useAdmin } from '../AdminContext';
 import QuestionTaxonomyReviewQueue from './QuestionTaxonomyReviewQueue';
 import AiRecheckQueue from './AiRecheckQueue';
+import { findCorrectOptionIndex, optionLetter, splitQuestionPrompt } from './questionBankPromptParts';
 import './QuestionBankInspectorTab.css';
 import { displayDateLocale } from '../../../src/utils/displayDate';
 
@@ -121,7 +123,10 @@ const QuestionBankInspectorTab: React.FC = () => {
   const [cognitiveProcess, setCognitiveProcess] = useState<'remember' | 'understand' | 'apply' | 'analyze' | 'evaluate'>('understand');
   const [evidenceStatement, setEvidenceStatement] = useState('');
   const [taxonomyConfidence, setTaxonomyConfidence] = useState(0.9);
+  const [answerRevealed, setAnswerRevealed] = useState(true);
+  const [copiedQuestionId, setCopiedQuestionId] = useState<string | null>(null);
   const modalCloseRef = useRef<HTMLButtonElement>(null);
+  const modalBodyRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -146,22 +151,59 @@ const QuestionBankInspectorTab: React.FC = () => {
 
   useEffect(() => { void load(); }, [load]);
 
+  const inspectorOpen = Boolean(selectedQuestion);
+  const selectedIndex = useMemo(
+    () => (selectedQuestion && catalog ? catalog.questions.findIndex((question) => question.id === selectedQuestion.id) : -1),
+    [catalog, selectedQuestion],
+  );
+  const previousQuestion = selectedIndex > 0 ? catalog?.questions[selectedIndex - 1] || null : null;
+  const nextQuestion = selectedIndex >= 0 ? catalog?.questions[selectedIndex + 1] || null : null;
+
+  // Lock page scroll and manage focus only when the inspector opens or closes,
+  // so stepping between questions does not move focus or flicker the page.
   useEffect(() => {
-    if (!selectedQuestion) return undefined;
+    if (!inspectorOpen) return undefined;
     const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const previousOverflow = document.body.style.overflow;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setSelectedQuestion(null);
-    };
     document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', closeOnEscape);
     modalCloseRef.current?.focus();
     return () => {
       document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', closeOnEscape);
       previouslyFocused?.focus();
     };
-  }, [selectedQuestion]);
+  }, [inspectorOpen]);
+
+  // Esc closes; left/right arrows step through the questions on this page
+  // unless the reviewer is typing in a governance field.
+  useEffect(() => {
+    if (!inspectorOpen) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { setSelectedQuestion(null); return; }
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+      if (event.key === 'ArrowLeft' && previousQuestion) { event.preventDefault(); setSelectedQuestion(previousQuestion); }
+      if (event.key === 'ArrowRight' && nextQuestion) { event.preventDefault(); setSelectedQuestion(nextQuestion); }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [inspectorOpen, nextQuestion, previousQuestion]);
+
+  // Each question opens at the top with its answer shown.
+  useEffect(() => {
+    setAnswerRevealed(true);
+    setCopiedQuestionId(null);
+    modalBodyRef.current?.scrollTo({ top: 0 });
+  }, [selectedQuestion?.id]);
+
+  const selectedPrompt = useMemo(
+    () => splitQuestionPrompt(selectedQuestion?.questionText),
+    [selectedQuestion?.questionText],
+  );
+  const selectedCorrectIndex = useMemo(
+    () => findCorrectOptionIndex(selectedQuestion?.options, selectedQuestion?.correctAnswer),
+    [selectedQuestion?.correctAnswer, selectedQuestion?.options],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -394,6 +436,7 @@ const QuestionBankInspectorTab: React.FC = () => {
   const copyQuestionId = async (questionId: string) => {
     try {
       await navigator.clipboard.writeText(questionId);
+      setCopiedQuestionId(questionId);
       addToast('Question ID copied.', 'success');
     } catch {
       addToast('Question ID could not be copied.', 'error');
@@ -588,16 +631,19 @@ const QuestionBankInspectorTab: React.FC = () => {
           <div className={loading ? 'qb-inspector__table-wrap is-refreshing' : 'qb-inspector__table-wrap'}>
             <table>
               <thead><tr><th>Question evidence</th><th>Provenance</th><th>Curriculum</th><th>Integrity</th><th>Usage</th><th><span className="sr-only">Actions</span></th></tr></thead>
-              <tbody>{catalog.questions.map((question) => (
-                <tr key={question.id} className={[question.needsAttention ? 'needs-attention' : '', question.verificationStatus === 'in_review' ? 'in-review' : ''].filter(Boolean).join(' ')}>
-                  <td><div className="qb-inspector__question-cell"><span className={`qb-inspector__mini-code is-${question.pool}`}>{POOL_DETAILS[question.pool].code}</span><div>{question.verificationStatus === 'in_review' ? <span className="qb-inspector__review-badge">In review</span> : null}{question.submission?.candidateOrigin === 'ai_generated_from_source' ? <span className="qb-inspector__review-badge is-generated">AI-created from PDF</span> : null}<strong>{question.questionText}</strong><small>{question.subject} · {question.topic} · {formatQuestionType(question.questionType)}</small>{question.externalId ? <code>{question.externalId}</code> : null}</div></div></td>
+              <tbody>{catalog.questions.map((question) => {
+                const prompt = splitQuestionPrompt(question.questionText);
+                return (
+                <tr key={question.id} className={[question.needsAttention ? 'needs-attention' : '', question.verificationStatus === 'in_review' ? 'in-review' : '', selectedQuestion?.id === question.id ? 'is-open' : ''].filter(Boolean).join(' ')} onClick={() => setSelectedQuestion(question)}>
+                  <td><div className="qb-inspector__question-cell"><span className={`qb-inspector__mini-code is-${question.pool}`}>{POOL_DETAILS[question.pool].code}</span><div>{question.verificationStatus === 'in_review' ? <span className="qb-inspector__review-badge">In review</span> : null}{question.submission?.candidateOrigin === 'ai_generated_from_source' ? <span className="qb-inspector__review-badge is-generated">AI-created from PDF</span> : null}<strong>{prompt.stem}</strong>{prompt.passage ? <span className="qb-inspector__passage-peek"><b>Reading text</b> {prompt.passage}</span> : null}<small>{question.subject} · {question.topic} · {formatQuestionType(question.questionType)}</small>{question.externalId ? <code>{question.externalId}</code> : null}</div></div></td>
                   <td>{question.teacher ? <div className="qb-inspector__provenance"><span className="qb-inspector__avatar">{question.teacher.name.slice(0, 1).toUpperCase()}</span><div><strong>{question.teacher.name}</strong><small>{question.teacher.schoolName}</small>{!question.teacher.profileLinked ? <em>Identity link missing</em> : null}</div></div> : <div className="qb-inspector__official"><strong>Brains Heist</strong><small>{question.contentVersion || 'Verified content'}</small></div>}</td>
                   <td><div className="qb-inspector__curriculum"><strong>{question.curriculumAuthority ? `${question.curriculumAuthority.frameworkName} · ${question.curriculumAuthority.frameworkVersionName}` : question.gradeLevel || (question.eligibleGradeLevels?.length ? `Grades ${question.eligibleGradeLevels.join(', ')}` : 'Grade not tagged')}</strong><small>{question.curriculumAuthority ? `${question.curriculumAuthority.academicYearName ? `${question.curriculumAuthority.academicYearName} · ` : ''}Grade ${question.curriculumAuthority.gradeLevel || question.gradeLevel || '—'} · ${question.curriculumAuthority.scopeName} · ${question.curriculumAuthority.objectiveCode}` : question.curriculum?.skill || question.curriculum?.strand || 'Awaiting exact curriculum authority'}</small></div></td>
                   <td><div className={`qb-inspector__integrity is-${question.integrityState}`}><strong>{questionStatusLabel(question)}</strong><small>{question.isActive ? 'Active' : 'Inactive'} · {question.isPublic ? 'Public' : 'Private'}</small></div></td>
                   <td><div className="qb-inspector__usage"><strong>{question.timesAnswered.toLocaleString()}</strong><small>{question.accuracyPercent == null ? 'No accuracy yet' : `${question.accuracyPercent}% correct`}</small></div></td>
-                  <td><button type="button" className="qb-inspector__inspect" onClick={() => setSelectedQuestion(question)}>Inspect</button></td>
+                  <td><button type="button" className="qb-inspector__inspect" onClick={(event) => { event.stopPropagation(); setSelectedQuestion(question); }}>Inspect</button></td>
                 </tr>
-              ))}</tbody>
+                );
+              })}</tbody>
             </table>
           </div>
         ) : null}
@@ -605,16 +651,75 @@ const QuestionBankInspectorTab: React.FC = () => {
         {catalog && catalog.total > 0 ? <footer className="qb-inspector__pagination"><span>Page {pageNumber} of {pageCount} · {catalog.total} records</span><div><button type="button" disabled={offset === 0 || loading} onClick={() => setOffset((current) => Math.max(0, current - PAGE_SIZE))}>← Previous</button><button type="button" disabled={offset + PAGE_SIZE >= catalog.total || loading} onClick={() => setOffset((current) => current + PAGE_SIZE)}>Next →</button></div></footer> : null}
       </section>
 
-      {selectedQuestion ? (
-        <div className="qb-inspector__modal" role="dialog" aria-modal="true" aria-labelledby="question-inspector-title" onMouseDown={(event) => event.target === event.currentTarget && setSelectedQuestion(null)}>
+      {selectedQuestion ? createPortal(
+        // Rendered on the shell itself: inside the page wrapper the inspector
+        // was painted underneath the sticky header and the navigation rail.
+        <div className="qb-inspector__modal qb-inspector-layer" role="dialog" aria-modal="true" aria-labelledby="question-inspector-title" onMouseDown={(event) => event.target === event.currentTarget && setSelectedQuestion(null)}>
           <article>
-            <header><div><span>{POOL_DETAILS[selectedQuestion.pool].title}</span><h3 id="question-inspector-title">Question evidence</h3><p>{selectedQuestion.subject} · {selectedQuestion.topic}</p></div><button ref={modalCloseRef} type="button" onClick={() => setSelectedQuestion(null)} aria-label="Close question inspector">×</button></header>
-            <div className="qb-inspector__modal-grid">
-              <main>
+            <header>
+              <div className="qb-inspector__modal-title">
+                <span>{POOL_DETAILS[selectedQuestion.pool].title}</span>
+                <h3 id="question-inspector-title">Question evidence</h3>
+                <p>{selectedQuestion.subject} · {selectedQuestion.topic}</p>
+                <ul className="qb-inspector__chips" aria-label="Question facts">
+                  <li>{selectedQuestion.gradeLevel || (selectedQuestion.eligibleGradeLevels?.length ? `Grade ${selectedQuestion.eligibleGradeLevels.join(', ')}` : 'Grade not tagged')}</li>
+                  <li>{formatQuestionType(selectedQuestion.questionType)}</li>
+                  {selectedQuestion.difficulty ? <li>{formatAuditLabel(selectedQuestion.difficulty)}</li> : null}
+                  {selectedPrompt.passage ? <li>Reading text</li> : null}
+                  {selectedQuestion.imageUrl ? <li>Visual</li> : null}
+                  <li className={selectedQuestion.needsAttention || selectedQuestion.verificationStatus === 'in_review' ? 'is-warning' : 'is-ok'}>{questionStatusLabel(selectedQuestion)}</li>
+                </ul>
+              </div>
+              <div className="qb-inspector__modal-controls">
+                {selectedIndex >= 0 ? (
+                  <div className="qb-inspector__stepper" role="group" aria-label="Step through the questions on this page">
+                    <button type="button" onClick={() => previousQuestion && setSelectedQuestion(previousQuestion)} disabled={!previousQuestion} aria-label="Previous question" title="Previous question (←)">←</button>
+                    <span aria-live="polite">{offset + selectedIndex + 1} <small>of {catalog?.total ?? catalog?.questions.length}</small></span>
+                    <button type="button" onClick={() => nextQuestion && setSelectedQuestion(nextQuestion)} disabled={!nextQuestion} aria-label="Next question" title="Next question (→)">→</button>
+                  </div>
+                ) : null}
+                <button ref={modalCloseRef} type="button" className="qb-inspector__close" onClick={() => setSelectedQuestion(null)} aria-label="Close question inspector" title="Close (Esc)">×</button>
+              </div>
+            </header>
+            <div className="qb-inspector__modal-grid" ref={modalBodyRef}>
+              <main key={selectedQuestion.id}>
                 {selectedQuestion.imageUrl ? <figure><img src={selectedQuestion.imageUrl} alt={selectedQuestion.imageAltText || 'Question visual'} /><figcaption>{selectedQuestion.imageAltText || 'No professional alt text recorded.'}</figcaption></figure> : null}
-                <section><span>Prompt</span><h4>{selectedQuestion.questionText}</h4></section>
-                {selectedQuestion.options?.length ? <section><span>Options</span><ol type="A">{selectedQuestion.options.map((option, index) => <li key={`${selectedQuestion.id}-option-${index}`}>{optionText(option)}</li>)}</ol></section> : null}
-                <section className="qb-inspector__answer"><span>Protected answer</span><h4>{selectedQuestion.correctAnswer}</h4>{selectedQuestion.explanation ? <p>{selectedQuestion.explanation}</p> : <em>No explanation recorded.</em>}</section>
+                {selectedPrompt.passage ? <section className="qb-inspector__passage"><span>Reading text</span><p>{selectedPrompt.passage}</p></section> : null}
+                <section className="qb-inspector__prompt"><span>{selectedPrompt.passage ? 'Question' : 'Prompt'}</span><h4>{selectedPrompt.stem}</h4></section>
+                {selectedQuestion.options?.length ? (
+                  <section>
+                    <div className="qb-inspector__section-head">
+                      <span>Options</span>
+                      <button type="button" className="qb-inspector__reveal" onClick={() => setAnswerRevealed((current) => !current)} aria-pressed={!answerRevealed}>{answerRevealed ? 'View as student' : 'Show answer'}</button>
+                    </div>
+                    <ol className="qb-inspector__options">
+                      {selectedQuestion.options.map((option, index) => {
+                        const isCorrect = answerRevealed && index === selectedCorrectIndex;
+                        return (
+                          <li key={`${selectedQuestion.id}-option-${index}`} className={isCorrect ? 'is-correct' : undefined}>
+                            <b aria-hidden="true">{optionLetter(index)}</b>
+                            <span>{optionText(option)}</span>
+                            {isCorrect ? <em>Correct</em> : null}
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </section>
+                ) : null}
+                {answerRevealed ? (
+                  <section className="qb-inspector__answer">
+                    <span>Protected answer</span>
+                    <h4>{selectedCorrectIndex >= 0 ? <b>{optionLetter(selectedCorrectIndex)}</b> : null}{selectedQuestion.correctAnswer}</h4>
+                    {selectedQuestion.explanation ? <p><strong>Why</strong> {selectedQuestion.explanation}</p> : <em>No explanation recorded.</em>}
+                    {selectedQuestion.options?.length && selectedCorrectIndex < 0 ? <em className="is-warning">The stored answer does not match exactly one option. Check this item.</em> : null}
+                  </section>
+                ) : (
+                  <section className="qb-inspector__answer is-hidden">
+                    <span>Protected answer</span>
+                    <p>Hidden. This is the question as a student sees it.</p>
+                    <button type="button" className="qb-inspector__reveal" onClick={() => setAnswerRevealed(true)}>Show answer</button>
+                  </section>
+                )}
                 {selectedQuestion.submission ? (
                   <section className="qb-inspector__submission">
                     <span>{selectedQuestion.submission.candidateOrigin === 'manual_teacher'
@@ -734,12 +839,14 @@ const QuestionBankInspectorTab: React.FC = () => {
                 <section><span>Provenance</span>{selectedQuestion.teacher ? <><h4>{selectedQuestion.teacher.name}</h4><p>{selectedQuestion.teacher.schoolName}</p><small>{selectedQuestion.teacher.profileLinked ? 'Linked teacher profile' : 'Identity link requires review'} · {selectedQuestion.teacher.verified ? 'Verified teacher' : 'Teacher verification pending'}</small></> : <><h4>Brains Heist Verified</h4><p>{selectedQuestion.verifiedByAuthority || 'Brains Heist Content Quality'}</p><small>{selectedQuestion.contentVersion || 'Version unavailable'} · revision {selectedQuestion.contentRevision || 1}</small></>}</section>
                 <section><span>Curriculum evidence</span>{selectedQuestion.curriculumAuthority ? <><h4>{selectedQuestion.curriculumAuthority.frameworkName}</h4><p>{selectedQuestion.curriculumAuthority.frameworkVersionName}{selectedQuestion.curriculumAuthority.academicYearName ? ` · ${selectedQuestion.curriculumAuthority.academicYearName}` : ''} · Grade {selectedQuestion.curriculumAuthority.gradeLevel || selectedQuestion.gradeLevel || '—'}</p><small>{selectedQuestion.curriculumAuthority.scopeName} · {selectedQuestion.curriculumAuthority.objectiveCode}<br />{selectedQuestion.curriculumAuthority.objectiveStatement}</small></> : <><h4>{selectedQuestion.gradeLevel || 'Grade not tagged'}</h4><p>{selectedQuestion.curriculum?.skill || selectedQuestion.curriculum?.strand || 'Not yet governed'}</p><small>{selectedQuestion.curriculum?.objective || 'No approved curriculum objective.'}</small></>}</section>
                 {selectedQuestion.governance ? <section><span>Latest governance decision</span><h4>{formatAuditLabel(selectedQuestion.governance.action)}</h4><p>{selectedQuestion.governance.rationale}</p><small>{selectedQuestion.governance.authority} · {formatDate(selectedQuestion.governance.decidedAt)}</small></section> : null}
-                <section><span>Quality &amp; usage</span><h4 className={selectedQuestion.needsAttention ? 'is-warning' : ''}>{selectedQuestion.verificationStatus === 'in_review' ? 'Awaiting governance review' : selectedQuestion.needsAttention ? 'Review signal open' : 'No blocking signal'}</h4><p>{selectedQuestion.timesAnswered.toLocaleString()} answers · {selectedQuestion.accuracyPercent == null ? 'no accuracy yet' : `${selectedQuestion.accuracyPercent}% correct`}</p><small>{selectedQuestion.integrityState} · {selectedQuestion.isActive ? 'active' : 'inactive'} · {selectedQuestion.isPublic ? 'public' : 'private'}</small></section>
-                <section><span>Record identity</span><code>{selectedQuestion.id}</code>{selectedQuestion.externalId ? <code>{selectedQuestion.externalId}</code> : null}<p>Created {formatDate(selectedQuestion.createdAt)}</p><button type="button" onClick={() => void copyQuestionId(selectedQuestion.id)}>Copy question ID</button></section>
+                <section><span>Quality &amp; usage</span><h4 className={selectedQuestion.needsAttention ? 'is-warning' : ''}>{selectedQuestion.verificationStatus === 'in_review' ? 'Awaiting governance review' : selectedQuestion.needsAttention ? 'Review signal open' : 'No blocking signal'}</h4><p>{selectedQuestion.timesAnswered.toLocaleString()} answers · {selectedQuestion.accuracyPercent == null ? 'no accuracy yet' : `${selectedQuestion.accuracyPercent}% correct`}</p>{selectedQuestion.accuracyPercent == null ? null : <div className="qb-inspector__meter" role="img" aria-label={`${selectedQuestion.accuracyPercent}% of answers correct`}><i style={{ width: `${Math.max(0, Math.min(100, selectedQuestion.accuracyPercent))}%` }} /></div>}<small>{selectedQuestion.integrityState} · {selectedQuestion.isActive ? 'active' : 'inactive'} · {selectedQuestion.isPublic ? 'public' : 'private'}</small></section>
+                <section><span>Record identity</span><code>{selectedQuestion.id}</code>{selectedQuestion.externalId ? <code>{selectedQuestion.externalId}</code> : null}<p>Created {formatDate(selectedQuestion.createdAt)}</p><button type="button" onClick={() => void copyQuestionId(selectedQuestion.id)}>{copiedQuestionId === selectedQuestion.id ? 'Copied ✓' : 'Copy question ID'}</button></section>
               </aside>
             </div>
+            <footer className="qb-inspector__modal-foot"><span><kbd>←</kbd><kbd>→</kbd> step through this page</span><span><kbd>Esc</kbd> close</span></footer>
           </article>
-        </div>
+        </div>,
+        document.querySelector('.superadmin-shell') ?? document.body,
       ) : null}
     </div>
   );
