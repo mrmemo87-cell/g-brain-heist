@@ -44,7 +44,11 @@ export const supabase: SupabaseClient = createClient(supabaseUrl || 'https://pla
     fetch: (url, options = {}) => {
       // Edge Functions need longer timeout (GPT calls can take 30-60s)
       const isEdgeFunction = typeof url === 'string' && url.includes('/functions/v1/');
-      const timeoutMs = isEdgeFunction ? 120000 : 30000; // 2 min for functions, 30s for others
+      // File uploads (a long Speaking recording is about 10 MB) cannot finish in 30s on a slow
+      // connection; the cut-off showed students "Fetch is aborted" and nothing was saved.
+      const method = ((options as RequestInit).method ?? 'GET').toUpperCase();
+      const isStorageUpload = typeof url === 'string' && url.includes('/storage/v1/object/') && (method === 'POST' || method === 'PUT');
+      const timeoutMs = isStorageUpload ? 600000 : isEdgeFunction ? 120000 : 30000; // 10 min for uploads, 2 min for functions, 30s for others
       
       const controller = new AbortController();
       const requestOptions = options as RequestInit;
