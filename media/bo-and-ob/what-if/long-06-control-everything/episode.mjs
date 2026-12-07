@@ -6,7 +6,7 @@ export default {
     { file: 's.mp3', prefix: 's', n: 1, vol: 2.2 }, { file: 'q.mp3', prefix: 'q', n: 1, vol: 2.2 },
     { file: 'p.mp3', prefix: 'p', n: 2, vol: 2.2 },
   ],
-  seq: `g0.8 n01 g0.4 n02 g0.4 n03 g0.6 n04 g0.4 n05 g0.3 ctitle g1.8
+  seq: `g0.8 n01 g0.4 n02 g0.4 n03 g0.6 n04 g0.4 n05 g0.3 ctitle g0.4
     n06 g0.5 n07 g0.4 n08 g0.5 n09 g1.0
     n10 g0.2 s1 g0.4 n11 g0.5 n12 g0.6 n13 g1.0
     n14 g0.5 n15 g0.5 n16 g1.0
@@ -16,7 +16,7 @@ export default {
     n34 g0.5 n35 g0.6 n36 g0.6 n37 g0.6 n38 g0.6 n39 g1.0
     n40 g0.3 p1 g0.6 n41 g0.3 p2 g0.6 n42 g0.5 n43 g0.5 n44 g0.8 n45 g0.6 n46 g0.6 n47 g1.0
     n48 g0.5 n49 g0.5 n50 g0.6 n51 g0.8 n52 g0.5 n53 g0.6 n54 g1.0
-    n55 g0.6 n56 g1.2 cend g3.5`,
+    n55 g0.6 n56 g0.9 cend g2.0`,
   amb: (C, V, total) => [['amb1', 0, total, 0.14]],
   sfx: (C, V, total) => {
     const s = (id, f = 0) => V[id].s + f * (V[id].e - V[id].s);

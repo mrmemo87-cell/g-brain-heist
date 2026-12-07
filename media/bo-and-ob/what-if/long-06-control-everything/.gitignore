@@ -7,3 +7,8 @@ shorts/*.txt
 click.wav
 hiss.wav
 rustle.wav
+stills/
+frames/
+frames_ns/
+shorts/*/
+*.wav
