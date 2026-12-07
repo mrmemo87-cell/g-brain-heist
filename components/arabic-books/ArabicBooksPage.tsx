@@ -2,6 +2,7 @@ import React from 'react';
 import {
   ARABIC_BOOKS,
   ARABIC_BOOK_LEVELS,
+  ARABIC_KG_BOOKS,
   arabicLessonStars,
   arabicLessonUrl,
   signInForArabicBooks,
@@ -180,6 +181,27 @@ const ArabicBooksPage: React.FC = () => {
         <button className="btn alt" onClick={() => void load()}>تحقّق مرة أخرى</button>
       </div> : null}
       {view === 'approved' ? <>
+        <section>
+          <h2 className="lvl">المستوى التمهيدي (٥–٦ سنوات)</h2>
+          <div className="grid">
+            {ARABIC_KG_BOOKS.map((b) => {
+              const path = `kg/${b.kind}.pdf`;
+              const fname = `العربية-للأطفال-التمهيدي-${b.title.replace(/\s+/g, '-')}.pdf`;
+              return <article key={path} className="bk" style={{ ['--c' as string]: b.color } as React.CSSProperties}>
+                <div className="cv">{covers[`kg/${b.kind}-cover.jpg`] ? <img src={covers[`kg/${b.kind}-cover.jpg`]} alt={b.title} loading="lazy" /> : '📘'}</div>
+                <div className="t">{b.title}</div>
+                <div className="acts">
+                  <button disabled={busy === path} onClick={() => void open(path)}>{busy === path ? '…' : 'افتح'}</button>
+                  <button className="o" disabled={busy === path + ':d'} onClick={() => void open(path, fname)}>{busy === path + ':d' ? '…' : 'تنزيل'}</button>
+                </div>
+              </article>;
+            })}
+          </div>
+          <p style={{ display: 'flex', flexWrap: 'wrap', gap: 10, margin: '12px 0 0' }}>
+            <a className="btn" style={{ marginTop: 0, textDecoration: 'none' }} href="/arabic-kids/kg/index.html" target="_blank" rel="noreferrer">🎮 ألعاب وأناشيد الوحدات الثماني</a>
+            <a className="btn" style={{ marginTop: 0, textDecoration: 'none', background: '#F2A91C' }} href="/arabic-kids/kg/test.html" target="_blank" rel="noreferrer">🧭 اختبار تحديد المستوى</a>
+          </p>
+        </section>
         {ARABIC_BOOK_LEVELS.map((level) => <section key={level.id}>
           <h2 className="lvl">{level.title}</h2>
           <div className="grid">

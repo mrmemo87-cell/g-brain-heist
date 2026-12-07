@@ -16,6 +16,12 @@ export const ARABIC_BOOKS: { kind: ArabicBookKind; title: string; color: string 
   { kind: 'reader', title: 'كتيّب القراءة', color: '#C7286B' },
 ];
 
+/** The pre-school level: two books; its games and placement test are public pages. */
+export const ARABIC_KG_BOOKS: { kind: 'activity' | 'teacher'; title: string; color: string }[] = [
+  { kind: 'activity', title: 'كتاب النشاط', color: '#F2A91C' },
+  { kind: 'teacher', title: 'دليل المعلّم', color: '#7B3FC4' },
+];
+
 const BUCKET = 'arabic-books';
 const message = (error: unknown, fallback: string) =>
   error && typeof error === 'object' && 'message' in error && typeof (error as { message: unknown }).message === 'string'
@@ -52,7 +58,10 @@ export async function signedArabicBookUrl(path: string, downloadName?: string): 
 }
 
 export async function signedArabicBookCovers(): Promise<Record<string, string>> {
-  const paths = ARABIC_BOOK_LEVELS.flatMap((l) => ARABIC_BOOKS.map((b) => `${l.id}/${b.kind}-cover.jpg`));
+  const paths = [
+    ...ARABIC_KG_BOOKS.map((b) => `kg/${b.kind}-cover.jpg`),
+    ...ARABIC_BOOK_LEVELS.flatMap((l) => ARABIC_BOOKS.map((b) => `${l.id}/${b.kind}-cover.jpg`)),
+  ];
   const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(paths, 60 * 60);
   if (error || !data) return {};
   return Object.fromEntries(data.filter((x) => x.signedUrl && x.path).map((x) => [x.path as string, x.signedUrl]));
