@@ -3,6 +3,7 @@ import {
   ARABIC_BOOKS,
   ARABIC_BOOK_LEVELS,
   ARABIC_KG_BOOKS,
+  ARABIC_ADULT_BOOKS,
   arabicLessonStars,
   arabicLessonUrl,
   signInForArabicBooks,
@@ -234,6 +235,27 @@ const ArabicBooksPage: React.FC = () => {
             </div>
           </div>
         </section>)}
+        <section>
+          <h2 className="lvl">العربية للكبار · المستوى الأول (الوحدتان ١ و٢)</h2>
+          <div className="grid">
+            {ARABIC_ADULT_BOOKS.map((b) => {
+              const path = `ad/${b.kind}.pdf`;
+              const fname = `العربية-للكبار-المستوى-الأول-${b.title.replace(/\s+/g, '-')}.pdf`;
+              return <article key={path} className="bk" style={{ ['--c' as string]: b.color } as React.CSSProperties}>
+                <div className="cv">{covers[`ad/${b.kind}-cover.jpg`] ? <img src={covers[`ad/${b.kind}-cover.jpg`]} alt={b.title} loading="lazy" /> : '📘'}</div>
+                <div className="t">{b.title}</div>
+                <div className="acts">
+                  <button disabled={busy === path} onClick={() => void open(path)}>{busy === path ? '…' : 'افتح'}</button>
+                  <button className="o" disabled={busy === path + ':d'} onClick={() => void open(path, fname)}>{busy === path + ':d' ? '…' : 'تنزيل'}</button>
+                </div>
+              </article>;
+            })}
+          </div>
+          <p style={{ display: 'flex', flexWrap: 'wrap', gap: 10, margin: '12px 0 0' }}>
+            <a className="btn" style={{ marginTop: 0, textDecoration: 'none', background: '#3F51B5' }} href="/arabic-adults/l1/u1/" target="_blank" rel="noreferrer">🎧 الوحدة الأولى التفاعلية</a>
+            <a className="btn" style={{ marginTop: 0, textDecoration: 'none', background: '#3F51B5' }} href="/arabic-adults/l1/u2/" target="_blank" rel="noreferrer">🎧 الوحدة الثانية التفاعلية</a>
+          </p>
+        </section>
         {error ? <p className="err" style={{ textAlign: 'center' }}>{error}</p> : null}
         <p style={{ textAlign: 'center', marginTop: 24 }}>صوت الدروس: امسح رمز QR في كتاب الطالب.</p>
       </> : null}

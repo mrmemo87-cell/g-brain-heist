@@ -22,6 +22,12 @@ export const ARABIC_KG_BOOKS: { kind: 'activity' | 'teacher'; title: string; col
   { kind: 'teacher', title: 'دليل المعلّم', color: '#7B3FC4' },
 ];
 
+/** «العربية للكبار»: the adult branch, level 1 so far (units 1–2); its interactive units are public pages. */
+export const ARABIC_ADULT_BOOKS: { kind: 'student' | 'teacher'; title: string; color: string }[] = [
+  { kind: 'student', title: 'كتاب الطالب', color: '#3F51B5' },
+  { kind: 'teacher', title: 'دليل المعلّم', color: '#0E8F9E' },
+];
+
 const BUCKET = 'arabic-books';
 const message = (error: unknown, fallback: string) =>
   error && typeof error === 'object' && 'message' in error && typeof (error as { message: unknown }).message === 'string'
@@ -60,6 +66,7 @@ export async function signedArabicBookUrl(path: string, downloadName?: string): 
 export async function signedArabicBookCovers(): Promise<Record<string, string>> {
   const paths = [
     ...ARABIC_KG_BOOKS.map((b) => `kg/${b.kind}-cover.jpg`),
+    ...ARABIC_ADULT_BOOKS.map((b) => `ad/${b.kind}-cover.jpg`),
     ...ARABIC_BOOK_LEVELS.flatMap((l) => ARABIC_BOOKS.map((b) => `${l.id}/${b.kind}-cover.jpg`)),
   ];
   const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(paths, 60 * 60);
