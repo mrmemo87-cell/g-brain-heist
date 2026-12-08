@@ -194,26 +194,39 @@ function HEADLINE(t, id) {
   });
   return g;
 }
-// ---------- karaoke caption pill ----------
+// ---------- karaoke caption pill (auto-fits: max ~960 px; 4 words, else 3, else 2, else smaller font) ----------
+const PILLMAX = 960, PAD = 34, _CH = {};
+function chunksFor(id) {
+  if (_CH[id]) return _CH[id];
+  const ws = W[id], out = []; let i = 0;
+  while (i < ws.length) {
+    let n0 = Math.min(4, ws.length - i), size = 62;
+    const width = (k, sz) => ws.slice(i, i + k).reduce((a, w) => a + MW(w.w, sz, 800) + PAD, 0) + 70;
+    while (n0 > 2 && width(n0, size) > PILLMAX) n0--;
+    while (width(n0, size) > PILLMAX && size > 34) size -= 2;
+    out.push({ i0: i, n: n0, size }); i += n0;
+  }
+  return (_CH[id] = out);
+}
 function PILL(t) {
   let id = null; for (const k of Object.keys(V)) if (t >= V[k].s - 0.05 && t < V[k].e + 0.25) id = k;
   if (!id || !W[id]) return '';
   const ws = W[id];
   let cur = ws.findIndex((w) => t >= w.a && t < w.b); if (cur < 0) cur = t < ws[0].a ? 0 : ws.length - 1;
-  const start = Math.floor(cur / 4) * 4, chunk = ws.slice(start, start + 4);
-  const size = 62, widths = chunk.map((w) => MW(w.w, size, 800) + 34), tot = widths.reduce((a, b) => a + b, 0);
-  const pw = Math.max(420, tot + 70);
+  const ch = chunksFor(id).find((c) => cur >= c.i0 && cur < c.i0 + c.n), size = ch.size, chunk = ws.slice(ch.i0, ch.i0 + ch.n);
+  const widths = chunk.map((w) => MW(w.w, size, 800) + PAD), tot = widths.reduce((a, b) => a + b, 0);
+  const pw = Math.min(PILLMAX, Math.max(420, tot + 70)), bh = Math.round(size * 1.3);
   let g = `<rect x="${n(540 - pw / 2)}" y="1440" width="${n(pw)}" height="120" rx="34" fill="#fff" stroke="${OUT}" stroke-width="7"/>`;
   let x = 540 - tot / 2;
   chunk.forEach((w, i) => {
-    const on = start + i === cur;
-    if (on) g += `<rect x="${n(x + 2)}" y="1460" width="${n(widths[i] - 4)}" height="80" rx="14" fill="${OR}"/>`;
-    g += T(x + widths[i] / 2, 1522, w.w.replace(/&/g, '&amp;'), size, on ? '#fff' : OUT, { w: 800 });
+    const on = ch.i0 + i === cur;
+    if (on) g += `<rect x="${n(x + 2)}" y="${n(1500 - bh / 2)}" width="${n(widths[i] - 4)}" height="${bh}" rx="14" fill="${OR}"/>`;
+    g += T(x + widths[i] / 2, 1500 + size * 0.36, w.w.replace(/&/g, '&amp;'), size, on ? '#fff' : OUT, { w: 800 });
     x += widths[i];
   });
   return g;
 }
-
+window.PILLSCAN = () => Object.keys(W).flatMap((id) => chunksFor(id).map((c) => { const ws = W[id].slice(c.i0, c.i0 + c.n); return { id, words: ws.map((w) => w.w).join(' '), size: c.size, width: Math.round(ws.reduce((a, w) => a + MW(w.w, c.size, 800) + PAD, 0) + 70) }; }));
 // ---------- beats ----------
 const BEATS = {
   n01(t, u) {
