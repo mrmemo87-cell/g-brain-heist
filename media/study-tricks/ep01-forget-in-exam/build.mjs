@@ -34,7 +34,7 @@ for (const [name, a, v] of S) { args.push('-i', FILES[name]); f.push(`[${k}:a]${
 f.push(`${mix.join('')}amix=inputs=${mix.length}:normalize=0:duration=longest,apad,atrim=0:${total}[fg]`);
 // quiet upbeat bed, looped, ~20 dB under the voice, fades in/out
 args.push('-stream_loop', '-1', '-i', 'bed.wav');
-f.push(`[${k}:a]${st},atrim=0:${total},loudnorm=I=-36:TP=-10:LRA=11,${st},afade=t=in:d=0.6,afade=t=out:st=${total - 1.2}:d=1.2[mu]`);
+f.push(`[${k}:a]${st},atrim=0:${total},loudnorm=I=-36:TP=-9:LRA=11,${st},afade=t=in:d=0.6,afade=t=out:st=${total - 1.2}:d=1.2[mu]`);
 f.push(`[fg][mu]amix=inputs=2:normalize=0:duration=first,alimiter=limit=0.95[out]`);
 execFileSync('ffmpeg', ['-y', '-v', 'error', ...args, '-filter_complex', f.join(';'), '-map', '[out]', '-ar', '44100', '-c:a', 'pcm_s16le', 'premix.wav'], { stdio: 'inherit' });
 const err = spawnSync('ffmpeg', ['-hide_banner', '-i', 'premix.wav', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json', '-f', 'null', '-']).stderr.toString();

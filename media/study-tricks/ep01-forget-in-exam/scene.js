@@ -171,7 +171,7 @@ const ZZZ = (x, y, t) => [0, 1, 2].map((i) => { const u = ((t * 0.5 + i / 3) % 1
 
 // ---------- headline (builds word by word) ----------
 const HL = {
-  n01: 'Study for hours…|still [forget]?', n02: 'Walk in [calm]', n03: 'Not [all night]', n04: 'Not a [genius]', n05: 'Not how [long]', n06: 'It’s [HOW]',
+  n01: 'Study for hours…|still [forget?]', n02: 'Walk in [calm]', n03: 'Not [all night]', n04: 'Not a [genius]', n05: 'Not how [long]', n06: 'It’s [HOW]',
   n07: '[3] simple tricks', n08: 'Start [today]', n09: 'The [mistake]|wasting your hours', n10: 'Read it [5] times', n11: 'Feels [easy]', n12: 'Not [understanding]',
   n13: 'Just [familiar]', n14: 'Eyes: [yes]|Brain: [no]', n15: 'Trick 1:|[Close] the book', n16: 'Write what you|[remember]', n17: 'No [peeking]', n18: 'Study the [gaps]',
   n19: 'Trick 2:|Study it [3 times]', n20: 'Day [1] · [3] · [7]', n21: 'Almost forget…|it [sticks]', n22: 'Trick 3:|Teach your [cat]', n23: 'Out loud,|[simple] words',
