@@ -1,0 +1,2 @@
+0.60|0.1|The second floors are gone.
+0.65|0.1|And this is only the beginning.

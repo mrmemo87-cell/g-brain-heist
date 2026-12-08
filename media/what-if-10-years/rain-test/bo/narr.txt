@@ -1,0 +1,7 @@
+0.55|0.1|Day one. It starts like any other rainy morning.
+0.55|0.1|By lunch, every drain in the city is full.
+0.60|0.1|By night, the streets have turned into rivers.
+0.65|0.1|And the rain... doesn't stop.
+0.55|0.1|One week later.
+0.60|0.1|The second floors are gone.
+0.65|0.1|And this is only the beginning.

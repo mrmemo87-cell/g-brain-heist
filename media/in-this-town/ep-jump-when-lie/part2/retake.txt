@@ -1,0 +1,4 @@
+0.75|0.1|Bonk!
+0.75|0.1|Found!
+0.65|0.1|I said, "Yes."
+0.65|0.1|Follow for part three.

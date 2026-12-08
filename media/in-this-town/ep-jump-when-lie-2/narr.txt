@@ -1,0 +1,46 @@
+0.75|0.1|In this town, people jump when they lie. Part two.
+0.70|0.1|And it's December. The worst month of the year to be a liar.
+0.60|0.1|A kid sits on Santa's lap.
+0.65|0.1|"I've been good all year."
+0.70|0.1|Santa goes up with him.
+0.60|0.1|Christmas dinner. Auntie puts down the turkey.
+0.65|0.1|"I made it all from scratch."
+0.70|0.1|The supermarket bag falls out of her coat... on the way up.
+0.60|0.1|Opening presents. Dad unwraps a tie.
+0.65|0.1|"Oh. It's exactly what I wanted."
+0.70|0.1|The whole family just looks at the ceiling.
+0.60|0.1|His son gets a robot.
+0.65|0.1|"I'll share it with my sister."
+0.70|0.1|Robot and all.
+0.60|0.1|Secret Santa at the office.
+0.65|0.1|"I put a LOT of thought into this."
+0.70|0.1|It's a mug. The mug jumps too.
+0.60|0.1|At the doctor's.
+0.65|0.1|"How much water do you drink?"
+0.65|0.1|"Eight glasses a day."
+0.70|0.1|The doctor just writes: liar.
+0.60|0.1|"Sorry, you're breaking up, I can't hear you..."
+0.70|0.1|Now he actually is breaking up. Bad signal up there.
+0.60|0.1|Someone rings the doorbell.
+0.65|0.1|"We're not home!"
+0.70|0.1|The whole family flies past the window.
+0.60|0.1|The driving test.
+0.65|0.1|"Oh yes, I've definitely driven before."
+0.70|0.1|Car and all. The examiner is still in the passenger seat.
+0.60|0.1|A selfie. "No filter."
+0.70|0.1|The phone goes up first.
+0.60|0.1|And the cat? The cat never says a word.
+0.60|0.1|But in her head, she thinks: "I want to go outside."
+0.65|0.1|Door opens. "...I want to come inside."
+0.70|0.1|She's been bouncing in that doorway since Tuesday.
+0.60|0.1|Five a.m. She thinks: "I haven't eaten in years."
+0.70|0.1|The bowl is full. She's on top of the fridge.
+0.60|0.1|Then it's midnight. New Year's Eve.
+0.65|0.1|Everyone makes their resolutions.
+0.65|0.1|"This year, I'm going to the gym every single day."
+0.70|0.1|And that's why, in this town...
+0.75|0.1|the fireworks are people.
+0.60|0.1|And me? I said:
+0.65|0.1|"There definitely won't be a part three."
+0.70|0.1|...See you in part three.
+0.60|0.1|Follow for more.
