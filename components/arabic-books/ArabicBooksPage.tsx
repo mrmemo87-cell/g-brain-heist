@@ -236,7 +236,7 @@ const ArabicBooksPage: React.FC = () => {
           </div>
         </section>)}
         <section>
-          <h2 className="lvl">العربية للكبار · المستوى الأول (الوحدات ١ – ٣)</h2>
+          <h2 className="lvl">العربية للكبار · المستوى الأول (الوحدات ١ – ٤)</h2>
           <div className="grid">
             {ARABIC_ADULT_BOOKS.map((b) => {
               const path = `ad/${b.kind}.pdf`;
@@ -255,6 +255,7 @@ const ArabicBooksPage: React.FC = () => {
             <a className="btn" style={{ marginTop: 0, textDecoration: 'none', background: '#3F51B5' }} href="/arabic-adults/l1/u1/" target="_blank" rel="noreferrer">🎧 الوحدة الأولى التفاعلية</a>
             <a className="btn" style={{ marginTop: 0, textDecoration: 'none', background: '#3F51B5' }} href="/arabic-adults/l1/u2/" target="_blank" rel="noreferrer">🎧 الوحدة الثانية التفاعلية</a>
             <a className="btn" style={{ marginTop: 0, textDecoration: 'none', background: '#3F51B5' }} href="/arabic-adults/l1/u3/" target="_blank" rel="noreferrer">🎧 الوحدة الثالثة التفاعلية</a>
+            <a className="btn" style={{ marginTop: 0, textDecoration: 'none', background: '#3F51B5' }} href="/arabic-adults/l1/u4/" target="_blank" rel="noreferrer">🎧 الوحدة الرابعة التفاعلية</a>
           </p>
         </section>
         {error ? <p className="err" style={{ textAlign: 'center' }}>{error}</p> : null}
