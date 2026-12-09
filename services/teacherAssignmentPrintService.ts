@@ -5,6 +5,7 @@ import {
   openSchoolDocumentPreview,
   schoolDocumentFileName,
 } from '../src/lib/schoolDocument';
+import { groupQuestionsByPassage } from '../src/lib/questionPromptParts';
 import { supabase } from './supabaseClient';
 import { userFacingError } from './userFacingError';
 
@@ -57,7 +58,7 @@ const responseLines = (count = 3) => Array.from({ length: count }, () => (
   '<div style="height:9mm;border-bottom:1px solid #b9c4d4"></div>'
 )).join('');
 
-export const questionHtml = (question: PrintableAssignmentQuestion) => {
+const questionBlockHtml = (question: PrintableAssignmentQuestion, promptText: string) => {
   const options = Array.isArray(question.options) ? economicsDisplayOptions(question.questionId, question.options.filter((option) => option && (option.text || option.imageUrl)), question.optionOrderPolicy) : [];
   const isShortAnswer = question.questionType === 'short_answer' || options.length === 0;
   const image = question.imageUrl
@@ -66,7 +67,7 @@ export const questionHtml = (question: PrintableAssignmentQuestion) => {
 
   return `<section class="document-card" style="margin-bottom:3mm">
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:4mm">
-      <strong style="font-size:11px;line-height:1.45">${question.orderIndex}. ${escapeSchoolDocumentHtml(question.questionText)}</strong>
+      <strong style="font-size:11px;line-height:1.45;white-space:pre-line">${question.orderIndex}. ${escapeSchoolDocumentHtml(promptText)}</strong>
     </div>
     ${image}
     ${isShortAnswer
@@ -74,6 +75,25 @@ export const questionHtml = (question: PrintableAssignmentQuestion) => {
       : `<ol type="A" style="margin:3mm 0 0;padding-left:8mm">${options.map(optionHtml).join('')}</ol>`}
   </section>`;
 };
+
+export const questionHtml = (question: PrintableAssignmentQuestion) => questionBlockHtml(question, question.questionText);
+
+/**
+ * Prints a run of questions. A reading text shared by consecutive questions is
+ * printed once, above them, with the question numbers it belongs to.
+ */
+export const questionsHtml = (questions: ReadonlyArray<PrintableAssignmentQuestion>) => (
+  groupQuestionsByPassage(questions, (question) => question.questionText).map((run) => {
+    if (!run.passage) return run.items.map(({ item }) => questionHtml(item)).join('');
+    const first = run.items[0].item.orderIndex;
+    const last = run.items[run.items.length - 1].item.orderIndex;
+    const label = first === last ? `Read this text for question ${first}` : `Read this text for questions ${first}–${last}`;
+    return `<section class="document-card" style="margin-bottom:3mm;border-left:1.2mm solid #0e7490;background:#f8fafc;break-inside:avoid">
+      <div style="font-size:8px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#0e7490;margin-bottom:2mm">${escapeSchoolDocumentHtml(label)}</div>
+      <div style="font-size:11.5px;line-height:1.65;white-space:pre-line">${escapeSchoolDocumentHtml(run.passage)}</div>
+    </section>${run.items.map(({ item, stem }) => questionBlockHtml(item, stem)).join('')}`;
+  }).join('')
+);
 
 export async function fetchPrintableTeacherAssignment(
   assignmentId: string,
@@ -121,7 +141,7 @@ export function openPrintableTeacherAssignment(input: {
     </div>
 
     <h2>Questions</h2>
-    ${questions.map(questionHtml).join('')}
+    ${questionsHtml(questions)}
 
     <div class="document-callout" style="margin-top:6mm">
       <strong>Before handing in</strong>
