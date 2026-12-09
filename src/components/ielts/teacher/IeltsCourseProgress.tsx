@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   COURSE_PROGRESS_NOTE, QUIET_DAYS, TIMELINE_NOTE, TIMELINE_SKILLS, classSummary, courseProgress, daysSinceUnit, isQuiet, lastUnitAt,
-  mainMock, mockText, skillTimeline, startedCourse, taskResultText, taskSummary, timelineDots, trackDone, trackUnits, unitHistory, unitState,
+  mainMock, marksCount, mockText, skillTimeline, startedCourse, taskResultText, taskSummary, timelineDots, timelineList, timelineSummary, trackDone, trackUnits, unitHistory, unitState,
   type CourseProgress, type CourseUnit, type ProgressStudent, type TimelineSkill,
 } from "../../../../services/ieltsCourseProgressService";
 import {
@@ -11,7 +11,7 @@ import { DISPLAY_DATE, displayDateLocale } from "../../../utils/displayDate";
 import "../../../styles/ielts-course-progress.css";
 
 /**
- * Course progress and results over time (Visual & UX Bible 13.17; Diagnostic Bible 2.8.2 section 15.1A).
+ * Course progress and results over time (Visual & UX Bible 13.17; Diagnostic Bible 2.8.3 section 15.1A).
  * Class view: one row per student with every course unit as a square, task results, last unit and the open computer
  * mock. Student view: results over time per skill (facts only: first and latest, never "improving"), mock tests and
  * the units the student finished with each task's result. Read-only.
@@ -109,8 +109,7 @@ function ClassView({ data, now, onOpen }: { data: CourseProgress; now: number; o
 function SkillCard({ student, skill, since }: { student: ProgressStudent; skill: TimelineSkill; since: number | null }) {
   const all = skillTimeline(student, skill);
   const points = since ? all.points.filter((p) => new Date(p.date).getTime() >= since) : all.points;
-  const tl = since ? { ...all, points, ...(() => { const f = points.filter((p) => !p.repeat); return { first: f[0] ?? null, last: f.at(-1) ?? null }; })() } : all;
-  const summary = !tl.first ? "No results yet" : tl.first === tl.last ? `One result: ${tl.first.text}` : `First ${tl.first.text} · latest ${tl.last!.text}`;
+  const summary = timelineSummary(points);
   const dots = timelineDots(points, all.basis);
   return (
     <article className="icp-skill">
@@ -120,8 +119,8 @@ function SkillCard({ student, skill, since }: { student: ProgressStudent; skill:
         <line x1="0" y1="86" x2="260" y2="86" className="icp-axis" />
         {dots.map((d, i) => <circle key={i} cx={d.x} cy={d.y} r="5" className={d.repeat ? "icp-dot is-repeat" : "icp-dot"}><title>{`${fmt(d.date)} · ${d.title} · ${d.text}${d.label ? " · " + d.label : ""}${d.repeat ? " · repeat (practice)" : ""}`}</title></circle>)}
       </svg>
-      <p className="icp-skill-list">{points.length ? points.map((p) => p.text + (p.repeat ? " (repeat)" : "")).join(" · ") : "Nothing yet in this period."}</p>
-      <p className="icp-skill-basis">{all.basis === "marks" ? "Marks on each task (correct out of total)" : "Bands the teacher confirmed"}</p>
+      <p className="icp-skill-list">{points.length ? timelineList(points) : "Nothing yet in this period."}</p>
+      <p className="icp-skill-basis">{all.basis === "marks" ? "Marks on each task or mock section (correct out of total)" : "Bands the teacher confirmed"}</p>
     </article>
   );
 }
@@ -162,9 +161,9 @@ function StudentView({ data, student, schoolId, now, onBack }: { data: CoursePro
       </header>
 
       <section className="icp-facts" aria-label="At a glance">
-        <p>{plural(m.done, "main unit")} and {plural(v.done, "vocabulary unit")} finished · {plural(t.done, "course task")} done · {plural(bands, "teacher-confirmed band")}</p>
+        <p>{plural(m.done, "main unit")} and {plural(v.done, "vocabulary unit")} finished · {plural(t.done, "course task")} done{t.outside > 0 ? ` (${t.outside} in ${t.outside === 1 ? "a unit" : "units"} not opened yet)` : ""} · {plural(bands, "teacher-confirmed band")}</p>
         <div>
-          <span className="icp-chip is-none">{plural(student.results.filter((r) => r.raw != null).length, "marked task")}</span>
+          <span className="icp-chip is-none">{plural(marksCount(student), "Listening and Reading mark")}</span>
           {t.waiting > 0 && <span className="icp-chip is-in_progress">{t.waiting} waiting for your review</span>}
           {isQuiet(student, now) && <span className="icp-chip is-not_started">No new unit for {daysSinceUnit(student, now)} days</span>}
         </div>

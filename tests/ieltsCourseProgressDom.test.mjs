@@ -1,4 +1,4 @@
-// Visual & UX Bible 1.27.0 section 13.17 and Diagnostic Bible 2.8.2 section 15.1A: course progress and student progress.
+// Visual & UX Bible 1.27.1 section 13.17 and Diagnostic Bible 2.8.3 section 15.1A: course progress and student progress.
 import { JSDOM, VirtualConsole } from "jsdom";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -47,7 +47,13 @@ const progress = (scope) => ({
       tasks: [{ unit_id: 1, position: 1, skill: "writing", title: "Opinion essay", done_at: day(-15), review: "waiting" }],
       results: [],
       mocks: [{ code: "IELTS-M2", title: "Mock Test 2", state: "done", started_at: day(-12), done_at: day(-12), practice: false, listening: 31, reading: 28 }] },
-    { id: "s3", name: "Cara", class_name: null, units: [], tasks: [], results: [],
+    { id: "s3", name: "Cara", class_name: null, units: [],
+      tasks: [{ unit_id: 3, position: 2, skill: "writing", title: "Technology in education", done_at: day(-2), review: "reviewed", band: 5 }],
+      results: [
+        { skill: "writing", date: day(-12), band: 4.5, kind: "teacher_writing", title: "Mock Test 1 · Task 2 (paper)" },
+        { skill: "writing", date: day(-12), band: 4, kind: "teacher_writing", title: "Mock Test 1 · Task 1 (paper)" },
+        { skill: "writing", date: day(-2), band: 5, kind: "teacher_writing", title: "Technology in education" },
+      ],
       mocks: [{ code: "IELTS-M2", title: "Mock Test 2", state: "in_progress", started_at: day(-1), done_at: null, practice: false, listening: 20, reading: null }] },
   ],
 });
@@ -142,6 +148,28 @@ test("A student's page shows results over time as facts, never an improvement la
   button("← Course progress").click();
   await wait(() => !!w.document.querySelector(".icp-table"));
   assert.doesNotMatch(w.location.search, /progressStudent/);
+  assert.equal(errors.length, 0, errors.join("\n"));
+});
+
+test("Mock marks join Listening and Reading, one sitting is one column, and the counters say what they count", async () => {
+  const { w, errors, wait } = await open("/ielts/programme?programmeSection=students&report=progress&progressStudent=s3");
+  await wait(() => !!w.document.querySelector("#icp-student-name"));
+  const card = (name) => [...w.document.querySelectorAll(".icp-skill")].find((c) => c.querySelector("h3").textContent === name);
+  assert.equal(card("Listening").querySelector(".icp-skill-fact").textContent, "One result: 20/40", "a finished mock section counts as a Listening result");
+  assert.match(card("Listening").querySelector(".icp-skill-list").textContent, /^20\/40 \(mock\)$/);
+  assert.doesNotMatch(card("Listening").textContent, /Band/, "mock marks stay marks");
+  assert.equal(card("Reading").querySelector(".icp-skill-fact").textContent, "No results yet", "an unfinished section adds nothing");
+  assert.equal(card("Writing").querySelector(".icp-skill-fact").textContent, "First Band 4.0 and Band 4.5 (one sitting) · latest Band 5.0");
+  assert.equal(card("Writing").querySelector(".icp-skill-list").textContent, "Band 4.0 and Band 4.5 · Band 5.0");
+  const xs = [...card("Writing").querySelectorAll(".icp-dot")].map((d) => d.getAttribute("cx"));
+  assert.equal(xs.length, 3);
+  assert.equal(xs[0], xs[1], "Task 1 and Task 2 of one paper share a column");
+  assert.notEqual(xs[1], xs[2]);
+  const facts = w.document.querySelector(".icp-facts").textContent;
+  assert.match(facts, /1 course task done \(1 in a unit not opened yet\)/);
+  assert.match(facts, /1 Listening and Reading mark(?!s)/);
+  assert.doesNotMatch(facts, /marked task/);
+  assert.doesNotMatch([...w.document.querySelectorAll(".icp-skill, .icp-facts")].map((e) => e.textContent).join(" "), /improv|\bUp\b|\bDown\b|getting better|progressing/i);
   assert.equal(errors.length, 0, errors.join("\n"));
 });
 
