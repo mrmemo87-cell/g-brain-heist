@@ -54,6 +54,7 @@ import {
 } from '../src/features/onboarding/trainingMission';
 import { getOnboardingState, markOnboardingStepComplete, updateOnboardingState } from '../src/features/onboarding/onboardingService';
 import { DISPLAY_DATE, displayDateLocale, DISPLAY_DATE_TIME } from '../src/utils/displayDate';
+import { splitQuestionPrompt } from '../src/lib/questionPromptParts';
 
 // Helper to get option text (handles both string and QuestionOption formats)
 const getOptionText = (option: string | QuestionOption): string => {
@@ -2304,6 +2305,8 @@ const QuestView: React.FC<QuestViewProps> = ({ onComplete, onGrantReward, initia
 
     const activeTeacherQuestion = mode === 'assignment' ? assignmentQuestion : teacherQuestion;
     const questionText = mode === 'practice' ? question!.body : activeTeacherQuestion!.question_text;
+    // A reading text stored with its question is shown as its own card, with line breaks kept.
+    const questionPrompt = splitQuestionPrompt(questionText);
     const rawOptions: (string | QuestionOption)[] = mode === 'practice'
       ? question?.options ?? []
       : activeTeacherQuestion?.options ?? [];
@@ -2384,7 +2387,13 @@ const QuestView: React.FC<QuestViewProps> = ({ onComplete, onGrantReward, initia
           </div>
         </div>
         <div className="card-glass p-6 mb-6">
-            <p className="text-xl text-gray-200">{questionText}</p>
+            {questionPrompt.passage ? (
+              <div className="mb-5 rounded-xl border border-cyan-400/30 bg-slate-900/60 p-4 text-left">
+                <p className="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-cyan-300">Read</p>
+                <p className="whitespace-pre-line text-base leading-relaxed text-gray-100">{questionPrompt.passage}</p>
+              </div>
+            ) : null}
+            <p className="text-xl text-gray-200 whitespace-pre-line">{questionPrompt.stem}</p>
             {/* Display question image if available (for all question types) */}
             {resolveQuestionImageUrl(mode === 'practice' ? question?.image_url : activeTeacherQuestion?.image_url) && (
               <div className="mt-4 flex justify-center">

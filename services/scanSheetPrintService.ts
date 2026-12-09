@@ -1,5 +1,5 @@
 import QRCode from "qrcode";
-import { questionHtml } from "./teacherAssignmentPrintService";
+import { questionsHtml } from "./teacherAssignmentPrintService";
 import { paperOptions } from "./assignmentPaperService";
 import {
   LAYOUT,
@@ -117,7 +117,7 @@ export function renderSheetPrintWindow(
       month: "short",
       year: "numeric",
     });
-    return `<section class="question-pack"><header>${badge}<strong>BRAINS HEIST</strong><span>${escape(schoolName)}</span></header><h1>${escape(packet.assignment.title)}</h1><p class="pack-meta">${escape(packet.code)} · Questions · ${packet.questions.length} items · ${escape(testDate)}${booklet ? ` · Booklet ${escape(booklet)}` : ""}</p><p class="pack-name">Name: ${escape(name)}${name ? "" : "____________________________"}</p><p class="pack-instruction">${escape(packet.assignment.instructions?.trim() || (includeQuestions ? "Write your answers on the matching QR bubble sheet." : "Follow your teacher’s instructions for answering."))}</p>${packet.questions.map((q) => questionHtml({ ...q, options: frozen.has(q.questionId) ? frozen.get(q.questionId)!.map((text) => paperOptions(q).find((o) => o.text === text) || { text }) : paperOptions(q), optionOrderPolicy: "assignment-balanced-v1" })).join("")}</section>`;
+    return `<section class="question-pack"><header>${badge}<strong>BRAINS HEIST</strong><span>${escape(schoolName)}</span></header><h1>${escape(packet.assignment.title)}</h1><p class="pack-meta">${escape(packet.code)} · Questions · ${packet.questions.length} items · ${escape(testDate)}${booklet ? ` · Booklet ${escape(booklet)}` : ""}</p><p class="pack-name">Name: ${escape(name)}${name ? "" : "____________________________"}</p><p class="pack-instruction">${escape(packet.assignment.instructions?.trim() || (includeQuestions ? "Write your answers on the matching QR bubble sheet." : "Follow your teacher’s instructions for answering."))}</p>${questionsHtml(packet.questions.map((q) => ({ ...q, options: frozen.has(q.questionId) ? frozen.get(q.questionId)!.map((text) => paperOptions(q).find((o) => o.text === text) || { text }) : paperOptions(q), optionOrderPolicy: "assignment-balanced-v1" as const })))}</section>`;
   };
   let content = "";
   if (questionsOnlyCopies) {

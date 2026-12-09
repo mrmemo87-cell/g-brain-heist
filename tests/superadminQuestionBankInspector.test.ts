@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { findCorrectOptionIndex, optionLetter, splitQuestionPrompt } from '../components/admin/tabs/questionBankPromptParts';
+import { findCorrectOptionIndex, groupQuestionsByPassage, optionLetter, splitQuestionPrompt } from '../components/admin/tabs/questionBankPromptParts';
 
 const migration = readFileSync('supabase/migrations/20260816100000_superadmin_question_bank_inspector.sql', 'utf8');
 const service = readFileSync('services/adminQuestionBankService.ts', 'utf8');
@@ -87,4 +87,33 @@ test('the question inspector opens above the superadmin shell and can be stepped
   assert.match(inspector, /View as student/);
   assert.match(inspectorStyles, /\.qb-inspector__passage p \{[^}]*white-space: pre-line/);
   assert.match(inspectorStyles, /\.qb-inspector-layer \*::after \{[\s\S]*animation-duration: 0\.01ms !important/);
+});
+
+test('consecutive questions on the same reading text are grouped so the text is shown once', () => {
+  const text = (passage: string | null, stem: string) => (passage ? `Read:\n${passage}\n\n${stem}` : stem);
+  const questions = [
+    { n: 1, t: text('Notice A\nLine two', 'Q1?') },
+    { n: 2, t: text('Notice A\nLine two', 'Q2?') },
+    { n: 3, t: text(null, 'Plain question') },
+    { n: 4, t: text('Story B', 'Q4?') },
+    { n: 5, t: text('Notice A\nLine two', 'Q5?') },
+  ];
+  const runs = groupQuestionsByPassage(questions, (question) => question.t);
+  assert.deepEqual(runs.map((run) => [run.passage, run.items.map((entry) => entry.item.n)]), [
+    ['Notice A\nLine two', [1, 2]],
+    [null, [3]],
+    ['Story B', [4]],
+    ['Notice A\nLine two', [5]],
+  ]);
+  assert.deepEqual(runs[0].items.map((entry) => entry.stem), ['Q1?', 'Q2?']);
+  assert.equal(runs[1].items[0].stem, 'Plain question');
+
+  const printService = readFileSync('services/teacherAssignmentPrintService.ts', 'utf8');
+  const scanService = readFileSync('services/scanSheetPrintService.ts', 'utf8');
+  const questView = readFileSync('components/QuestView.tsx', 'utf8');
+  assert.match(printService, /export const questionsHtml/);
+  assert.match(printService, /Read this text for questions \$\{first\}–\$\{last\}/);
+  assert.match(scanService, /questionsHtml\(packet\.questions\.map/);
+  assert.match(questView, /questionPrompt\.passage \?/);
+  assert.match(questView, /whitespace-pre-line">\{questionPrompt\.stem\}/);
 });
