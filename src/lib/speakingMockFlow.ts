@@ -45,6 +45,16 @@ function firstAfterAnswered(lines: MockLine[], answered: Set<string>, upTo: numb
   return start;
 }
 
+/**
+ * The examiner lines to fetch next: from `from` up to and including the next question. The server
+ * releases a line only when every earlier question has been started (section 10.12, 2.8.3), so
+ * later questions cannot be fetched ahead.
+ */
+export function linesToLoad(lines: MockLine[], from: number) {
+  const end = lines.findIndex((l, i) => i >= from && answerable(l));
+  return lines.slice(Math.max(0, from), end < 0 ? lines.length : end + 1);
+}
+
 /** The part that has just ended when the student moves past line `index`, if any. */
 export function partEndingAt(lines: MockLine[], index: number): number | null {
   const here = lines[index], next = lines[index + 1];

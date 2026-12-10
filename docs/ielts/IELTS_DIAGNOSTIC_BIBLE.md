@@ -1,8 +1,8 @@
 # Brains Heist IELTS Diagnostic Bible
 
 **Status:** LOCKED CANONICAL CONTRACT  
-**Version:** 2.8.2\
-**Effective date:** 2026-12-05\
+**Version:** 2.8.3\
+**Effective date:** 2026-12-10\
 **Scope:** Every Brains Heist IELTS diagnostic, screener, baseline assessment, band estimate, readiness estimate, result interpretation, weakness/strength conclusion, recommendation, school report, scoring service, AI evaluation prompt, question bank, audio asset, attempt table, RPC, migration, analytics event, and related UI.  
 **Audience:** Human developers, Codex/ChatGPT/Claude/other AI agents, content authors, reviewers, school pilot operators, and future maintainers.
 
@@ -1030,7 +1030,7 @@ but not silently as a complete IELTS Writing band.
 - Estimates appear beside the band controls as "AI estimate". "Use the AI estimates" copies them in; a band the teacher changes is marked as differing. The teacher still ticks the confirmation and presses Share; the shared bands are the teacher's (10.8).
 - Estimates are append-only, one per recording set and version, kept beside the teacher's bands so their agreement can be measured (section 18A). Until that data exists, the estimates carry no claim of accuracy.
 
-### 10.12 Recorded-examiner Speaking practice mock — 2.7.0
+### 10.12 Recorded-examiner Speaking practice mock — 2.7.0 (amended 2.8.3)
 
 **Owner-authorized (2026-11-21, 12:05–12:50 Asia/Bishkek).** The owner asked for a full IELTS-style Speaking test a student takes alone, with a recorded examiner voice: "this starts as a clearly labelled PRACTICE MOCK with teacher review. It should only count for screeners later, if I decide so after comparing its bands with teacher interviews." This section defines that mock. It changes no rule for teacher-run interviews or Speaking screeners.
 
@@ -1056,6 +1056,8 @@ but not silently as a complete IELTS Writing band.
 - Each line plays once. In Part 1 the student may hear a question again once. Questions in Parts 1 and 3 are heard, not shown; the Part 2 cue card is shown.
 - Part 2 has one minute to prepare and up to two minutes to speak; the recording stops by itself. The preparation start is kept on the server and cannot be reset by refresh. Answer time limits for Parts 1 and 3 are fixed per script version.
 - These are Brains Heist practice conditions, not official IELTS timing rules. They are recorded with the sitting.
+- **One question at a time (2.8.3).** The server releases an examiner line to the student only when every earlier question has been started, so a later question cannot be fetched and heard early. The student's device fetches lines up to the next question only.
+- **Real preparation time (2.8.3).** A student who leaves the cue card open, or leaves and returns, has more than the minute. The time from the cue card appearing to the talk starting is shown to the reviewing teacher as a plain fact beside the set time. It is never a score or an automatic penalty and is not shown to the student.
 
 **Students do it alone**
 - A school IELTS teacher assigns the mock to a student; one attempt per assignment. The student starts it alone, in their own time and place. The teacher interview is a separate, scheduled sitting.
@@ -1067,6 +1069,8 @@ but not silently as a complete IELTS Writing band.
 **Recording and recovery**
 - Each answer is saved on the device as it is recorded and sent to the server as soon as possible; sending never blocks the test. A closed tab or lost connection loses nothing already recorded, and the student continues at the next question. An interrupted answer is kept and marked interrupted; it is never silently re-recorded.
 - When a part ends, the server joins that part's verified answers, in order, into one recording per part and keeps where each question starts. The server verifies structure, duration and SHA-256 as for interviews; the browser's claims are never trusted (section 5.2).
+- **A wholly lost part (2.8.3).** When no audio survived for any answer in a part, there is nothing to join. The part stays recorded as lost, its questions are named to the teacher, and the sitting is still submitted with the parts that have audio, so it always reaches the teacher. No placeholder or silent recording is ever made. A part that has any audio must still be joined before the sitting is submitted.
+- **An honest last screen (2.8.3).** The student is told the answers are saved only when the server confirms the sitting was submitted. Otherwise the screen says the last step has not finished, offers "Try again", and tells the student the teacher can finish it.
 - Single-answer files are working copies. They are deleted once the joined recording is verified, so fewer copies of a student's voice are kept.
 - Section 13 applies. A pilot carries no capacity claim.
 
@@ -2218,6 +2222,20 @@ The owner requested consistent course Bibles and preparation of Lesson 2 after t
 Affected components to review: teacher lesson packs, course inventory, intake/catch-up and planning sheets, future school-scoped lesson library and report handoff. No migration, live release, change to existing attempts/reviews, or capacity claim follows. Lesson 2 content remains a private review draft until its exact-version gates pass.
 
 ---
+
+### 22.31 Revision record — v2.8.3 (2026-12-10)
+
+**Authority.** On 2026-12-10 (Asia/Bishkek) the owner asked for the recorded-examiner Speaking mock to be tested "like a student" expecting "the worst behavior every time", was shown the four weaknesses found and the rule changes their fixes need, and answered "Fix".
+
+**Why the old rules were insufficient.** Section 10.12 required every part to be joined before a sitting was submitted, so a sitting with one part wholly lost (a microphone that stopped for a whole part, or deliberate skipping) could never be submitted and never reached the teacher, while the student was told the answers were saved. Every examiner line could be fetched when the test started, so later questions could be heard early. The preparation minute had a start but no visible end, so a student could prepare for hours without the teacher knowing.
+
+**What changed.** Section 10.12: a wholly lost part stays lost and no longer blocks submission; examiner lines are released one question at a time; the reviewing teacher sees the real preparation time; the last screen says "saved" only when the server confirms.
+
+**What did not change.** No scoring policy, band, range, evidence rule, consent rule or access rule. A mock is still practice, still unsupervised, still reviewed by the teacher. No recording is invented, altered or re-recorded. Preparation time is shown, not capped or penalised.
+
+**Implementation to review.** `supabase/migrations/20261210120000_ielts_speaking_mock_hardening.sql`, `supabase/functions/ielts_speaking_mock_join/index.ts`, `src/pages/ielts/IeltsSpeakingMock.tsx`, `src/lib/speakingMockFlow.ts`, `src/components/ielts/SpeakingMockAnswerMap.tsx`. Validation: `tests/ieltsSpeakingMockDom.test.mjs`, `tests/ieltsSpeakingRecordedMockDatabase.test.mjs`, and a rolled-back run of the migration and a full sitting against the production database.
+
+**Remaining limitations.** Not yet taken in a real browser by a student. Reloading while a question plays still plays it again. The AI review steps have not been run on a sitting with a lost part.
 
 ### 22.30 Revision record — v2.8.2 (2026-12-05)
 

@@ -78,8 +78,8 @@ export const startPreparation = async () => s().sitting;
 export const beginAnswer = async (sid, key, aid) => { s().calls.push(["begin", key]);
   s().sitting = { ...s().sitting, answers: [...s().sitting.answers, { id: aid, line_key: key, part: 1, started_at: "x", uploaded: false, missing: false, interrupted: false }] }; return s().sitting; };
 export const finishMock = async () => s().sitting;
-export const requestJoin = async () => ({ submitted: true });
-export const loadExaminerAudio = async (lines) => Object.fromEntries(lines.map((l) => [l.key, "blob:" + l.key]));
+export const requestJoin = async () => s().join ?? { submitted: true };
+export const loadExaminerAudio = async (lines) => { (s().audio ??= []).push(lines.map((l) => l.key)); return Object.fromEntries(lines.map((l) => [l.key, "blob:" + l.key])); };
 export const localAnswers = async () => [];
 export const sendAnswer = async (a) => { s().calls.push(["send", a.lineKey, a.chunks.length > 0, a.complete]); return s().sitting; };
 `;
@@ -169,6 +169,27 @@ test("the voice-improvement question is its own screen with two equal answers, a
   } finally { m.dom.window.close(); }
 });
 
+test("2.8.3: lines are fetched up to the next question only", () => {
+  const keys = (from) => flow.linesToLoad(lines, from).map((l) => l.key);
+  assert.deepEqual(keys(1), ["intro", "p1.intro", "p1.q1"]);
+  assert.deepEqual(keys(4), ["p1.q2"]);
+  assert.deepEqual(keys(6), ["p2.intro", "p2.prepare", "p2.start"]);
+  assert.deepEqual(keys(14), ["end"], "after the last question only the closing line is left");
+});
+
+test("2.8.3: Done is shown only when the server confirms; otherwise the student can try again", async () => {
+  const state = { home: home({ mocks: [{ ...home().mocks[0], session_id: id(400), state: "finished" }] }), sitting: sitting({ finished: true }), join: { submitted: false, blocked: "x" } };
+  const m = await mount(`/ielts/speaking-mock/${id(300)}`, state);
+  try {
+    await m.wait(() => m.text().includes("One more step"));
+    assert.match(m.text(), /We have your answers, but the last step has not finished yet/);
+    assert.doesNotMatch(m.text(), /Your answers are saved/);
+    m.w.__mock.join = { submitted: true };
+    [...m.w.document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Try again").click();
+    await m.wait(() => m.text().includes("Your answers are saved"));
+  } finally { m.dom.window.close(); }
+});
+
 test("a finished mock shows Done with no score, band or praise; the list explains each state", async () => {
   const done = await mount(`/ielts/speaking-mock/${id(300)}`, { home: home({ mocks: [{ ...home().mocks[0], session_id: id(400), state: "finished" }] }), sitting: sitting({ status: "submitted" }) });
   try {
@@ -225,6 +246,10 @@ test("checks, then each question plays once, records by itself, allows one repla
     assert.deepEqual(plain(m.w.__mock.calls.map((c) => c[0])), ["checks", "begin"]);
     assert.equal(m.w.__mock.calls[1][1], "p1.q1", "the first question, after the introductions");
     assert.deepEqual(plain(m.w.__played.slice(-3)), ["blob:intro", "blob:p1.intro", "blob:p1.q1"]);
+    // 2.8.3: only the sound check is fetched before the test, then lines up to the next question; never a later question.
+    assert.deepEqual(plain(m.w.__mock.audio[0]), ["sound"]);
+    assert.deepEqual(plain(m.w.__mock.audio[1]), ["intro", "p1.intro", "p1.q1"]);
+    assert.ok(!m.w.__mock.audio.flat().some((k) => k.startsWith("p2.") || k.startsWith("p3.") || k === "p1.q3"), "later questions are not fetched ahead");
     assert.match(m.text(), /Part 1/);
     assert.equal(m.w.document.querySelector("button[disabled]")?.textContent, "I've finished", "no accidental finish in the first seconds");
     m.click("Hear the question again (once)");

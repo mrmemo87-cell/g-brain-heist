@@ -373,3 +373,17 @@ test("interview start and workspace filters apply to the live definitions in the
     assert.equal(def.split(t.old).length - 1, 1, `${t.name} (${latest}) contains the guarded text once`);
   }
 });
+
+test("2.8.3 hardening: a wholly lost part never blocks submission, real preparation time for teachers, questions released one at a time", () => {
+  const sql = readFileSync("supabase/migrations/20261210120000_ielts_speaking_mock_hardening.sql", "utf8");
+  assert.match(sql, /function private\.ielts_speaking_mock_part_lost\(p_session uuid, p_part integer\)/);
+  assert.match(sql, /not private\.ielts_speaking_mock_part_lost\(s\.id,g\.part\)\) then raise exception 'speaking_three_parts_required'/, "a part with audio must still be joined before submission");
+  assert.match(sql, /'clip_id',null,'answers','\[\]'::jsonb/, "a lost part is listed with no recording; nothing is invented");
+  assert.match(sql, /'preparation_seconds',case when reviewer then/, "preparation time is for reviewers only");
+  assert.match(sql, /e\.position<l\.position and e\.kind in \('question','long_turn'\)/, "an examiner line waits for every earlier question to be started");
+  assert.match(sql, /revoke all on function public\.rpc_ielts_speaking_mock_submit\(uuid\) from public,anon,authenticated,service_role/);
+  assert.doesNotMatch(sql, /\b(insert|delete)\b\s+(into|from)\s+(public|private|storage)\./i, "no data is written by the migration");
+  const join = readFileSync("supabase/functions/ielts_speaking_mock_join/index.ts", "utf8");
+  assert.match(join, /lost\.push\(part\);\s+continue;/);
+  assert.doesNotMatch(join, /has_no_audio/);
+});
