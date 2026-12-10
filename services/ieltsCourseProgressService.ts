@@ -2,7 +2,7 @@ import { supabase } from "./supabaseClient";
 import type { ReportScope } from "./ieltsClassReportService";
 
 /**
- * IELTS course progress and results over time for teachers (Diagnostic Bible 2.8.3 section 15.1A; Visual & UX Bible
+ * IELTS course progress and results over time for teachers (Diagnostic Bible 2.8.4 section 15.1A; Visual & UX Bible
  * 13.17). Read-only. Listening, Reading and vocabulary show marks, never bands (section 9.1). Writing and Speaking show
  * only bands the teacher finalized or confirmed, never AI estimates. Nothing here labels a student as improving: a
  * higher total alone is not improvement (section 8A.5), so results over time are shown as facts (first and latest).

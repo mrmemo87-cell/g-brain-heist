@@ -1,4 +1,4 @@
-// Visual & UX Bible 1.27.1 section 13.17 and Diagnostic Bible 2.8.3 section 15.1A: course progress and student progress.
+// Visual & UX Bible 1.27.2 section 13.17 and Diagnostic Bible 2.8.4 section 15.1A: course progress and student progress.
 import { JSDOM, VirtualConsole } from "jsdom";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

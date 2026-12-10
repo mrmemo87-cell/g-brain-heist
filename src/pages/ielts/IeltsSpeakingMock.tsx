@@ -26,6 +26,7 @@ import {
 import {
   clock,
   levelDb,
+  linesToLoad,
   partEndingAt,
   PART_NAMES,
   preparationLeft,
@@ -39,7 +40,7 @@ import "../../styles/ielts-speaking-mock.css";
 
 type Screen =
   | "loading" | "list" | "intro" | "consent" | "voice" | "audio" | "sound" | "room" | "mic"
-  | "test" | "saving" | "done" | "error";
+  | "test" | "saving" | "done" | "unsent" | "error";
 type Phase = "listen" | "record" | "prepare" | "waiting";
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -190,13 +191,14 @@ export default function IeltsSpeakingMock() {
     }
   }
 
-  // Load every examiner line once, before the sound check.
+  // Load the sound check line before the sound check.
   useEffect(() => {
     if (screen !== "audio" || !sitting) return;
     let cancelled = false;
     (async () => {
       try {
-        audioUrls.current = await untilOnline(() => loadExaminerAudio(sortedLines(sitting)), () => setMessage("Waiting for connection…"));
+        // Only the sound check line now; each later line is fetched just before it is needed.
+        await ensureAudio(sortedLines(sitting).slice(0, 1), () => setMessage("Waiting for connection…"));
         if (cancelled) return;
         setMessage("");
         player.current = player.current ?? new Audio();
@@ -209,6 +211,17 @@ export default function IeltsSpeakingMock() {
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen]);
+
+  /**
+   * Fetches examiner lines that are not on this device yet. With `onWait` it keeps trying until the
+   * connection is back; without it, it tries once (a quiet look-ahead that may fail).
+   */
+  async function ensureAudio(wanted: MockLine[], onWait?: () => void) {
+    const missing = wanted.filter((l) => !audioUrls.current[l.key]);
+    if (!missing.length) return;
+    const got = onWait ? await untilOnline(() => loadExaminerAudio(missing), onWait) : await loadExaminerAudio(missing);
+    audioUrls.current = { ...audioUrls.current, ...got };
+  }
 
   function play(key: string) {
     return new Promise<void>((resolve) => {
@@ -304,6 +317,13 @@ export default function IeltsSpeakingMock() {
     const l = all[i];
     if (!l) return void saveAndFinish(s, false);
     if (p === "listen") {
+      try {
+        await ensureAudio(linesToLoad(all, i), () => setPhase("waiting"));
+      } catch {
+        setMessage("Something went wrong. Please reload the page; your answers are safe.");
+        return;
+      }
+      setPhase("listen");
       await play(l.key);
       if (l.kind === "question" || l.kind === "long_turn") return void record(s, i);
       if (l.kind === "prepare") {
@@ -357,6 +377,8 @@ export default function IeltsSpeakingMock() {
       return;
     }
     remember(started);
+    // This question has started, so the server now releases the lines up to the next question.
+    void ensureAudio(linesToLoad(sortedLines(s), i + 1)).catch(() => undefined);
     const limit = l.answer_seconds ?? 30;
     const a: LocalMockAnswer = { id, sessionId: s.session_id, ownerId: owner.current, lineKey: l.key, chunks: [], complete: false, interrupted: false, maxSeconds: limit };
     current.current = a;
@@ -419,12 +441,15 @@ export default function IeltsSpeakingMock() {
     setMessage("");
     stream.current?.getTracks().forEach((t) => t.stop());
     stream.current = null;
-    for (let i = 0; i < 3; i++) {
+    // "Done" is shown only when the server confirms the sitting reached the teacher.
+    let submitted = false;
+    for (let i = 0; i < 5 && !submitted; i++) {
+      if (i > 0) await wait(3000);
       const j = await requestJoin(s.session_id);
-      if (j?.submitted || j?.blocked) break;
-      await wait(3000);
+      submitted = !!j?.submitted;
+      if (j?.blocked) break;
     }
-    setScreen("done");
+    setScreen(submitted ? "done" : "unsent");
   }
 
   // ---- Screens --------------------------------------------------------------------------------
@@ -532,6 +557,13 @@ export default function IeltsSpeakingMock() {
     <h1 id="sm-title">Done</h1>
     <p className="sm-big">Your answers are saved. Your teacher will check them and share feedback with you.</p>
     <IeltsButton variant="primary" className="sm-main" onClick={() => navigate("/ielts/journey")}>Back to my journey</IeltsButton>
+  </>);
+
+  if (screen === "unsent") return shell(<>
+    <h1 id="sm-title">One more step</h1>
+    <p className="sm-big">We have your answers, but the last step has not finished yet. Press Try again.</p>
+    <p className="sm-meta">If it still does not work, tell your teacher. They can finish it from their side.</p>
+    <IeltsButton variant="primary" className="sm-main" onClick={() => sitting && void saveAndFinish(sitting, true)}>Try again</IeltsButton>
   </>);
 
   // screen === "test"

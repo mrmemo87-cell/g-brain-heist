@@ -11,7 +11,7 @@ import { DISPLAY_DATE, displayDateLocale } from "../../../utils/displayDate";
 import "../../../styles/ielts-course-progress.css";
 
 /**
- * Course progress and results over time (Visual & UX Bible 13.17; Diagnostic Bible 2.8.3 section 15.1A).
+ * Course progress and results over time (Visual & UX Bible 13.17; Diagnostic Bible 2.8.4 section 15.1A).
  * Class view: one row per student with every course unit as a square, task results, last unit and the open computer
  * mock. Student view: results over time per skill (facts only: first and latest, never "improving"), mock tests and
  * the units the student finished with each task's result. Read-only.
