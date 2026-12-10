@@ -97,10 +97,13 @@ export const finishMock = (sessionId: string) => rpc<MockSitting>("rpc_ielts_spe
 export async function requestJoin(sessionId: string) {
   const { data, error } = await supabase.functions.invoke("ielts_speaking_mock_join", { body: { sessionId } });
   if (error) return null;
-  return data as { parts: number[]; submitted: boolean; blocked: string | null };
+  return data as { parts: number[]; lost?: number[]; submitted: boolean; blocked: string | null };
 }
 
-/** Downloads every examiner line before the test starts, so playback never waits on the network. */
+/**
+ * Downloads the given examiner lines. The page asks only for the lines up to the next question:
+ * the server does not release a later question until the earlier ones have been started.
+ */
 export async function loadExaminerAudio(lines: MockLine[]): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
   for (const l of lines) {
@@ -216,9 +219,11 @@ export interface MockAssignmentRow {
 }
 export interface MockSegments {
   mock: boolean;
-  parts?: { part: number; clip_id: string; answers: { line_key: string; start: number; end: number; question: string | null; interrupted: boolean }[]; lost: string[] }[];
+  parts?: { part: number; clip_id: string | null; answers: { line_key: string; start: number; end: number; question: string | null; interrupted: boolean }[]; lost: string[] }[];
   checks?: Record<string, unknown> | null;
   replays?: number | null;
+  /** Seconds between the Part 2 cue card appearing and the talk starting (teachers only). */
+  preparation_seconds?: number | null;
 }
 export const mockCatalog = () => rpc<MockCatalogItem[]>("rpc_ielts_speaking_mock_catalog");
 export const mockTeacherList = (studentId: string) => rpc<MockAssignmentRow[]>("rpc_ielts_speaking_mock_teacher_list", { p_student_id: studentId });

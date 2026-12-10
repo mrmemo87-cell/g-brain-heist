@@ -2,7 +2,9 @@
 // For each part in order: verify every uploaded answer, join them into one 16 kHz WAV, store it
 // where interview clips live, attach it through the mock attach call (same receipt and clip rows
 // as an interview), then delete the single-answer working copies. Submits when all three parts
-// are joined and the student has finished. Safe to call again: every step is idempotent.
+// are joined and the student has finished. A part whose every answer was lost has nothing to join:
+// it is skipped and stays recorded as lost, so the sitting still reaches the teacher (2.8.3).
+// Safe to call again: every step is idempotent.
 // The student calls this after each part and at the end; a reviewing teacher may call it to retry.
 import { createClient } from "npm:@supabase/supabase-js@2.78.0";
 import {
@@ -81,13 +83,13 @@ async function join(admin: any, sessionId: string) {
   let s = await state(admin, sessionId);
   const joined: number[] = [];
   const waiting: Record<number, string[]> = {};
-  let blocked: string | null = null;
+  const lost: number[] = [];
   for (const part of [1, 2, 3]) {
     if (!s.parts.some((p) => p.part === part)) {
       const plan = partPlan(s.lines, s.answers, part);
       if (plan.noAudio) {
-        blocked = `part_${part}_has_no_audio`;
-        break;
+        lost.push(part);
+        continue;
       }
       if (!plan.ready) {
         waiting[part] = plan.waiting;
@@ -138,10 +140,10 @@ async function join(admin: any, sessionId: string) {
   }
   s = await state(admin, sessionId);
   let submitted = s.status === "submitted";
-  if (!submitted && s.finished && s.parts.length === 3) {
+  if (!submitted && s.finished && s.parts.length + lost.length === 3) {
     const { error } = await admin.rpc("rpc_ielts_speaking_mock_submit", { p_session_id: sessionId });
     if (error) throw new Error("submit_failed");
     submitted = true;
   }
-  return { joined, parts: s.parts.map((p) => p.part), waiting, blocked, submitted };
+  return { joined, parts: s.parts.map((p) => p.part), waiting, lost, blocked: null, submitted };
 }
