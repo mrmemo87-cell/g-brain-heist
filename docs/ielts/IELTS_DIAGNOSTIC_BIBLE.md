@@ -1,7 +1,7 @@
 # Brains Heist IELTS Diagnostic Bible
 
 **Status:** LOCKED CANONICAL CONTRACT  
-**Version:** 2.8.3\
+**Version:** 2.8.4\
 **Effective date:** 2026-12-10\
 **Scope:** Every Brains Heist IELTS diagnostic, screener, baseline assessment, band estimate, readiness estimate, result interpretation, weakness/strength conclusion, recommendation, school report, scoring service, AI evaluation prompt, question bank, audio asset, attempt table, RPC, migration, analytics event, and related UI.  
 **Audience:** Human developers, Codex/ChatGPT/Claude/other AI agents, content authors, reviewers, school pilot operators, and future maintainers.
@@ -1348,13 +1348,16 @@ Avoid:
 
 ---
 
-### 15.1A Course progress and results over time — 2.8.2
+### 15.1A Course progress and results over time — 2.8.2 (amended 2.8.4)
 
 **Owner-authorized (2026-12-05, Asia/Bishkek):** "How can the IELTS teacher in that school see how much the students have improved or progressed and how well they're doing and progressing in units and lessons." A preview was approved the same day.
 
 - A read-only view for the same people and students as the class report (section 15.1; at most 400 students; report test accounts left out). It writes, scores and adds nothing to evidence.
 - **Course progress.** Each published unit's state per student (done with its date, started, not started), the result of each course unit task (Listening, Reading and vocabulary marks; Writing and Speaking only the band the teacher **finalized** in this school's review, otherwise the review state), the date of the last finished unit, and the state of each computer mock open to the whole course with its Listening and Reading marks out of 40. A student with no finished unit for 10 days or more is shown as "no new unit for N days": a fact about course activity, never a judgement of ability or effort (section 8A.5, "Evidence needs updating").
 - **Results over time.** Per skill, the dated results already governed elsewhere: Listening and Reading marks from completed attempts (marks, never bands, section 9.1); Writing and Speaking bands the teacher finalized or confirmed in this school (practice reviews, interviews, Speaking practice mocks, each labelled). AI estimates and an attempt's estimated band never appear. A second or later go at the same task is labelled **repeat** (practice, section 8A.3) and is never the "first" or "latest" result.
+- **Mock sections in Listening and Reading (2.8.4).** A finished Listening or Reading section of a computer mock open to the whole course is listed with the student's Listening or Reading results as marks out of 40, labelled **mock**, dated by the day the mock was started. An unfinished section adds nothing. A practice sitting of a mock is a **repeat**. The marks are the mark book's (section 15.1): never a band, never a new score.
+- **One sitting, one place (2.8.4).** Task 1 and Task 2 of the same paper on the same day are one sitting: they are shown together ("Band 4.0 and Band 4.5 (one sitting)") and share one column on the chart, so two parts of one paper never read as two steps over time. No combined band is calculated for the sitting here.
+- **Counters say what they count (2.8.4).** A course task done in a unit the student has not opened is still counted, and the count says so ("1 in a unit not opened yet"). The marks counter is named "Listening and Reading marks" and counts tasks and mock sections; it is never worded as if Writing or Speaking had not been marked.
 - **No improvement label.** The view states facts only: the first and the latest fresh result, and the list of results. It never says improving, up, down, progressing or declining, and never draws a conclusion from a higher or lower total, because section 8A.5 requires an approved improvement policy and fresh comparable evidence. On screen it says that tasks differ in length and difficulty, so a higher mark on a later task is not by itself proof of improvement.
 - Mock results reuse the mark book (section 15.1): marks out of 40 and the labelled indicative range only where the platform already gives one.
 - The same note as the class report is shown: marks are not bands, Speaking and Writing bands are the teacher's, practice is practice, none is an official IELTS result.
@@ -2222,6 +2225,18 @@ The owner requested consistent course Bibles and preparation of Lesson 2 after t
 Affected components to review: teacher lesson packs, course inventory, intake/catch-up and planning sheets, future school-scoped lesson library and report handoff. No migration, live release, change to existing attempts/reviews, or capacity claim follows. Lesson 2 content remains a private review draft until its exact-version gates pass.
 
 ---
+
+### 22.32 Revision record — v2.8.4 (2026-12-10)
+
+**Authority.** On 2026-12-09 the owner asked what was wrong with one student's progress page and confirmed the findings ("yes exactly"), asking for the changes to be prepared. On 2026-12-10 the owner asked for them to be merged ("Do it").
+
+**Why the old rules were insufficient.** Section 15.1A put computer mock marks only in the mock table, so a student with Listening 27/40 and Reading 37/40 in a mock was shown "No results yet" for both skills. Two tasks of one paper mock appeared as two separate steps before a later essay, which read as a steady rise. A course task done outside its unit appeared beside "not started the course" with no explanation, and "0 marked tasks" stood beside three teacher-confirmed bands.
+
+**What changed.** Section 15.1A: finished computer mock Listening and Reading sections are listed with that skill's results, labelled mock; tasks of one paper sitting are shown as one sitting; the two counters are reworded.
+
+**What did not change.** No scoring policy, mark, band, range, evidence record, improvement policy, student-facing display or access rule. No combined band is calculated. No server function or data changes: the view uses what `rpc_ielts_course_progress` already returns. Paper mock Listening and Reading marks and screener results stay where they are (the mock table and the screener reports).
+
+**Implementation to review.** `services/ieltsCourseProgressService.ts`, `src/components/ielts/teacher/IeltsCourseProgress.tsx`. Validation: `tests/ieltsCourseProgressDom.test.mjs`.
 
 ### 22.31 Revision record — v2.8.3 (2026-12-10)
 

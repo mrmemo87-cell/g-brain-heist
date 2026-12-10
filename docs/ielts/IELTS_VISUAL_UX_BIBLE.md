@@ -1,7 +1,7 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.27.1
+**Version:** 1.27.2
 **Effective date:** 2026-12-10\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
@@ -372,7 +372,7 @@ Every rule below applies to both kinds unless it names one. A first sitting read
 
 - **Where.** Students tab → **Course progress** (programme lead and school administrators), beside Class report, and on Today's map under "Know your students". The address keeps `report=progress`, and an opened student adds `progressStudent`, so Back and reload work; any tab closes it.
 - **Class view.** A group picker (all students, a course batch, a class). Four summary tiles: main path average units, students who finished a unit in the last 7 days, students with no new unit for 10+ days (amber text, never red), and the open computer mock done / not started / started. Then one row per student: the name (a button that opens the student), one square per main-path unit and per vocabulary unit (filled = done, outlined = started, grey = not started; the hover text names the unit and date; the row carries an accessible summary), unit tasks done with the newest result or "N waiting for your review", the last unit date with "No new unit for N days" when it applies, and the mock state as a chip. The table scrolls inside its own box on a phone. A legend explains the squares.
-- **Student view.** "← Course progress", the name, class, start date, units and last unit; a "Last 4 weeks / Since the start" toggle. A facts line (units finished, course tasks done, teacher-confirmed bands) with chips for work waiting for review and no new unit. Four skill cards: the number of results, "First X · latest Y" (or "One result" / "No results yet"), one dot per result on a small chart (repeats hollow and dashed, each dot titled with date, task and result), the list of results and what they are (marks, or bands the teacher confirmed). Under the cards: "Each dot is one piece of work…" (Diagnostic Bible 15.1A). Then Mock tests (the mark book cells) and Course units, newest first, with each task's result.
+- **Student view.** "← Course progress", the name, class, start date, units and last unit; a "Last 4 weeks / Since the start" toggle. A facts line (units finished, course tasks done, teacher-confirmed bands) with chips for work waiting for review and no new unit. Four skill cards: the number of results, "First X · latest Y" (or "One result" / "No results yet"), one dot per result on a small chart (repeats hollow and dashed, each dot titled with date, task and result), the list of results and what they are (marks, or bands the teacher confirmed). Under the cards: "Each dot is one piece of work…" (Diagnostic Bible 15.1A). Then Mock tests (the mark book cells) and Course units, newest first, with each task's result. **1.27.2:** finished computer mock sections appear in the Listening and Reading cards as "27/40 (mock)"; two tasks of one paper sitting share a column on the chart and read "Band 4.0 and Band 4.5 (one sitting)"; the facts line says "N course tasks done (N in a unit not opened yet)" where that applies, and the marks chip reads "N Listening and Reading marks".
 - **Words.** Never "improving", "up", "down", "progressing", "declining" or "stalled". Marks read "4/6"; bands read "Band 5.5".
 - **Not yet.** No printing or download in this view; the class report keeps those.
 - **Acceptance.** DOM tests cover opening from Students, the squares and their summary, task, quiet, mock and summary text, the student page, repeats, the absence of improvement words, the mock table, the units list, the range toggle and Back. Rendered checks at 375, 768 and 1440 px remain to be recorded.
@@ -412,6 +412,10 @@ Owner request and preview approval (2026-12-05): course progress and each studen
 ### 14.39 Revision record — 1.27.1 (2026-12-10)
 
 Owner request after a worst-behaviour test of the Speaking practice mock (2026-12-10). Section 13.11: an honest last screen with "Try again", and two plain facts in the teacher's answer list (real preparation time, a part with no recording). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
+### 14.40 Revision record — 1.27.2 (2026-12-10)
+
+Owner question about one student's progress page (2026-12-09), findings confirmed the same day. Section 13.17 student view: mock sections join the Listening and Reading cards, one paper sitting is one column, and the two counters are reworded (Diagnostic Bible 2.8.4 section 15.1A). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
 
 ### 14.37 Revision record — 1.26.1 (2026-11-30)
 

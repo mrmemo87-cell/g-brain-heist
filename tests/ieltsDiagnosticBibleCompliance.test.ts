@@ -9,9 +9,12 @@ test('IELTS Diagnostic Bible is wired into the repository agent contract', () =>
   const agents = read('AGENTS.md');
   const bible = read('docs/ielts/IELTS_DIAGNOSTIC_BIBLE.md');
 
-  assert.match(bible, /\*\*Version:\*\* 2\.8\.3/i);
+  assert.match(bible, /\*\*Version:\*\* 2\.8\.4/i);
   assert.match(bible, /### 15\.1A Course progress and results over time/);
   assert.match(bible, /It never says improving, up, down, progressing or declining/);
+  // v2.8.4: mock sections join Listening and Reading as marks; one paper sitting is never two steps; no combined band.
+  assert.match(bible, /as marks out of 40, labelled \*\*mock\*\*/);
+  assert.match(bible, /No combined band is calculated for the sitting here/);
   // v2.8.0 teacher's expected band: teacher-set only, staff-only, never produced by the platform or AI.
   assert.match(bible, /### 9\.4A Teacher's expected band for the school's administration/);
   assert.match(bible, /The platform never sets, changes, publishes or shares one\. AI never proposes one\./);
