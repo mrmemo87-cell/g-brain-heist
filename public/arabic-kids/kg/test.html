@@ -86,7 +86,31 @@ button{font:inherit;cursor:pointer}
 .acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:16px}
 .acts button{border:0;border-radius:30px;padding:10px 22px;font-size:18px;background:#2f8cff;color:#fff;box-shadow:0 5px 0 #1b5fb3}
 .acts button.alt{background:#fff;color:#2f8cff;box-shadow:0 5px 0 #c8d8ea}
-@media print{.acts,#report .bar button{display:none}#report{position:static;overflow:visible}.scr:not(#report){display:none!important}body{background:#fff}}
+#ph,#pf{display:none}
+@page{size:A4;margin:14mm 13mm 15mm}
+@media print{
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+html,body{height:auto!important;overflow:visible!important;max-width:none;background:#fff!important}
+#sky,#buddy,#bub,.conf,.acts,#report .bar,.scr:not(#report){display:none!important}
+#report{position:static!important;display:block!important;overflow:visible!important;background:#fff;padding:0;inset:auto}
+#rep{display:block!important}
+#ph{display:flex;align-items:center;gap:12px;border-bottom:3px solid #2f8cff;padding-bottom:9px;margin-bottom:10px}
+#ph .lg{width:64px;height:64px;flex:none}
+#ph .tt{flex:1}
+#ph .sr{font-family:Kufi,sans-serif;font-weight:500;font-size:11.5px;color:#5b6b82}
+#ph h1{margin:0;font-size:25px;line-height:1.35;color:#1b5fb3}
+#ph .mt{font-family:Kufi,sans-serif;font-weight:500;font-size:12.5px;line-height:2.1;white-space:nowrap}
+#ph .mt b{font-family:Baloo,sans-serif;font-weight:800;font-size:16px}
+.card{max-width:none;width:100%;margin:8px 0 0;padding:9px 13px;box-shadow:none;border:1.3px solid #cfdbe8;border-radius:12px;break-inside:avoid;page-break-inside:avoid}
+.card h3{font-size:18px;margin-bottom:3px}.card h3 em{font-size:14px}
+.card.key{font-size:11px;background:#f6f9fc}
+.meter{height:9px;margin:2px 0 5px}
+.row{font-size:11.5px;margin:2px 0;line-height:1.9}
+.chip{font-size:14.5px;padding:0 8px;border-radius:9px}
+.adv{font-size:12.5px;line-height:1.95;margin:4px 0;padding-inline-start:20px}
+.card.sum{border:2px solid #2f8cff;background:#f3f8ff}
+#pf{display:flex;justify-content:space-between;gap:10px;margin-top:12px;padding-top:7px;border-top:1.3px solid #cfdbe8;font-family:Kufi,sans-serif;font-weight:500;font-size:10.5px;color:#5b6b82;break-inside:avoid}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body><div id="sky"></div>
 
@@ -114,7 +138,9 @@ button{font:inherit;cursor:pointer}
 
 <section class="scr" id="report">
   <div class="bar"><button class="round" id="back2">🏠</button><h2 id="rt">التَّقْرِيرُ</h2><span style="width:54px"></span></div>
+  <div id="ph"></div>
   <div id="rep" style="width:100%;display:flex;flex-direction:column;align-items:center"></div>
+  <div id="pf"></div>
   <div class="acts"><button id="copy" data-t="copy"></button><button class="alt" id="print" data-t="print"></button><button class="alt" id="reset" data-t="reset"></button></div>
 </section>
 
@@ -133,7 +159,7 @@ intro:"إلى المعلّم أو وليّ الأمر: اجلسْ بجوار ا�
  answer:"الإجابة الصحيحة:",mY:"أجابت إجابة صحيحة",mH:"بمساعدة بسيطة",mN:"لم تعرف",
  sayLetter:q=>`قلْ للطفلة: ${q} ودعها تختار وحدها.`,sayHear:"ستسمع الطفلة الكلمة، فدعها <b>تختار وحدها</b>.",sayCount:"قلْ للطفلة: <b>عُدِّيهَا!</b> ثم تختار الرقم. لا تعُدَّ معها.",cntOk:"عدّت عدًّا صحيحًا لكنها لم تعرف الرقم",
  cat_g:"تعرفه جيدًا",cat_h:"تعرفه بمساعدة",cat_f:"تتعرّف عليه لكنها نسيت اسمه",cat_x:"لم تتعلّمه بعد",key_g:"تعرفه جيدًا: قالته وحدها",key_f:"نسيت الاسم: لم تقله، لكنها اختارته صحيحًا عندما سمعته",
- repTitle:"تقرير اختبار الأساسيات",notDone:"لم تُنجَز بعد",left:"المتبقّي",summary:"الخلاصة",
+ pSeries:"سلسلة «العربية للأطفال» لغير الناطقين بها · اختبار تحديد المستوى",pName:"الاسم",pDate:"التاريخ",pBy:"إعداد: الأستاذة أماني منصور",repTitle:"تقرير اختبار الأساسيات",notDone:"لم تُنجَز بعد",left:"المتبقّي",summary:"الخلاصة",
  sec_colors:"الألوان",sec_numbers:"الأرقام",sec_count:"العدّ",sec_animals:"الحيوانات",sec_letters:"الحروف",
  advGood:"متمكّنة منها، ولا تحتاج إلا إلى مراجعة خفيفة.",advForgot:"تعرفها لكنها نسيت بعض الأسماء؛ تكفيها <b>مراجعة سريعة</b> بالأناشيد والألعاب دون إعادة الشرح من البداية. ركّزوا على:",advLearn:n=>`ما زالت تحتاج إلى <b>تعلّم</b> ${n} منها من البداية:`,
  level:"المستوى المقترح",lv1:"الصف الأول (المستوى الأول) مباشرة.",lv1r:"الصف الأول، مع مراجعة الحروف المنسيّة في الأسابيع الأولى باستخدام كتاب التمهيدي.",lvKG:"كتاب التمهيدي من البداية، وستتقدّم فيه بسرعة.",needLetters:"أكملوا محطة الحروف (عشرين حرفًا على الأقل) ليظهر المستوى المقترح.",
@@ -146,7 +172,7 @@ lv1read:"Grade 1, and she can start reading right away. Worth trying Level 2 wit
  answer:"Correct answer:",mY:"Said it right",mH:"With a little help",mN:"Didn't know",
  sayLetter:q=>`Say to her: ${q} and let her choose on her own.`,sayHear:"She will hear the word. Let her <b>choose on her own</b>.",sayCount:"Say: <b>عُدِّيهَا!</b> (Count them!), then she picks the number. Don't count with her.",cntOk:"Counted right but couldn't pick the number",
  cat_g:"Knows it well",cat_h:"Knows it with help",cat_f:"Recognises it but forgot the name",cat_x:"Not learned yet",key_g:"Knows it well: said it on her own",key_f:"Forgot the name: couldn't say it, but picked it correctly after hearing it",
- repTitle:"Basics check report",notDone:"Not done yet",left:"left:",summary:"Summary",
+ pSeries:"“Arabic for Kids” series for non-native speakers · Placement test",pName:"Name",pDate:"Date",pBy:"Prepared by: Ms. Amani Mansour",repTitle:"Basics check report",notDone:"Not done yet",left:"left:",summary:"Summary",
  sec_colors:"Colours",sec_numbers:"Numbers",sec_count:"Counting",sec_animals:"Animals",sec_letters:"Letters",
  advGood:"Solid. Only a light review is needed.",advForgot:"She knows them but has forgotten some names. A <b>quick review</b> with the songs and games is enough, no need to reteach. Focus on:",advLearn:n=>`Still needs to <b>learn</b> ${n} of them from scratch:`,
  level:"Suggested level",lv1:"Grade 1 (Level 1) directly.",lv1r:"Grade 1, reviewing the forgotten letters in the first weeks with the KG book.",lvKG:"The KG book from the start; she will move through it quickly.",needLetters:"Finish the Letters station (at least 20 letters) to get a suggested level.",
@@ -159,7 +185,7 @@ lv1read:"1 класс, и она может сразу начать читать
  answer:"Правильный ответ:",mY:"Сказала верно",mH:"С небольшой подсказкой",mN:"Не знает",
  sayLetter:q=>`Скажите ей: ${q} и дайте выбрать самой.`,sayHear:"Она услышит слово. Пусть <b>выберет сама</b>.",sayCount:"Скажите: <b>عُدِّيهَا!</b> (Посчитай!), потом она выбирает цифру. Не считайте вместе с ней.",cntOk:"Посчитала верно, но не выбрала цифру",
  cat_g:"Хорошо знает",cat_h:"Знает с подсказкой",cat_f:"Узнаёт, но забыла название",cat_x:"Ещё не выучила",key_g:"Хорошо знает: назвала сама",key_f:"Забыла название: не назвала, но выбрала верно, когда услышала",
- repTitle:"Отчёт по проверке основ",notDone:"Ещё не пройдено",left:"осталось:",summary:"Итог",
+ pSeries:"Серия «Арабский для детей» для неносителей языка · Тест на определение уровня",pName:"Имя",pDate:"Дата",pBy:"Автор: Амани Мансур",repTitle:"Отчёт по проверке основ",notDone:"Ещё не пройдено",left:"осталось:",summary:"Итог",
  sec_colors:"Цвета",sec_numbers:"Цифры",sec_count:"Счёт",sec_animals:"Животные",sec_letters:"Буквы",
  advGood:"Знает уверенно. Нужно лишь лёгкое повторение.",advForgot:"Знает, но забыла часть названий. Достаточно <b>быстрого повторения</b> с песнями и играми, заново объяснять не нужно. Обратите внимание на:",advLearn:n=>`Нужно <b>выучить</b> с нуля (${n}):`,
  level:"Рекомендуемый уровень",lv1:"Сразу 1 класс (уровень 1).",lv1r:"1 класс, с повторением забытых букв в первые недели по книге подготовительного уровня.",lvKG:"Книга подготовительного уровня с начала, она пройдёт её быстро.",needLetters:"Пройдите станцию «Буквы» (не меньше 20 букв), чтобы получить рекомендуемый уровень.",
@@ -324,8 +350,14 @@ function report(){
     <div class="meter"><i class="g" style="width:${pct(o.g)}%"></i><i class="hh" style="width:${pct(o.h)}%"></i><i class="f" style="width:${pct(o.f)}%"></i><i class="x" style="width:${pct(o.x)}%"></i></div>
     ${["g","h","f","x"].filter(c=>o[c].length).map(c=>`<div class="row" dir="${DIR}"><b>${CAT(c)} (${o[c].length}):</b> ${o[c].map(it=>`<span class="chip ${c=="h"?"hh":c}">${chipName(s.k,it)}</span>`).join("")}</div>`).join("")}</div>`;
   });
-  html+=`<div class="card"><h3>${t("summary")}</h3><ul class="adv" dir="${DIR}">${advice(summ).map(a=>`<li>${a}</li>`).join("")}</ul></div>`;
-  $("rep").innerHTML=html;show("report");
+  html+=`<div class="card sum"><h3>${t("summary")}</h3><ul class="adv" dir="${DIR}">${advice(summ).map(a=>`<li>${a}</li>`).join("")}</ul></div>`;
+  $("rep").innerHTML=html;
+  if(!S.date){S.date=new Date().toISOString().slice(0,10);save()}
+  const dt=new Date(S.date+"T12:00:00").toLocaleDateString(L=="ar"?"ar-EG-u-nu-latn":L=="ru"?"ru-RU":"en-GB",{day:"numeric",month:"long",year:"numeric"});
+  $("ph").dir=$("pf").dir=DIR;
+  $("ph").innerHTML=`<div class="lg">${$("buddy").innerHTML}</div><div class="tt"><div class="sr">${t("pSeries")}</div><h1>${t("repTitle")}</h1></div><div class="mt">${t("pName")}: <b>${(S.kid||"……………………").replace(/</g,"&lt;")}</b><br>${t("pDate")}: <b>${dt}</b></div>`;
+  $("pf").innerHTML=`<span>${t("pBy")}</span><span>Brains Heist LLC · brainsheist.com</span>`;
+  show("report");
 }
 function advice(sm){
   const out=[];
@@ -354,7 +386,7 @@ $("goBtn").onclick=()=>{S.kid=$("kid").value.trim();save();tone(520);drawMap()};
 $("kid").value=S.kid||"";
 $("back").onclick=()=>{au.pause();drawMap()};$("back2").onclick=drawMap;
 $("toReport").onclick=report;
-$("print").onclick=()=>window.print();
+$("print").onclick=()=>{const o=document.title;document.title=t("repTitle")+(S.kid?" - "+S.kid:"");window.print();setTimeout(()=>document.title=o,1500)};
 $("copy").onclick=async()=>{const x=textReport();try{await navigator.clipboard.writeText(x);$("copy").textContent=t("copied")}catch(e){window.open("https://wa.me/?text="+encodeURIComponent(x))}};
 $("reset").onclick=()=>{if(!confirm(t("confirm")))return;S={kid:"",res:{},lang:L};save();$("kid").value="";show("start")};
 document.querySelectorAll("#langs button").forEach(b=>b.onclick=()=>{tone(520);setLang(b.dataset.l)});
