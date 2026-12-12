@@ -28,6 +28,13 @@ export const ARABIC_ADULT_BOOKS: { kind: 'student' | 'teacher'; title: string; c
   { kind: 'teacher', title: 'دليل المعلّم', color: '#0E8F9E' },
 ];
 
+/** Level 3 (seven chapters): student book, workbook and teacher's book; audio pages are public. */
+export const ARABIC_L3_BOOKS: { kind: 'student' | 'workbook' | 'teacher'; title: string; color: string }[] = [
+  { kind: 'student', title: 'كتاب الطالب', color: '#1E6FD9' },
+  { kind: 'workbook', title: 'كتاب التدريبات', color: '#2E9E4F' },
+  { kind: 'teacher', title: 'كتاب المعلّم', color: '#7B3FC4' },
+];
+
 const BUCKET = 'arabic-books';
 const message = (error: unknown, fallback: string) =>
   error && typeof error === 'object' && 'message' in error && typeof (error as { message: unknown }).message === 'string'
@@ -67,6 +74,7 @@ export async function signedArabicBookCovers(): Promise<Record<string, string>> 
   const paths = [
     ...ARABIC_KG_BOOKS.map((b) => `kg/${b.kind}-cover.jpg`),
     ...ARABIC_ADULT_BOOKS.map((b) => `ad/${b.kind}-cover.jpg`),
+    ...ARABIC_L3_BOOKS.map((b) => `l3/${b.kind}-cover.jpg`),
     ...ARABIC_BOOK_LEVELS.flatMap((l) => ARABIC_BOOKS.map((b) => `${l.id}/${b.kind}-cover.jpg`)),
   ];
   const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(paths, 60 * 60);

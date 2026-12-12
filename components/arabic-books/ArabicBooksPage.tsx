@@ -2,6 +2,7 @@ import React from 'react';
 import {
   ARABIC_BOOKS,
   ARABIC_BOOK_LEVELS,
+  ARABIC_L3_BOOKS,
   ARABIC_KG_BOOKS,
   ARABIC_ADULT_BOOKS,
   arabicLessonStars,
@@ -235,6 +236,33 @@ const ArabicBooksPage: React.FC = () => {
             </div>
           </div>
         </section>)}
+        <section>
+          <h2 className="lvl">المستوى الثالث</h2>
+          <div className="grid">
+            {ARABIC_L3_BOOKS.map((b) => {
+              const path = `l3/${b.kind}.pdf`;
+              const fname = `العربية-للأطفال-${b.title.replace(/\s+/g, '-')}-المستوى-الثالث.pdf`;
+              return <article key={path} className="bk" style={{ ['--c' as string]: b.color } as React.CSSProperties}>
+                <div className="cv">{covers[`l3/${b.kind}-cover.jpg`] ? <img src={covers[`l3/${b.kind}-cover.jpg`]} alt={b.title} loading="lazy" /> : '📘'}</div>
+                <div className="t">{b.title}</div>
+                <div className="acts">
+                  <button disabled={busy === path} onClick={() => void open(path)}>{busy === path ? '…' : 'افتح'}</button>
+                  <button className="o" disabled={busy === path + ':d'} onClick={() => void open(path, fname)}>{busy === path + ':d' ? '…' : 'تنزيل'}</button>
+                </div>
+              </article>;
+            })}
+          </div>
+          <p style={{ margin: '12px 0 4px' }}>صفحات الصوت لكل فصل (نفسها التي تفتحها رموز QR في كتاب الطالب):</p>
+          <p style={{ display: 'flex', flexWrap: 'wrap', gap: 10, margin: '6px 0 0' }}>
+            <a className="btn" style={{ marginTop: 0, textDecoration: 'none', background: '#1E6FD9' }} href="/arabic-kids/l3/c1/1.html" target="_blank" rel="noreferrer">🎧 1. هِوَايَاتِي</a>
+            <a className="btn" style={{ marginTop: 0, textDecoration: 'none', background: '#1E6FD9' }} href="/arabic-kids/l3/c2/1.html" target="_blank" rel="noreferrer">🎧 2. أَصْدِقَائِي</a>
+            <a className="btn" style={{ marginTop: 0, textDecoration: 'none', background: '#1E6FD9' }} href="/arabic-kids/l3/c3/1.html" target="_blank" rel="noreferrer">🎧 3. أَشْتَرِي وَأَبِيعُ</a>
+            <a className="btn" style={{ marginTop: 0, textDecoration: 'none', background: '#1E6FD9' }} href="/arabic-kids/l3/c4/1.html" target="_blank" rel="noreferrer">🎧 4. أُسَاعِدُ فِي الْبَيْتِ</a>
+            <a className="btn" style={{ marginTop: 0, textDecoration: 'none', background: '#1E6FD9' }} href="/arabic-kids/l3/c5/1.html" target="_blank" rel="noreferrer">🎧 5. مُنَاسَبَاتٌ سَعِيدَةٌ</a>
+            <a className="btn" style={{ marginTop: 0, textDecoration: 'none', background: '#1E6FD9' }} href="/arabic-kids/l3/c6/1.html" target="_blank" rel="noreferrer">🎧 6. رِحْلَةُ التَّخْيِيمِ</a>
+            <a className="btn" style={{ marginTop: 0, textDecoration: 'none', background: '#1E6FD9' }} href="/arabic-kids/l3/c7/1.html" target="_blank" rel="noreferrer">🎧 7. مَسْرَحِيَّتُنَا</a>
+          </p>
+        </section>
         <section>
           <h2 className="lvl">العربية للكبار · المستوى الأول (الوحدات ١ – ٨)</h2>
           <div className="grid">
