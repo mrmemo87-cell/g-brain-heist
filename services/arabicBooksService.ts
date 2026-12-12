@@ -119,16 +119,16 @@ export async function decideArabicBookAccess(userId: string, decision: 'approved
 }
 
 /** A «رحلة ميمو» lesson page from the private bucket, as a same-origin blob URL the player can frame. */
-export async function arabicLessonUrl(level: 'l1' | 'l2', chapter: number, lesson: number): Promise<string> {
+export async function arabicLessonUrl(level: 'l1' | 'l2' | 'l3', chapter: number, lesson: number): Promise<string> {
   const { data, error } = await supabase.storage.from(BUCKET).download(`${level}/play/c${chapter}l${lesson}.html`);
   if (error || !data) throw new Error(message(error, 'The lesson could not be opened.'));
   const html = await data.text();
   return URL.createObjectURL(new Blob([html], { type: 'text/html' }));
 }
 
-export function arabicLessonStars(level: 'l1' | 'l2', chapter: number, lesson: number): number {
+export function arabicLessonStars(level: 'l1' | 'l2' | 'l3', chapter: number, lesson: number): number {
   try {
-    const raw = window.localStorage.getItem(`arabi${level === 'l1' ? '1' : '2'}_c${chapter}l${lesson}`);
+    const raw = window.localStorage.getItem(`arabi${level.slice(1)}_c${chapter}l${lesson}`);
     const parsed = raw ? JSON.parse(raw) as { stars?: number[] } : null;
     return parsed?.stars ? parsed.stars.reduce((a, b) => a + b, 0) : 0;
   } catch {

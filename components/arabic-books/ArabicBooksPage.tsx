@@ -97,7 +97,7 @@ const ArabicBooksPage: React.FC = () => {
     return () => window.removeEventListener('message', onMsg);
   }, []);
 
-  const play = async (level: 'l1' | 'l2', c: number, n: number) => {
+  const play = async (level: 'l1' | 'l2' | 'l3', c: number, n: number) => {
     const key = `${level}-${c}-${n}`; setBusy(key); setError(null);
     try { setPlayer(await arabicLessonUrl(level, c, n)); }
     catch (e) { setError(e instanceof Error ? e.message : 'تعذّر فتح الدرس.'); }
@@ -251,6 +251,21 @@ const ArabicBooksPage: React.FC = () => {
                 </div>
               </article>;
             })}
+          </div>
+          <div className="games" data-tick={starTick}>
+            <h3>🎮 رِحْلَةُ مِيمُو · المستوى الثالث</h3>
+            <p>لعبة تفاعلية لكل درس: ست محطات مع الصوت. تُحفظ النجوم على هذا الجهاز.</p>
+            <div className="gch">
+              {MIMO_LESSONS.l3.map((ch, ci) => <div className="gc" key={ci}>
+                <b>{ci + 1}. {ch.title}</b>
+                {ch.lessons.map((ls, li) => {
+                  const s = arabicLessonStars('l3', ci + 1, li + 1); const key = `l3-${ci + 1}-${li + 1}`;
+                  return <button key={li} className="gl" disabled={busy === key} onClick={() => void play('l3', ci + 1, li + 1)}>
+                    <i>{ls.tag.length <= 2 ? ls.tag : li + 1}</i><span>{busy === key ? '…' : ls.title}</span><small>{s ? `⭐ ${s}/18` : ''}</small>
+                  </button>;
+                })}
+              </div>)}
+            </div>
           </div>
           <p style={{ margin: '12px 0 4px' }}>صفحات الصوت لكل فصل (نفسها التي تفتحها رموز QR في كتاب الطالب):</p>
           <p style={{ display: 'flex', flexWrap: 'wrap', gap: 10, margin: '6px 0 0' }}>
