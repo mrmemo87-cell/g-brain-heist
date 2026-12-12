@@ -28,12 +28,8 @@ export const ARABIC_ADULT_BOOKS: { kind: 'student' | 'teacher'; title: string; c
   { kind: 'teacher', title: 'دليل المعلّم', color: '#0E8F9E' },
 ];
 
-/** Level 3 (seven chapters): student book, workbook and teacher's book; audio pages are public. */
-export const ARABIC_L3_BOOKS: { kind: 'student' | 'workbook' | 'teacher'; title: string; color: string }[] = [
-  { kind: 'student', title: 'كتاب الطالب', color: '#1E6FD9' },
-  { kind: 'workbook', title: 'كتاب التدريبات', color: '#2E9E4F' },
-  { kind: 'teacher', title: 'كتاب المعلّم', color: '#7B3FC4' },
-];
+/** Level 3 (seven chapters): all five books; audio pages are public. */
+export const ARABIC_L3_BOOKS = ARABIC_BOOKS;
 
 const BUCKET = 'arabic-books';
 const message = (error: unknown, fallback: string) =>
