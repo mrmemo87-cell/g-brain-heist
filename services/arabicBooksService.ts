@@ -31,6 +31,9 @@ export const ARABIC_ADULT_BOOKS: { kind: 'student' | 'teacher'; title: string; c
 /** Level 3 (seven chapters): all five books; audio pages are public. */
 export const ARABIC_L3_BOOKS = ARABIC_BOOKS;
 
+/** Level 4 (seven chapters): all five books; audio pages are public. */
+export const ARABIC_L4_BOOKS = ARABIC_BOOKS;
+
 const BUCKET = 'arabic-books';
 const message = (error: unknown, fallback: string) =>
   error && typeof error === 'object' && 'message' in error && typeof (error as { message: unknown }).message === 'string'
@@ -71,6 +74,7 @@ export async function signedArabicBookCovers(): Promise<Record<string, string>> 
     ...ARABIC_KG_BOOKS.map((b) => `kg/${b.kind}-cover.jpg`),
     ...ARABIC_ADULT_BOOKS.map((b) => `ad/${b.kind}-cover.jpg`),
     ...ARABIC_L3_BOOKS.map((b) => `l3/${b.kind}-cover.jpg`),
+    ...ARABIC_L4_BOOKS.map((b) => `l4/${b.kind}-cover.jpg`),
     ...ARABIC_BOOK_LEVELS.flatMap((l) => ARABIC_BOOKS.map((b) => `${l.id}/${b.kind}-cover.jpg`)),
   ];
   const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(paths, 60 * 60);
@@ -115,14 +119,14 @@ export async function decideArabicBookAccess(userId: string, decision: 'approved
 }
 
 /** A «رحلة ميمو» lesson page from the private bucket, as a same-origin blob URL the player can frame. */
-export async function arabicLessonUrl(level: 'l1' | 'l2' | 'l3', chapter: number, lesson: number): Promise<string> {
+export async function arabicLessonUrl(level: 'l1' | 'l2' | 'l3' | 'l4', chapter: number, lesson: number): Promise<string> {
   const { data, error } = await supabase.storage.from(BUCKET).download(`${level}/play/c${chapter}l${lesson}.html`);
   if (error || !data) throw new Error(message(error, 'The lesson could not be opened.'));
   const html = await data.text();
   return URL.createObjectURL(new Blob([html], { type: 'text/html' }));
 }
 
-export function arabicLessonStars(level: 'l1' | 'l2' | 'l3', chapter: number, lesson: number): number {
+export function arabicLessonStars(level: 'l1' | 'l2' | 'l3' | 'l4', chapter: number, lesson: number): number {
   try {
     const raw = window.localStorage.getItem(`arabi${level.slice(1)}_c${chapter}l${lesson}`);
     const parsed = raw ? JSON.parse(raw) as { stars?: number[] } : null;
