@@ -414,27 +414,38 @@ export function registeredBubbleCentres(image: Raster, questions: ScanQuestion[]
   if (cached) return cached;
   const offsets = [columnOffset(image, questions, 0, Math.min(20, questions.length)),
     columnOffset(image, questions, 20, questions.length)];
-  // A hand-held page curls, so a column can bow sideways by half a bubble
-  // between its first and last row. Each row is first registered from the
-  // column offset, as on a flat page. Only when the row's printed circles fit
-  // clearly better when the search starts from the row above is that
-  // position used instead, so a flat page never accumulates drift. The drift
-  // stays under half a bubble sideways, rows stay in printed order, and each
-  // search reaches only 8 px, so a row cannot jump onto its neighbour.
-  const tracked: (Point | null)[] = [null, null];
+  // A hand-held, curled or folded page bends a column, so one offset for the
+  // whole column can leave its top or bottom rows half a row out. The first
+  // and last few rows are registered on their own (nothing is printed above
+  // the first row or below the last, so a block there cannot slip by a row),
+  // and the column is then followed one row at a time from each end; each
+  // search reaches only 8 px, so a row can never jump onto its neighbour.
+  // Every row keeps whichever of the three fits its printed circles best.
+  const follow = new Map<number, { offset: Point; score: number }[]>();
+  for (const [column, from, to] of [[0, 0, Math.min(20, questions.length)], [1, 20, questions.length]] as const) {
+    if (to - from < 6) continue;
+    const top = columnOffset(image, questions, from, from + 5);
+    const bottom = columnOffset(image, questions, to - 5, to);
+    let previous = top;
+    for (let row = from; row < to; row++) {
+      const fit = scoredRowOffset(image, row, questions[row].options.length, previous);
+      follow.set(row, [fit]);
+      if (fit.score > 0) previous = fit.offset;
+    }
+    previous = bottom;
+    for (let row = to - 1; row >= from; row--) {
+      const fit = scoredRowOffset(image, row, questions[row].options.length, previous);
+      follow.get(row)!.push(fit);
+      if (fit.score > 0) previous = fit.offset;
+    }
+  }
   const centres = questions.map((q, row) => {
     const column = row < 20 ? 0 : 1;
-    const anchor = offsets[column];
-    const previous = tracked[column];
-    const direct = scoredRowOffset(image, row, q.options.length, anchor);
-    let offset = direct.offset;
-    if (previous) {
-      const follow = scoredRowOffset(image, row, q.options.length, previous);
-      const ordered = follow.offset.y - previous.y > -13;
-      const near = Math.abs(follow.offset.x - anchor.x) <= 22 && Math.abs(follow.offset.y - anchor.y) <= 32;
-      if (ordered && near && follow.score > direct.score * 1.25 + 0.01) offset = follow.offset;
-    }
-    tracked[column] = offset;
+    const direct = scoredRowOffset(image, row, q.options.length, offsets[column]);
+    let best = direct;
+    for (const fit of follow.get(row) ?? [])
+      if (fit.score > best.score * 1.15 + 0.005) best = fit;
+    const offset = best.offset;
     const row_ = q.options.map((_, choice) => {
       const p = bubblePosition(row, choice);
       return bubbleCentre(image, { x: p.x + offset.x, y: p.y + offset.y });

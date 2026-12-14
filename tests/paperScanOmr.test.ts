@@ -314,3 +314,24 @@ test("a curled column with a shadow beside it still reads every row", () => {
     assert.equal(rows[String(row)].choice, choice, `row ${row + 1}`);
   });
 });
+
+// Reported 14 Dec 2026: a sheet folded in half; after calibration its top
+// half sat about half a row lower than the bottom half, and one offset for the
+// whole column read Q1-8 as blank. Cropped from that photo: bubbles only.
+test("a folded page whose top half sits half a row lower reads every row", () => {
+  const fixture = JSON.parse(readFileSync("tests/fixtures/paperScanFoldedColumn.json", "utf8"));
+  const image = raster();
+  image.data.fill(200);
+  const pixels = Buffer.from(fixture.pixels, "base64");
+  for (let y = 0; y < fixture.height; y++)
+    for (let x = 0; x < fixture.width; x++) {
+      const target = ((fixture.y + y) * image.width + fixture.x + x) * 4;
+      image.data[target] = image.data[target + 1] = image.data[target + 2] = pixels[y * fixture.width + x];
+    }
+  const questions = fixture.expected.map((_: number, row: number) => ({ questionId: String(row), orderIndex: row + 1, options: ["A", "B", "C", "D"] }));
+  const rows = readBubbles(image, questions);
+  fixture.expected.forEach((choice: number, row: number) => {
+    assert.equal(rows[String(row)].state, "clear", `row ${row + 1}: ${JSON.stringify(rows[String(row)])}`);
+    assert.equal(rows[String(row)].choice, choice, `row ${row + 1}`);
+  });
+});
