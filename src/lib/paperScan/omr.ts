@@ -216,6 +216,9 @@ export function markerCandidates(
  * A common row offset preserves A-D ordering and cannot chase an isolated pencil mark.
  */
 export function bubbleRowOffset(image: Raster, row: number, choices: number, base: Point = { x: 0, y: 0 }): Point {
+  return scoredRowOffset(image, row, choices, base).offset;
+}
+function scoredRowOffset(image: Raster, row: number, choices: number, base: Point): { offset: Point; score: number } {
   const ring = Array.from({ length: 32 }, (_, i) => {
     const angle = i * Math.PI * 2 / 32;
     return [8, 11, 12, 13, 16].map((radius) => ({
@@ -247,7 +250,9 @@ export function bubbleRowOffset(image: Raster, row: number, choices: number, bas
       if (score > bestScore) { bestScore = score; best = { x: dx, y: dy }; }
     }
   // Low-outline fixtures or genuinely unreadable rows cannot invent a location.
-  return bestScore >= 0.025 ? { x: base.x + best.x, y: base.y + best.y } : base;
+  return bestScore >= 0.025
+    ? { offset: { x: base.x + best.x, y: base.y + best.y }, score: bestScore }
+    : { offset: base, score: 0 };
 }
 /** Refine each printed circle after row registration. Photographed rows can slope
  * or change spacing slightly, so one shared translation does not centre A-D.
@@ -410,22 +415,25 @@ export function registeredBubbleCentres(image: Raster, questions: ScanQuestion[]
   const offsets = [columnOffset(image, questions, 0, Math.min(20, questions.length)),
     columnOffset(image, questions, 20, questions.length)];
   // A hand-held page curls, so a column can bow sideways by half a bubble
-  // between its first and last row. Each row starts its search from the row
-  // above it, which follows the curve a step at a time. The drift from the
-  // column's own offset stays under half a bubble pitch sideways, and each
-  // row searches only 8 px from the row above, so it cannot jump a row.
+  // between its first and last row. Each row is first registered from the
+  // column offset, as on a flat page. Only when the row's printed circles fit
+  // clearly better when the search starts from the row above is that
+  // position used instead, so a flat page never accumulates drift. The drift
+  // stays under half a bubble sideways, rows stay in printed order, and each
+  // search reaches only 8 px, so a row cannot jump onto its neighbour.
   const tracked: (Point | null)[] = [null, null];
   const centres = questions.map((q, row) => {
     const column = row < 20 ? 0 : 1;
     const anchor = offsets[column];
-    const start = tracked[column] ?? anchor;
     const previous = tracked[column];
-    let offset = bubbleRowOffset(image, row, q.options.length, start);
-    // Rows stay in printed order (at least 2/3 of a row apart) and never
-    // drift sideways by half a bubble from the column.
-    const ordered = !previous || offset.y - previous.y > -13;
-    if (!ordered || Math.abs(offset.x - anchor.x) > 22 || Math.abs(offset.y - anchor.y) > 32)
-      offset = bubbleRowOffset(image, row, q.options.length, anchor);
+    const direct = scoredRowOffset(image, row, q.options.length, anchor);
+    let offset = direct.offset;
+    if (previous) {
+      const follow = scoredRowOffset(image, row, q.options.length, previous);
+      const ordered = follow.offset.y - previous.y > -13;
+      const near = Math.abs(follow.offset.x - anchor.x) <= 22 && Math.abs(follow.offset.y - anchor.y) <= 32;
+      if (ordered && near && follow.score > direct.score * 1.25 + 0.01) offset = follow.offset;
+    }
     tracked[column] = offset;
     const row_ = q.options.map((_, choice) => {
       const p = bubblePosition(row, choice);
