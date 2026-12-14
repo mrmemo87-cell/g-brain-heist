@@ -7,6 +7,7 @@ import {
   saveScan,
   reviewScan,
   confirmScan,
+  fetchScanInbox,
 } from "../../services/paperScanService";
 import {
   detectedAnswers,
@@ -161,6 +162,52 @@ export default function PaperScanWorkspace({
     const pages = draft.session.sheets.filter((page) => page.studentId === draft.sheet.studentId);
     return pages.length > 0 && pages.every((page) => page.reviewedAnswers && !page.confirmedAt && !page.heldAt);
   }).map((item) => `${item.draft!.session.id}:${item.draft!.sheet.studentId}`)).size;
+  // Checked pages saved on the server but not yet confirmed, from every
+  // device and print session. The tray is local to one device, so without
+  // this a checked page whose confirmation failed simply disappeared.
+  const [inbox, setInbox] = useState<ScanSession[]>([]);
+  const refreshInbox = useCallback(async () => {
+    try { setInbox(await fetchScanInbox(packet.assignment.id)); } catch { /* the tray still works */ }
+  }, [packet.assignment.id]);
+  useEffect(() => { void refreshInbox(); }, [refreshInbox]);
+  const savedResults = (() => {
+    const out: { sessionId: string; studentId: string; name: string; pages: number }[] = [];
+    const seen = new Set<string>();
+    for (const scan of inbox)
+      for (const page of scan.sheets) {
+        const studentId = page.studentId;
+        if (!studentId || seen.has(`${scan.id}:${studentId}`)) continue;
+        const student = packet.students.find((s) => s.id === studentId);
+        if (!student || student.status === "completed" || student.existingAnswerCount) continue;
+        const pages = scan.sheets.filter((other) => other.studentId === studentId);
+        if (!pages.every((other) => other.reviewedAnswers && !other.confirmedAt && !other.heldAt)) continue;
+        seen.add(`${scan.id}:${studentId}`);
+        out.push({ sessionId: scan.id, studentId, name: page.studentName, pages: pages.length });
+      }
+    return out.sort((a, b) => a.name.localeCompare(b.name));
+  })();
+  const confirmSaved = async () => {
+    if (busyRef.current || !savedResults.length) return;
+    busyRef.current = "Confirming checked results…";
+    setBusy(busyRef.current);
+    setError("");
+    let confirmed = 0;
+    const failures: string[] = [];
+    try {
+      for (const result of savedResults) {
+        try {
+          await confirmScan(result.sessionId, result.studentId, false);
+          confirmed++;
+          updateBatch((items) => items.map((page) => page.draft?.session.id === result.sessionId && page.draft.sheet.studentId === result.studentId
+            ? { ...page, state: "completed" } : page));
+        } catch (e) { failures.push(`${result.name}: ${errorText(e)}`); }
+      }
+      if (confirmed) await onConfirmed();
+      await refreshInbox();
+      if (failures.length) setError(`${failures.join(" · ")} These stay in the list below until they are confirmed.`);
+      setMessage(`${confirmed} ${confirmed === 1 ? "student result" : "student results"} confirmed.`);
+    } finally { busyRef.current = ""; setBusy(""); }
+  };
   const activeDraft = batch.find((item) => item.draft?.sheet.id === sheetId)?.draft;
   useEffect(() => {
     if (!activeDraft?.originalFile) { setOriginalUrl(""); return; }
@@ -577,6 +624,7 @@ export default function PaperScanWorkspace({
         } catch (e) { failures.push(`${draft.sheet.studentName}: ${errorText(e)}`); }
       }
       if (confirmed) await onConfirmed();
+      void refreshInbox();
       if (failures.length) setError(failures.join(" · "));
       setMessage(`${confirmed} student results confirmed. Incomplete booklets, unnamed sheets and unfinished online answers can be finished individually.`);
       if (batchRef.current.find((item) => item.draft?.sheet.id === sheetId)?.state === "completed") {
@@ -814,6 +862,19 @@ export default function PaperScanWorkspace({
               addPhotos(files);
             }}
           />
+          {!sheet && savedResults.length ? (
+            <section className="psc-saved" aria-label="Checked results waiting to be confirmed">
+              <div>
+                <span className="paw-eyebrow">Checked, not yet confirmed</span>
+                <h3>{savedResults.length} {savedResults.length === 1 ? "student result is" : "student results are"} waiting</h3>
+                <p>These pages were checked and saved. Confirm them to record the scores. They stay here until they are confirmed.</p>
+                <ul>{savedResults.map((result) => <li key={`${result.sessionId}:${result.studentId}`}>{result.name}{result.pages > 1 ? ` · ${result.pages} pages` : ""}</li>)}</ul>
+              </div>
+              <button className="paw-button primary" disabled={!!busy} onClick={() => void confirmSaved()}>
+                Confirm {savedResults.length} checked {savedResults.length === 1 ? "result" : "results"}
+              </button>
+            </section>
+          ) : null}
           {batch.length ? <ol className="psc-steps" aria-label="Scan progress">
             <li aria-current={flow === "capture" ? "step" : undefined}>1 · Add photos</li>
             <li aria-current={flow === "review" ? "step" : undefined}>2 · Review pages</li>

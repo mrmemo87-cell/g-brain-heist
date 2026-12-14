@@ -38,7 +38,7 @@ const errors: Record<string, string> = {
   IDENTITY_CONFIRMATION_REQUIRED:
     "Confirm that this account belongs to the student.",
   ASSIGNMENT_NOT_PUBLISHED:
-    "Publish the assignment before issuing unnamed sheets.",
+    "This assignment is not open yet. Results can be saved after its start time.",
   ASSIGNMENT_CLOSED: "This test date falls after the assignment closed.",
   WRONG_ASSIGNMENT: "This sheet belongs to a different assignment.",
   NOT_AUTHORIZED: "Only the assignment teacher can scan these sheets.",
@@ -147,6 +147,11 @@ export function issueUnnamedSheets(
     ),
   });
 }
+/** Every scanned page of this assignment saved on the server, from any device
+ * or print session, newest first. The scan tray lives on one device; this is
+ * how checked pages that were never confirmed are found again. */
+export const fetchScanInbox = (assignmentId: string) =>
+  rpc<ScanSession[]>("rpc_teacher_scan_inbox", { p_assignment_id: assignmentId });
 export const fetchGuestResults = (assignmentId: string) =>
   rpc<GuestResult[]>("rpc_teacher_guest_results", {
     p_assignment_id: assignmentId,

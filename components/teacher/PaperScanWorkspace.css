@@ -821,3 +821,20 @@
   .psc-batch-item > .psc-link:first-of-type { grid-column: 2; }
   .psc-batch-actions .paw-button { flex: 1; justify-content: center; }
 }
+
+.psc-saved {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin: 0 0 16px;
+  padding: 16px 18px;
+  border: 1px solid #b9d7c4;
+  border-radius: 16px;
+  background: #f1f8f3;
+}
+.psc-saved h3 { margin: 4px 0; font-size: 1.15rem; }
+.psc-saved p { margin: 0 0 8px; color: #44515f; }
+.psc-saved ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.psc-saved li { padding: 3px 10px; border-radius: 999px; background: #fff; border: 1px solid #d5e5da; font-size: 0.9rem; }

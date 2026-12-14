@@ -8,7 +8,10 @@ const service = readFileSync('services/teacherAssignmentPrintService.ts', 'utf8'
 const migration = readFileSync('supabase/migrations/20260928103000_teacher_assignment_print_packet.sql', 'utf8');
 
 test('teacher assignment workspace exposes professional paper printing', () => {
-  assert.match(card, /Print papers/);
+  // The same button opens printing and scanning, so its label names both.
+  assert.match(card, /Print & scan/);
+  assert.match(portal, /Print & scan papers/);
+  assert.doesNotMatch(portal, /'Print assignment'/);
   assert.match(portal, /onPrint=\{\(\) => void handlePrintAssignmentPaper\(assignment\)\}/);
   assert.match(portal, /handlePrintAssignmentPaper/);
   assert.match(service, /student-question-paper-v1/);

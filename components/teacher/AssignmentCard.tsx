@@ -128,7 +128,7 @@ export default function AssignmentCard({ assignment, canManage, printing, printD
       <button type="button" className="assignment-card__report" onClick={onReport}><ActionIcon name="report" />View report<span className="assignment-card__arrow" aria-hidden="true">→</span></button>
       <div className="assignment-card__paper">
         <span className="assignment-card__paper-label">Paper tools</span>
-        <button type="button" onClick={onPrint} disabled={!canManage || printDisabled} aria-busy={printing} aria-label={`Print papers for ${title}`}><ActionIcon name="print" />{printing ? 'Preparing…' : 'Print papers'}</button>
+        <button type="button" onClick={onPrint} disabled={!canManage || printDisabled} aria-busy={printing} aria-label={`Print and scan papers for ${title}`}><ActionIcon name="print" />{printing ? 'Opening…' : 'Print & scan'}</button>
         <button type="button" onClick={onRecord} disabled={!canManage} aria-label={`Record paper answers for ${title}`}><ActionIcon name="record" />Record answers</button>
       </div>
     </article>

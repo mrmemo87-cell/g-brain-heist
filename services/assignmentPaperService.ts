@@ -42,7 +42,7 @@ const messages: Record<string, string> = {
   PAPER_ANSWERS_INCOMPLETE: "Choose an answer or Blank for each question.",
   INVALID_ASSESSMENT_DATE: "Choose a time between publication and now.",
   ASSIGNMENT_NOT_PUBLISHED:
-    "Publish this assignment before confirming paper results.",
+    "This assignment is not open yet. Results can be saved after its start time.",
   ASSIGNMENT_CLOSED: "This assessment date is after the assignment closed.",
   PAPER_QUESTION_TYPE_UNSUPPORTED:
     "Paper entry supports multiple choice and true/false.",
