@@ -78,6 +78,22 @@ export function markerCentres(
   expected: readonly Point[] = LAYOUT.markers,
   markerScale = 1,
 ): Point[] {
+  return markerCandidates(image, searchRadius, expected, markerScale).map((list) => list[0]);
+}
+/** Every corner-square-shaped blob near each expected corner, nearest first.
+ * Callers that know more about the page (the QR position) choose among them,
+ * so a footer dot that happens to sit closer than a curled page's real corner
+ * cannot win by distance alone. `thresholdFactor` loosens the darkness test
+ * for squares washed out by strong light.
+ */
+export function markerCandidates(
+  image: Raster,
+  searchRadius = 100,
+  expected: readonly Point[] = LAYOUT.markers,
+  markerScale = 1,
+  thresholdFactor = 0.72,
+  limit = 1,
+): Point[][] {
   return expected.map((p) => {
     const minX = Math.max(0, Math.round(p.x - searchRadius)),
       maxX = Math.min(image.width - 1, Math.round(p.x + searchRadius));
@@ -91,7 +107,7 @@ export function markerCentres(
       for (let x = minX; x <= maxX; x += 4)
         background.push(luminance(image.data, (y * image.width + x) * 4));
     background.sort((a, b) => a - b);
-    const threshold = Math.min(190, background[Math.floor(background.length * 0.8)] * 0.72);
+    const threshold = Math.min(thresholdFactor >= 0.8 ? 215 : 190, background[Math.floor(background.length * 0.8)] * thresholdFactor);
     const width = maxX - minX + 1,
       height = maxY - minY + 1,
       visited = new Uint8Array(width * height);
@@ -160,15 +176,22 @@ export function markerCentres(
           }
         if (solid / samples < 0.9) continue;
         // A filled answer bubble near the footer is not a corner square.
+        // Measure to the outer edge of the shape. A short light run inside it
+        // (glare, a paper speck) must not cut the ray short.
         const radii: number[] = [];
+        const speck = Math.max(2, Math.round(Math.min(w, h) * 0.3));
         for (let angle = 0; angle < 32; angle++) {
           const a = angle * Math.PI * 2 / 32;
-          let radius = 0;
+          let radius = 0, gap = 0;
           for (let r = 1; r <= Math.max(w, h); r++) {
             const px = Math.round(point.x + Math.cos(a) * r);
             const py = Math.round(point.y + Math.sin(a) * r);
-            if (px < minX || px > maxX || py < minY || py > maxY ||
-              luminance(image.data, (py * image.width + px) * 4) >= threshold) break;
+            if (px < minX || px > maxX || py < minY || py > maxY) break;
+            if (luminance(image.data, (py * image.width + px) * 4) >= threshold) {
+              if (++gap > speck) break;
+              continue;
+            }
+            gap = 0;
             radius = r;
           }
           radii.push(radius);
@@ -185,7 +208,7 @@ export function markerCentres(
       throw new Error(
         "Keep all four corner squares visible. Retake the photo.",
       );
-    return candidates[0].point;
+    return candidates.slice(0, Math.max(1, limit)).map((candidate) => candidate.point);
   });
 }
 /** Register the printed circle grid locally before measuring its interiors.
@@ -353,6 +376,31 @@ function columnOffset(image: Raster, questions: ScanQuestion[], start: number, e
 }
 const registrations = new WeakMap<Raster, Map<string, Point[][]>>();
 /** Detection and review previews use exactly the same registered centres. */
+/** A curled page squeezes a row unevenly, and a shadow beside one circle can
+ * pull its centre onto the outline. The circles in a row lie on a straight,
+ * evenly spaced line, so a circle that sits off the line its neighbours
+ * agree on is centred again from where they say it is.
+ */
+function alignRow(image: Raster, points: Point[]): Point[] {
+  if (points.length < 3) return points;
+  const out = [...points];
+  for (let i = 0; i < out.length; i++) {
+    const others = out.map((p, k) => ({ p, k })).filter(({ k }) => k !== i);
+    // Least-squares line through the other circles: position = a + b * index.
+    const n = others.length;
+    const mean = (f: (o: { p: Point; k: number }) => number) => others.reduce((t, o) => t + f(o), 0) / n;
+    const mk = mean((o) => o.k), mx = mean((o) => o.p.x), my = mean((o) => o.p.y);
+    const vk = mean((o) => (o.k - mk) ** 2);
+    const bx = mean((o) => (o.k - mk) * (o.p.x - mx)) / vk;
+    const by = mean((o) => (o.k - mk) * (o.p.y - my)) / vk;
+    const predicted = { x: mx + bx * (i - mk), y: my + by * (i - mk) };
+    if (Math.hypot(out[i].x - predicted.x, out[i].y - predicted.y) <= 4) continue;
+    const retried = bubbleCentre(image, { x: Math.round(predicted.x), y: Math.round(predicted.y) });
+    out[i] = Math.hypot(retried.x - predicted.x, retried.y - predicted.y) <= 4
+      ? retried : { x: Math.round(predicted.x), y: Math.round(predicted.y) };
+  }
+  return out;
+}
 export function registeredBubbleCentres(image: Raster, questions: ScanQuestion[]): Point[][] {
   const key = questions.map((q) => q.options.length).join(",");
   let cache = registrations.get(image);
@@ -361,12 +409,29 @@ export function registeredBubbleCentres(image: Raster, questions: ScanQuestion[]
   if (cached) return cached;
   const offsets = [columnOffset(image, questions, 0, Math.min(20, questions.length)),
     columnOffset(image, questions, 20, questions.length)];
+  // A hand-held page curls, so a column can bow sideways by half a bubble
+  // between its first and last row. Each row starts its search from the row
+  // above it, which follows the curve a step at a time. The drift from the
+  // column's own offset stays under half a bubble pitch sideways, and each
+  // row searches only 8 px from the row above, so it cannot jump a row.
+  const tracked: (Point | null)[] = [null, null];
   const centres = questions.map((q, row) => {
-    const offset = bubbleRowOffset(image, row, q.options.length, offsets[row < 20 ? 0 : 1]);
-    return q.options.map((_, choice) => {
+    const column = row < 20 ? 0 : 1;
+    const anchor = offsets[column];
+    const start = tracked[column] ?? anchor;
+    const previous = tracked[column];
+    let offset = bubbleRowOffset(image, row, q.options.length, start);
+    // Rows stay in printed order (at least 2/3 of a row apart) and never
+    // drift sideways by half a bubble from the column.
+    const ordered = !previous || offset.y - previous.y > -13;
+    if (!ordered || Math.abs(offset.x - anchor.x) > 22 || Math.abs(offset.y - anchor.y) > 32)
+      offset = bubbleRowOffset(image, row, q.options.length, anchor);
+    tracked[column] = offset;
+    const row_ = q.options.map((_, choice) => {
       const p = bubblePosition(row, choice);
       return bubbleCentre(image, { x: p.x + offset.x, y: p.y + offset.y });
     });
+    return alignRow(image, row_);
   });
   cache.set(key, centres);
   return centres;

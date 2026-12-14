@@ -1,6 +1,6 @@
 import jsQR from "jsqr";
 import { LAYOUT, parseSheetToken } from "./layout";
-import { homography, markerCentres, transform, warp, type Raster, type Point } from "./omr";
+import { homography, markerCandidates, transform, warp, type Raster, type Point } from "./omr";
 
 function resize(image: Raster, width: number): Raster {
   const scale = width / image.width;
@@ -55,6 +55,12 @@ export function decodeSheetQr(image: Raster) {
   throw new Error("The QR code could not be read. Keep it visible and avoid glare.");
 }
 
+/** Canonical-pixel distance the decoded QR may land from its printed spot.
+ * A hand-held page curls a little (about 12 px on a real classroom photo);
+ * a wrong corner moves the QR by far more than this.
+ */
+const QR_TOLERANCE = 16;
+
 export function normalizeScanPhoto(image: Raster) {
   const qr = decodeSheetQr(image);
   const modules = 17 + qr.version * 4;
@@ -66,32 +72,50 @@ export function normalizeScanPhoto(image: Raster) {
   const scale = (Math.hypot(tr.x - tl.x, tr.y - tl.y) + Math.hypot(bl.x - tl.x, bl.y - tl.y)) / (2 * size);
   const affine = [tl, tr, { x: tr.x + bl.x - tl.x, y: tr.y + bl.y - tl.y }, bl];
   let lastError: unknown;
+  const convex = (points: Point[]) => {
+    for (let i = 0; i < 4; i++) {
+      const a = points[i], b = points[(i + 1) % 4], c = points[(i + 2) % 4];
+      if ((b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x) <= 0) return false;
+    }
+    return true;
+  };
+  // How far the decoded QR lands from its printed position once these four
+  // squares are taken as the page corners (in canonical sheet pixels).
+  const qrError = (centres: Point[]) => {
+    try {
+      const sourceToCanonical = homography(centres, LAYOUT.markers);
+      return Math.max(...qr.corners.map((p, i) => {
+        const mapped = transform(sourceToCanonical, p);
+        return Math.hypot(mapped.x - canonical[i].x, mapped.y - canonical[i].y);
+      }));
+    } catch { return Infinity; }
+  };
   // Find the squares in the ORIGINAL image, not in a clipped coarse warp.
-  for (const corners of [qr.corners, affine]) {
-    for (const radius of [140, 260]) {
-      try {
-        const estimate = homography(canonical, corners);
-        const expected = LAYOUT.markers.map((p) => transform(estimate, p));
-        const centres = markerCentres(image, radius * scale, expected, scale);
-        if (new Set(centres.map((p) => `${p.x}:${p.y}`)).size !== 4) throw new Error("Page corners overlap.");
-        for (let i = 0; i < 4; i++) {
-          const a = centres[i], b = centres[(i + 1) % 4], c = centres[(i + 2) % 4];
-          if ((b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x) <= 0)
-            throw new Error("Page corners do not form a complete sheet.");
-        }
-        // Four plausible dark blobs alone are insufficient: the decoded QR
-        // must independently land at its printed location after calibration.
-        const sourceToCanonical = homography(centres, LAYOUT.markers);
-        if (qr.corners.some((p, i) => {
-          const mapped = transform(sourceToCanonical, p);
-          return Math.hypot(mapped.x - canonical[i].x, mapped.y - canonical[i].y) > 10;
-        })) throw new Error("Page corners disagree with the QR position.");
-        const normalized = warp(image, homography(LAYOUT.markers, centres));
-        const verified = markerCentres(normalized, 28);
-        if (verified.some((p, i) => Math.hypot(p.x - LAYOUT.markers[i].x, p.y - LAYOUT.markers[i].y) > 4))
-          throw new Error("Page calibration could not be verified.");
-        return { sheetId: qr.sheetId, image: normalized };
-      } catch (error) { lastError = error; }
+  // Strict darkness first; a looser test rescues squares washed out by light.
+  for (const thresholdFactor of [0.72, 0.85]) {
+    for (const corners of [qr.corners, affine]) {
+      for (const radius of [140, 260, 400]) {
+        try {
+          const estimate = homography(canonical, corners);
+          const expected = LAYOUT.markers.map((p) => transform(estimate, p));
+          const lists = markerCandidates(image, radius * scale, expected, scale, thresholdFactor, 5);
+          // Four plausible dark blobs alone are insufficient: choose the set of
+          // squares under which the decoded QR lands at its printed location.
+          let best: { centres: Point[]; error: number } | null = null;
+          for (const a of lists[0]) for (const b of lists[1]) for (const c of lists[2]) for (const d of lists[3]) {
+            const centres = [a, b, c, d];
+            if (new Set(centres.map((p) => `${p.x}:${p.y}`)).size !== 4 || !convex(centres)) continue;
+            const error = qrError(centres);
+            if (error <= QR_TOLERANCE && (!best || error < best.error)) best = { centres, error };
+          }
+          if (!best) throw new Error("Page corners disagree with the QR position.");
+          const normalized = warp(image, homography(LAYOUT.markers, best.centres));
+          const verified = markerCandidates(normalized, 28, LAYOUT.markers, 1, thresholdFactor).map((list) => list[0]);
+          if (verified.some((p, i) => Math.hypot(p.x - LAYOUT.markers[i].x, p.y - LAYOUT.markers[i].y) > 4))
+            throw new Error("Page calibration could not be verified.");
+          return { sheetId: qr.sheetId, image: normalized };
+        } catch (error) { lastError = error; }
+      }
     }
   }
   throw new Error("The page corners could not be matched. Include all four squares and leave a little space around the sheet.", { cause: lastError });

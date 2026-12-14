@@ -836,7 +836,8 @@ export default function PaperScanWorkspace({
                 }}>{flow === "finish" ? "Continue review" : "Start review"} · {batch.filter((item) => item.state === "ready").length} pages</button> : null}
               </div>
               <div className="psc-batch-list">
-                {batch.map((item, index) => (
+                {/* Newest photo first; each keeps its capture number. */}
+                {batch.map((item, index) => ({ item, index })).reverse().map(({ item, index }) => (
                   <article key={item.id} className={`psc-batch-item ${item.state}`}>
                     <span className="psc-batch-number">{index + 1}</span>
                     <div><strong>{item.draft?.sheet.studentName || item.name}</strong>
