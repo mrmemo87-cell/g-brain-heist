@@ -56,10 +56,13 @@ export function decodeSheetQr(image: Raster) {
 }
 
 /** Canonical-pixel distance the decoded QR may land from its printed spot.
- * A hand-held page curls a little (about 12 px on a real classroom photo);
- * a wrong corner moves the QR by far more than this.
+ * The QR sits in the top-right, so it barely moves when the bottom-left
+ * corner is wrong: on a real photo the footer dot taken as that corner moved
+ * it 21 px against 12 px for the true square. The strict pass therefore runs
+ * first, exactly as before; the looser one only rescues a curled page when
+ * nothing passes strictly.
  */
-const QR_TOLERANCE = 16;
+const QR_TOLERANCES = [10, 16];
 
 export function normalizeScanPhoto(image: Raster) {
   const qr = decodeSheetQr(image);
@@ -92,6 +95,7 @@ export function normalizeScanPhoto(image: Raster) {
   };
   // Find the squares in the ORIGINAL image, not in a clipped coarse warp.
   // Strict darkness first; a looser test rescues squares washed out by light.
+  for (const tolerance of QR_TOLERANCES) {
   for (const thresholdFactor of [0.72, 0.85]) {
     for (const corners of [qr.corners, affine]) {
       for (const radius of [140, 260, 400]) {
@@ -101,12 +105,15 @@ export function normalizeScanPhoto(image: Raster) {
           const lists = markerCandidates(image, radius * scale, expected, scale, thresholdFactor, 5);
           // Four plausible dark blobs alone are insufficient: choose the set of
           // squares under which the decoded QR lands at its printed location.
-          let best: { centres: Point[]; error: number } | null = null;
+          // Nearest squares first, as a flat page expects; a farther one is
+          // used only when the nearer set puts the QR out of place.
+          let best: { centres: Point[]; distance: number } | null = null;
           for (const a of lists[0]) for (const b of lists[1]) for (const c of lists[2]) for (const d of lists[3]) {
             const centres = [a, b, c, d];
             if (new Set(centres.map((p) => `${p.x}:${p.y}`)).size !== 4 || !convex(centres)) continue;
-            const error = qrError(centres);
-            if (error <= QR_TOLERANCE && (!best || error < best.error)) best = { centres, error };
+            if (qrError(centres) > tolerance) continue;
+            const distance = centres.reduce((sum, p, i) => sum + Math.hypot(p.x - expected[i].x, p.y - expected[i].y), 0);
+            if (!best || distance < best.distance) best = { centres, distance };
           }
           if (!best) throw new Error("Page corners disagree with the QR position.");
           const normalized = warp(image, homography(LAYOUT.markers, best.centres));
@@ -117,6 +124,7 @@ export function normalizeScanPhoto(image: Raster) {
         } catch (error) { lastError = error; }
       }
     }
+  }
   }
   throw new Error("The page corners could not be matched. Include all four squares and leave a little space around the sheet.", { cause: lastError });
 }
