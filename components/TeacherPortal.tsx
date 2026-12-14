@@ -6726,7 +6726,7 @@ const TeacherPortal: React.FC<TeacherPortalProps> = ({ profile, onComplete, onLo
                 disabled={printingAssignmentId !== null}
                 className="teacher-btn teacher-btn-primary disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {printingAssignmentId === selectedReportAssignment.id ? 'Preparing paper…' : 'Print assignment'}
+                {printingAssignmentId === selectedReportAssignment.id ? 'Opening papers…' : 'Print & scan papers'}
               </button>
             </div>
             <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-5">

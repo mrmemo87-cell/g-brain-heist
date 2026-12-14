@@ -286,3 +286,24 @@ test("assignment scan inbox restores scanned sessions, enforces ownership, and p
     assert.deepEqual(await inbox(), []);
   } finally { await f.db.close(); }
 });
+
+// Reported 14 Dec 2026: a scheduled exam stays 'scheduled' after its start
+// time, and every scanned result was refused with ASSIGNMENT_NOT_PUBLISHED.
+test("a scheduled assignment past its start time accepts scanned results; a draft does not", async () => {
+  for (const status of ["scheduled", "draft"]) {
+    const f = await setup();
+    try {
+      await f.db.exec(readFileSync("supabase/migrations/20261214120000_paper_confirm_scheduled_open.sql", "utf8"));
+      // Re-running the migration is harmless.
+      await f.db.exec(readFileSync("supabase/migrations/20261214120000_paper_confirm_scheduled_open.sql", "utf8"));
+      const sheet = (await issue(f)).rows[0].result.sheets[0];
+      await scan(f, sheet.id);
+      await review(f);
+      await f.db.query("update assignments set publish_status=$1", [status]);
+      if (status === "scheduled") assert.equal((await confirm(f)).rows[0].result.correct, 1);
+      else await assert.rejects(confirm(f), /ASSIGNMENT_NOT_PUBLISHED/);
+    } finally {
+      await f.db.close();
+    }
+  }
+});
