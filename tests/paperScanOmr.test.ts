@@ -13,6 +13,7 @@ import {
   transform,
   readBubbles,
   markerCentres,
+  markerCandidates,
   registeredBubbleCentres,
   bubblePreviewSamples,
   type Raster,
@@ -255,3 +256,61 @@ test("review crops align every option centre with its equal-width button cell", 
 });
 
 
+
+// Reported 14 Dec 2026: a hand-held photo washed the top-left square out to
+// light grey with a paler speck inside it, and the scanner rejected the page.
+test("washed-out corner squares with a light speck are still found", () => {
+  const image = raster();
+  image.data.fill(230);
+  const square = (cx: number, cy: number, value: number) => {
+    for (let y = cy - 11; y < cy + 11; y++)
+      for (let x = cx - 11; x < cx + 11; x++) {
+        const i = (y * image.width + x) * 4;
+        image.data[i] = image.data[i + 1] = image.data[i + 2] = value;
+      }
+  };
+  LAYOUT.markers.forEach((p, i) => square(p.x, p.y, i === 0 ? 178 : 60));
+  // Glare speck inside the pale square, off its centre.
+  for (let y = LAYOUT.markers[0].y + 2; y < LAYOUT.markers[0].y + 6; y++)
+    for (let x = LAYOUT.markers[0].x - 7; x < LAYOUT.markers[0].x - 3; x++) {
+      const i = (y * image.width + x) * 4;
+      image.data[i] = image.data[i + 1] = image.data[i + 2] = 215;
+    }
+  assert.throws(() => markerCentres(image), /corner squares/);
+  const found = markerCandidates(image, 100, LAYOUT.markers, 1, 0.85).map((list) => list[0]);
+  found.forEach((p, i) => {
+    assert.ok(Math.hypot(p.x - LAYOUT.markers[i].x, p.y - LAYOUT.markers[i].y) < 2, JSON.stringify(p));
+  });
+});
+
+// The same photo: the page curled in the hand, so the left column bowed by up
+// to half a bubble, and the thumb's shadow sat beside some A circles.
+test("a curled column with a shadow beside it still reads every row", () => {
+  const image = raster();
+  image.data.fill(225);
+  const expected = [3, 1, 0, 2, 2, 3, 1, 0, 3, 0, 2, 1, 3, 2, 1, 0, 1, 0, 0, 2];
+  const questions = expected.map((_, row) => ({ questionId: String(row), orderIndex: row + 1, options: ["A", "B", "C", "D"] }));
+  for (let row = 0; row < 20; row++) {
+    const t = (row / 19) ** 2;
+    const dx = Math.round(12 * t), dy = -Math.round(20 * t);
+    if (row >= 9 && row <= 15) {
+      const a = bubblePosition(row, 0);
+      for (let y = a.y + dy - 18; y < a.y + dy + 18; y++)
+        for (let x = a.x + dx - 44; x < a.x + dx - 17; x++) {
+          const i = (y * image.width + x) * 4;
+          image.data[i] = image.data[i + 1] = image.data[i + 2] = 120;
+        }
+    }
+    for (let choice = 0; choice < 4; choice++) {
+      const p = bubblePosition(row, choice);
+      disk(image, p.x + dx, p.y + dy, 13, 30);
+      disk(image, p.x + dx, p.y + dy, 10, 225);
+      if (expected[row] === choice) disk(image, p.x + dx, p.y + dy, 9, 70);
+    }
+  }
+  const rows = readBubbles(image, questions);
+  expected.forEach((choice, row) => {
+    assert.equal(rows[String(row)].state, "clear", `row ${row + 1}: ${JSON.stringify(rows[String(row)])}`);
+    assert.equal(rows[String(row)].choice, choice, `row ${row + 1}`);
+  });
+});
