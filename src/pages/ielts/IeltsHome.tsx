@@ -546,7 +546,7 @@ const IeltsHome: React.FC = () => {
 
 
   if (isSchoolStudentWorkspace) {
-    return <IeltsStudentShell active="home"><div style={{ marginBottom: '1rem' }}><IeltsCourseEntryCard onNavigate={navigate} /></div><IeltsStudentHome key={authUserId + '-home'} /></IeltsStudentShell>;
+    return <IeltsStudentShell active="home"><IeltsStudentHome key={authUserId + '-home'} /></IeltsStudentShell>;
   }
 
   const formatDate = (value?: string | null) => {

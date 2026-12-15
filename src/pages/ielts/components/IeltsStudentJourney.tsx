@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   journeyNextStep,
   startingPointCompleted,
+  startingPointEntry,
   startingPointRoute,
   startingPointSkills,
   type IeltsStartingPoint,
@@ -34,10 +35,16 @@ export default function IeltsStudentJourney({
   journey,
   startingPoint,
   onSetTargetBand,
+  allWork,
+  workNext,
 }: {
   journey: IeltsStudentJourney;
   startingPoint: IeltsStartingPoint;
   onSetTargetBand?: () => void;
+  /** The record of every kind of work, shown under the next step (student pages only). */
+  allWork?: React.ReactNode;
+  /** The next step Home shows, when it is work the student already has (student pages only). */
+  workNext?: { title: string; detail: string; label: string; to: string } | null;
 }) {
   const navigate = useNavigate();
   const practiceReviews = useIeltsPracticeReviews();
@@ -54,7 +61,14 @@ export default function IeltsStudentJourney({
     (s) => startingPoint.results[s]?.review,
   );
   const selfPacedMissing = (['listening', 'reading'] as const).find((s) => !startingPointCompleted(startingPoint, s) && !startingPoint.results[s]);
-  const next = !selfPaced
+  // Home and Journey must name the same next step. A starting check that is open or timed out still comes first
+  // (recover pending work); otherwise work the student already has comes before arranging a new check.
+  const checkOpen = startingPointSkills.some((s) => s === 'speaking'
+    ? startingPoint.results.speaking?.status === 'in_progress'
+    : ['in_progress', 'expired'].includes(startingPointEntry(startingPoint, s)?.status ?? ''));
+  const next = workNext && !selfPaced && !checkOpen
+    ? { title: workNext.title, description: workNext.detail, label: workNext.label, route: workNext.to }
+    : !selfPaced
     ? journeyNextStep(startingPoint, journey)
     : selfPacedMissing
       ? { title: `Your ${title(selfPacedMissing)} starting point`, description: 'Complete this short, automatically marked check to see where you are starting from.', label: 'Open check', route: startingPointRoute(selfPacedMissing) }
@@ -156,6 +170,7 @@ export default function IeltsStudentJourney({
           <span aria-hidden="true"> →</span>
         </button>
       </section>
+      {allWork}
       <SpeakingMockCard />
       <IeltsCardGroup id="checks" title="Starting checks" count={`${completed} of ${visibleSkills.length}`} tone={completed === visibleSkills.length ? 'done' : 'todo'} defaultOpen={completed < visibleSkills.length}>
         <IeltsScreenerHub data={startingPoint} />

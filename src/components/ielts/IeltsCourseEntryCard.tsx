@@ -13,14 +13,21 @@ function Ring({ percent }: { percent: number }) {
   );
 }
 
-/** Compact "continue your route" card for the IELTS home screen. Silent on error. */
-const IeltsCourseEntryCard: React.FC<{ onNavigate: (route: string) => void }> = ({ onNavigate }) => {
-  const [state, setState] = useState<IeltsCourseState | null>(() => cachedIeltsCourseState());
+/**
+ * Compact "continue your route" card for the IELTS home screen. Silent on error.
+ * `shared`: a page that already reads the course state passes it here, so the card makes no second request
+ * (undefined while that page is still reading; null when its read failed).
+ */
+const IeltsCourseEntryCard: React.FC<{ onNavigate: (route: string) => void; shared?: IeltsCourseState | null; own?: boolean }> = ({ onNavigate, shared, own = true }) => {
+  const [loaded, setState] = useState<IeltsCourseState | null>(() => cachedIeltsCourseState());
+  const sharing = shared !== undefined || !own;
+  const state = shared ?? loaded;
   useEffect(() => {
+    if (sharing) return undefined;
     let alive = true;
     fetchIeltsCourseState().then((next) => { if (alive) setState(next); }).catch(() => { /* card still renders with a generic CTA */ });
     return () => { alive = false; };
-  }, []);
+  }, [sharing]);
 
   const current = state?.units.find((unit) => unit.id === state.current_unit_id) ?? null;
   const percent = state && state.units_total ? Math.round((100 * state.units_completed) / state.units_total) : 0;

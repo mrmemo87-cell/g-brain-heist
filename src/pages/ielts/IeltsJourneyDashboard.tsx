@@ -9,6 +9,8 @@ import { getUserTier, isIeltsPrime, updateIeltsTargetBand } from '../../../servi
 import { resolveMySchoolCapabilities } from '../../../services/schoolAdminService';
 import IeltsStudentJourney from './components/IeltsStudentJourney';
 import IeltsStudentShell from '../../components/ielts/student/IeltsStudentShell';
+import IeltsJourneyAllWork from '../../components/ielts/student/IeltsJourneyAllWork';
+import { useIeltsWorkNextStep } from '../../components/ielts/student/useIeltsWorkNextStep';
 import { fetchIeltsStartingPoint, type IeltsStartingPoint } from '../../../services/ieltsStartingPointService';
 import IeltsSchoolStudentProgressModal from './components/IeltsSchoolStudentProgressModal';
 import { friendlyIeltsAdminError } from '../../lib/schoolAdminPresentation';
@@ -26,6 +28,7 @@ interface IeltsJourneyDashboardProps {
 
 const IeltsJourneyDashboard: React.FC<IeltsJourneyDashboardProps> = ({ embedded = false }) => {
   const navigate = useNavigate();
+  const workNext = useIeltsWorkNextStep();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [startingPoint, setStartingPoint] = useState<IeltsStartingPoint | null>(null);
   const [retry, setRetry] = useState(0);
@@ -275,7 +278,7 @@ const IeltsJourneyDashboard: React.FC<IeltsJourneyDashboardProps> = ({ embedded 
         )}
 
         {loadState === 'ready' && journey && startingPoint && mode === 'student' && (
-          <IeltsStudentJourney journey={journey} startingPoint={startingPoint} onSetTargetBand={isPrimeUser ? openTargetBandEditor : undefined} />
+          <IeltsStudentJourney journey={journey} startingPoint={startingPoint} allWork={embedded ? undefined : <IeltsJourneyAllWork />} workNext={embedded ? null : workNext} onSetTargetBand={isPrimeUser ? openTargetBandEditor : undefined} />
         )}
               {isEditingTargetBand && isPrimeUser && (
                 <div

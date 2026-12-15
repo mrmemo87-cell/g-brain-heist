@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ieltsMaterialTitle } from '../../../../services/ieltsMaterialCode';
 import {
   fetchIeltsStartingPoint,
   startingPointCompleted,
+  startingPointEntry,
+  startingPointRoute,
   startingPointSkills,
   type IeltsStartingPoint,
 } from '../../../../services/ieltsStartingPointService';
@@ -15,6 +17,9 @@ import { IeltsWaitingDots } from '../IeltsMotion';
 import IeltsShellIcon from '../IeltsShellIcon';
 import { displayDateLocale } from '../../../utils/displayDate';
 import { supabase } from '../../../../services/supabaseClient';
+import { cachedIeltsCourseState, fetchIeltsCourseState, type IeltsCourseState } from '../../../../services/ieltsCourseService';
+import IeltsCourseEntryCard from '../IeltsCourseEntryCard';
+import { pickIeltsNextStep, type NextStepCheck } from './ieltsNextStep';
 
 const greeting = () => {
   const h = new Date().getHours();
@@ -33,6 +38,13 @@ export default function IeltsStudentHome() {
   useEffect(() => {
     let active = true;
     fetchIeltsStartingPoint().then((p) => { if (active) setPoint(p); }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
+  // The course is part of "what next" (and the course card below reuses this one read).
+  const [course, setCourse] = useState<IeltsCourseState | null>(() => cachedIeltsCourseState());
+  useEffect(() => {
+    let active = true;
+    fetchIeltsCourseState().then((c) => { if (active) setCourse(c); }).catch(() => undefined);
     return () => { active = false; };
   }, []);
   // Greet the student by their real first name, not their username.
@@ -81,6 +93,17 @@ export default function IeltsStudentHome() {
         : 'You are all caught up. New work from your teachers will appear here.'
       : [newCount && plural(newCount, 'new task', 'new tasks'), feedback.length && plural(feedback.length, 'piece of feedback', 'pieces of feedback'), goingCount && `${goingCount} to finish`]
           .filter(Boolean).join(' · ');
+  // One next step, chosen from the student's real work (Diagnostic Bible 15B.1). Only checks a student can open alone.
+  const openCheck: NextStepCheck | null = point
+    ? (['listening', 'reading', 'writing'] as const)
+        .filter((skill) => !startingPointCompleted(point, skill) && startingPointEntry(point, skill)?.status === 'ready')
+        .map((skill) => ({ skill, route: startingPointRoute(skill) }))[0] ?? null
+    : null;
+  const next = loading || work.tasksError ? null : pickIeltsNextStep({
+    goingMocks, goingTasks, goingSets, targetedFeedback, practiceFeedback, newMocks, newSets, newTasks,
+    openCheck, lockedByChecks: work.waiting, course, waitingReview: waiting.length,
+  });
+  const others = Math.max(0, newCount + goingCount + feedback.length - (next && ['continue', 'feedback', 'start'].includes(next.kind) ? 1 : 0));
   let n = 0;
 
   return (
@@ -95,6 +118,19 @@ export default function IeltsStudentHome() {
           <span className="isn-stat"><b>{loading ? '–' : goingCount}</b> In progress</span>
         </div>
       </section>
+
+      {next && (
+        <section className={'isn-next isn-next--' + next.kind} aria-labelledby="isn-next-title" data-next-step={next.kind}>
+          <p className="isn-next-eyebrow">Your next step · {next.eyebrow}</p>
+          <h2 id="isn-next-title">{next.title}</h2>
+          <p className="isn-next-detail">{next.detail}</p>
+          <Link className="isn-next-action" to={next.to}>{next.label} <span aria-hidden="true">→</span></Link>
+          {others > 0 && <p className="isn-next-more">Then {plural(others, 'more thing', 'more things')} below.</p>}
+        </section>
+      )}
+
+      {/* When the course is the next step, the card above already says so: no second card saying the same. */}
+      {next?.kind !== 'course' && <IeltsCourseEntryCard onNavigate={navigate} shared={course} own={false} />}
 
       {work.tasksError && (
         <div role="alert" className="isn-alert">
