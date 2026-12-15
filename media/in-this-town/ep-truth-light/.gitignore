@@ -1,0 +1,11 @@
+narr_raw/
+voice/
+*.wav
+stills/
+frames/
+sb-*.jpg
+data.js
+narr_new/
+sbx-*.jpg
+frames35/
+data35.js

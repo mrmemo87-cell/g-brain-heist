@@ -1,0 +1,7 @@
+[
+  {"name": "short-a", "segs": [[0.4, 29.8]], "title": ["A REMOTE THAT", "CONTROLS EVERYTHING"]},
+  {"name": "short-b", "segs": [[29.8, 50.6]], "title": ["I PAUSED", "THE WHOLE WORLD"]},
+  {"name": "short-c", "segs": [[59.3, 61.65], [51.0, 75.9]], "title": ["I MUTED THE", "LOUD GUY ON THE TRAIN"]},
+  {"name": "short-d", "segs": [[174.1, 176.2], [158.2, 190.9]], "title": ["IT WORKS ON", "EVERYONE… EXCEPT"]},
+  {"name": "short-e", "segs": [[228.1, 229.8], [220.3, 246.0]], "title": ["THIS TIME,", "I DIDN’T SKIP"]}
+]
