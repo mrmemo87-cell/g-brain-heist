@@ -23,8 +23,9 @@ export const ARABIC_KG_BOOKS: { kind: 'activity' | 'teacher'; title: string; col
 ];
 
 /** «العربية للكبار»: the adult branch, level 1 so far (units 1–2); its interactive units are public pages. */
-export const ARABIC_ADULT_BOOKS: { kind: 'student' | 'teacher'; title: string; color: string }[] = [
+export const ARABIC_ADULT_BOOKS: { kind: 'student' | 'workbook' | 'teacher'; title: string; color: string }[] = [
   { kind: 'student', title: 'كتاب الطالب', color: '#3F51B5' },
+  { kind: 'workbook', title: 'كتاب التدريبات', color: '#0C97A3' },
   { kind: 'teacher', title: 'دليل المعلّم', color: '#0E8F9E' },
 ];
 
