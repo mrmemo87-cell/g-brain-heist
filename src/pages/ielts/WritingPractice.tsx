@@ -11,6 +11,7 @@ import { supabase } from '../../../services/supabaseClient';
 import { ensureIeltsProfile, getUserTier, isIeltsPrime } from '../../../services/ieltsService';
 import { rpcIeltsPracticeAssignmentProgress, rpcIeltsPracticeMarkItemCompleted, rpcIeltsPracticeMarkItemSubmitted, type IeltsPracticeAssignmentProgress } from '../../../services/ieltsPracticeAssignmentService';
 import { AssignmentCompletionStatus, readIeltsPracticeAssignmentContext } from './assignmentPracticeUi';
+import { ieltsPracticeExit } from './ieltsPracticeExit';
 import { ieltsCourseUnitRoute, readIeltsCourseUnitFromSearch } from '../../../services/ieltsCourseService';
 import { notifyTeachersOfExamGuard } from '../../../services/notificationService';
 import { stopBackgroundMusic, resumeBackgroundMusic } from '../../../services/audioService';
@@ -46,10 +47,10 @@ const WritingPractice: React.FC = () => {
   const ieltsAudience = useIeltsAudience();
   // Opened from the self-paced course? Then every exit returns to that unit.
   const courseUnitId = readIeltsCourseUnitFromSearch();
-  const exitRoute = courseUnitId ? ieltsCourseUnitRoute(courseUnitId) : '/ielts';
-  const exitLabel = courseUnitId ? 'Back to unit' : null;
   const assignmentContext = readIeltsPracticeAssignmentContext();
   const { assignmentId, assignmentItemId } = assignmentContext;
+  // Every exit returns to where the task was opened from: the course unit, the teacher's assignment, or Home.
+  const { route: exitRoute, label: exitLabel } = ieltsPracticeExit(courseUnitId, assignmentId);
   
   const [answer, setAnswer] = useState('');
   const [wordCount, setWordCount] = useState(0);

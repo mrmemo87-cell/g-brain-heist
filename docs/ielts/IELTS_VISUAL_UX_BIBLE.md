@@ -1,7 +1,7 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.28.0
+**Version:** 1.28.1
 **Effective date:** 2026-12-15\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
@@ -382,7 +382,7 @@ Every rule below applies to both kinds unless it names one. A first sitting read
 - **Home.** Under the greeting, one card: "Your next step · …", the title of that piece of work, one line of detail and one action. It is chosen from the student's real work in this order: a started Speaking practice mock, a started task or assignment (soonest due first), teacher feedback not opened yet, new work (soonest due date first, then the mock, an assignment, a targeted task), a starting check the student can open alone, the next unlocked course unit, then "Your teacher is checking N pieces of work" or "You are up to date". When other work is also waiting it adds "Then N more things below". It shows no card while work is loading or when the targeted read failed.
 - **Course card.** The "Your route to IELTS" card sits under the next step and reuses the same course read. It is left out when the course is itself the next step.
 - **Journey.** "Your next step" names the same piece of work as Home when the student has started work, unopened feedback or new work. A starting check that is open or timed out still comes first. Learners without a school keep their own next step.
-- **All your work.** Under Journey's next step: one row per kind of work the student has (Course, Assignments from your teacher, Targeted tasks, Tasks waiting for your starting checks, Speaking practice mock), each with counts by true state and one action to its tab. A kind the student does not have is not listed. Sent work reads "sent, waiting for your teacher", never done or complete. No marks, bands or judgments appear in this list.
+- **All your work.** Under Journey's next step: one row per kind of work the student has (Course, Assignments from your teacher, Targeted tasks, Tasks waiting for your starting checks, Speaking practice mock, and from 1.28.1 Mock tests: open to start, started, finished), each with counts by true state and one action to its tab. A kind the student does not have is not listed. Sent work reads "sent, waiting for your teacher", never done or complete. No marks, bands or judgments appear in this list.
 - **Unchanged.** Groups on Assignments and Targeted stay folded closed (13.14, 1.23.2). The rest of Home and Journey is unchanged.
 - **Words.** Never band, score, level, improving or ready in the next step or the list.
 - **Acceptance.** `tests/ieltsNextStep.test.mjs` covers the order, routes and wording; `tests/ieltsStudentNavigationDom.test.mjs` covers the card on Home, the single course read and the Journey list. Rendered checks so far: sample data at 390 and 1280 px. Checks with a real student account at 375, 768 and 1440 px remain to be recorded.
@@ -426,6 +426,10 @@ Owner request after a worst-behaviour test of the Speaking practice mock (2026-1
 ### 14.40 Revision record — 1.27.2 (2026-12-10)
 
 Owner question about one student's progress page (2026-12-09), findings confirmed the same day. Section 13.17 student view: mock sections join the Listening and Reading cards, one paper sitting is one column, and the two counters are reworded (Diagnostic Bible 2.8.4 section 15.1A). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
+### 14.42 Revision record — 1.28.1 (2026-12-15)
+
+Owner report (2026-12-15) of wrong buttons. A Reading, Listening, Writing or Speaking practice task opened from a teacher's assignment said "Back to Home" and left the assignment; it now says "Back to assignment" and returns to that assignment, opened (course units and Home are unchanged). Section 13.18: computer mock tests join "All your work" as counts only. No assessment, scoring, access or evidence change.
 
 ### 14.41 Revision record — 1.28.0 (2026-12-15)
 
