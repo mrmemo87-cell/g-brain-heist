@@ -1,8 +1,8 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.28.1
-**Effective date:** 2026-12-15\
+**Version:** 1.28.2
+**Effective date:** 2026-12-16\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
 
@@ -387,6 +387,15 @@ Every rule below applies to both kinds unless it names one. A first sitting read
 - **Words.** Never band, score, level, improving or ready in the next step or the list.
 - **Acceptance.** `tests/ieltsNextStep.test.mjs` covers the order, routes and wording; `tests/ieltsStudentNavigationDom.test.mjs` covers the card on Home, the single course read and the Journey list. Rendered checks so far: sample data at 390 and 1280 px. Checks with a real student account at 375, 768 and 1440 px remain to be recorded.
 
+### 13.19 Tasks Brains Heist chose (Diagnostic Bible section 15H) — v1.28.2
+
+- **Student.** A targeted task chosen by the platform uses the ordinary work card. Its kicker reads "Reading · chosen for you" (the skill, then "chosen for you") in place of "guided practice" or "targeted", and its folded note is titled **Why this task** in place of "Teacher's note". The note is the plain reason from the server, for example "Chosen from your Reading starting check: match headings to paragraphs." Nothing else on the card changes, and it sits in the same groups as other targeted work.
+- **Words.** Never weak, weakness, failing, behind, level, band, a percentage, a taxonomy code or a policy name.
+- **Inside the task.** A chosen task has no single source page, so "View the source evidence" and "Why was this set for me? See the evidence" are not shown; the reason is shown instead. A link to a page that does not exist is never drawn.
+- **Empty Targeted tab.** "Short tasks appear here when your results show a skill to practise, or when your teacher gives you one."
+- **Teacher.** In the targeted practice list the task carries "Chosen by Brains Heist · <skill focus>" and, until the student starts it, a **Remove** action that asks for confirmation and says the skill focus will not be chosen again for 30 days.
+- **Acceptance.** `tests/ieltsStudentNavigationDom.test.mjs` covers the student card and the order of requests. Rendered checks at 375, 768 and 1440 px and the teacher list remain to be recorded with the pilot account.
+
 ## 14. Native app motivation layer — v1.4.0
 
 This section applies **only inside the installed iPhone and Android apps** (`isNativeApp()`). The website keeps sections 12.4 and 13.6 unchanged. Where this section allows more than 12.4 or 13.6, it overrides them for the app only.
@@ -426,6 +435,10 @@ Owner request after a worst-behaviour test of the Speaking practice mock (2026-1
 ### 14.40 Revision record — 1.27.2 (2026-12-10)
 
 Owner question about one student's progress page (2026-12-09), findings confirmed the same day. Section 13.17 student view: mock sections join the Listening and Reading cards, one paper sitting is one column, and the two counters are reworded (Diagnostic Bible 2.8.4 section 15.1A). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
+### 14.43 Revision record — 1.28.2 (2026-12-16)
+
+Owner decision (2026-12-15 and 2026-12-16): targeted practice is also chosen automatically (Diagnostic Bible 2.9.0 section 15H). New section 13.19 for how a chosen task is labelled for students and teachers. The rules themselves are in the Diagnostic Bible; this section adds presentation only.
 
 ### 14.42 Revision record — 1.28.1 (2026-12-15)
 

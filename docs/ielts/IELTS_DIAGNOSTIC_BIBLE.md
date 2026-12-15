@@ -1775,6 +1775,8 @@ No answer-save, scoring, recommendation automation, numerical threshold, content
 
 **Acceptance.** One miss allocates nothing; a single low source of two or more opportunities allocates one task; an exposed task is never allocated again; a screener or independent check is never allocated; a construct with no released task records a gap; the caps hold under concurrent runs; a teacher removal is respected for 30 days; a learner without full access receives nothing; a learner without a school is never shown teacher wording; no label, band or improvement claim is produced; cross-school and banned accounts fail closed. The first release is a named-user pilot on the standing pilot account (AGENTS.md) before any wider release. Applicable section 13 obligations remain; this section certifies no capacity.
 
+**Stages.** The contract above is the whole policy. It is switched on in stages, each to the pilot account first: (1) learners with a school IELTS seat, Listening and Reading, from starting checks, mocks and earlier targeted tasks; (2) IELTS Prime learners without a school; (3) first attempts at course and practice-bank sets, and Writing and Speaking from practice feedback. A stage that is not switched on allocates nothing; it never falls back to a looser rule.
+
 **Review.** Provisional. Review with the section 8A.4A policy, and no later than 2027-03-01, using how many automatic tasks were started and finished and the practice-effect view.
 
 ---

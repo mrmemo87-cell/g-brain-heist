@@ -20,6 +20,11 @@ export interface LearningAllocation {
   reason: string;
   due_at: string | null;
   reviewed: boolean;
+  /** 'automatic': chosen by Brains Heist from the learner's own results (Diagnostic Bible 15H); otherwise a teacher's. */
+  origin?: 'teacher' | 'automatic';
+  /** Teacher views of an automatic task: the skill focus it trains and whether it can still be removed. */
+  auto_construct?: string | null;
+  removable?: boolean;
 }
 export interface LearningWorkspace {
   manager: boolean;
@@ -69,7 +74,7 @@ export interface LearningDetail {
   display_code?: string;
   skill: LearningSkill;
   content: LearningContent;
-  source_route: string;
+  source_route: string | null;
   pending_recordings: string[];
   recordings: {
     id: string;
@@ -93,7 +98,8 @@ export interface LearningDetail {
   status: string;
   answers: Record<string, string>;
   revision: number;
-  source_attempt_id: string;
+  /** null for a task Brains Heist chose (no single source). */
+  source_attempt_id: string | null;
   play_count: number;
   conditions_need_review: boolean;
   result: null | {
@@ -127,8 +133,33 @@ async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
     );
   return data as T;
 }
-export const learningWorkspace = (school: string | null = null) =>
+const readLearningWorkspace = (school: string | null = null) =>
   rpc<LearningWorkspace>("rpc_ielts_learning_workspace", { p_school: school });
+type AutoTargetedRow = { id: string; construct: string | null; source_kind: string | null; removable: boolean };
+/**
+ * A teacher's workspace also marks the tasks Brains Heist chose (Diagnostic Bible 15H rule 6). If that list cannot be
+ * read the workspace still loads, without the marks.
+ */
+export const learningWorkspace = async (school: string | null = null): Promise<LearningWorkspace> => {
+  const workspace = await readLearningWorkspace(school);
+  if (!school || !workspace.manager) return workspace;
+  const auto = await rpc<AutoTargetedRow[]>("rpc_ielts_auto_targeted_list", { p_school: school }).catch(() => [] as AutoTargetedRow[]);
+  if (!Array.isArray(auto) || auto.length === 0) return workspace;
+  const byId = new Map(auto.map((row) => [row.id, row]));
+  return {
+    ...workspace,
+    allocations: workspace.allocations.map((a) => {
+      const row = byId.get(a.id);
+      return row ? { ...a, origin: 'automatic' as const, auto_construct: row.construct, removable: row.removable } : a;
+    }),
+  };
+};
+/** Asks Brains Heist to choose the learner's next targeted task where the rules allow, and lists their automatic tasks. */
+export const refreshAutoTargeted = () =>
+  rpc<{ allocated: number; automatic: string[] }>("rpc_ielts_auto_targeted_refresh", {});
+/** A teacher removes an automatic task that has not been started. */
+export const removeAutoTargeted = (id: string) =>
+  rpc<{ removed: boolean }>("rpc_ielts_auto_targeted_remove", { p_id: id });
 /** Unlocks any batch tasks a teacher queued for this student once their Listening, Reading and Writing screeners are done. */
 export const claimDeferredLearning = () =>
   rpc<{ released: number; waiting: number }>("rpc_ielts_learning_claim_deferred", {});
@@ -137,9 +168,17 @@ export const claimDeferredLearning = () =>
  * `waiting` counts tasks that will appear after the student's screeners.
  */
 export const studentLearningWorkspace = async (): Promise<LearningWorkspace & { waiting: number }> => {
-  const claim = await claimDeferredLearning().catch(() => null);
-  const workspace = await learningWorkspace();
-  return { ...workspace, waiting: claim?.waiting ?? 0 };
+  // Both run before the list is read, so newly unlocked or newly chosen tasks are in it. Neither may block the list.
+  // Choosing the next task must never hold the list back: after four seconds the list loads and the choice shows next time.
+  const chosen = Promise.race([refreshAutoTargeted().catch(() => null), new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000))]);
+  const [claim, auto] = await Promise.all([claimDeferredLearning().catch(() => null), chosen]);
+  const workspace = await readLearningWorkspace();
+  const automatic = new Set(Array.isArray(auto?.automatic) ? auto.automatic : []);
+  return {
+    ...workspace,
+    allocations: automatic.size ? workspace.allocations.map((a) => (automatic.has(a.id) ? { ...a, origin: 'automatic' as const } : a)) : workspace.allocations,
+    waiting: claim?.waiting ?? 0,
+  };
 };
 export const learningDetail = (id: string) =>
   rpc<LearningDetail>("rpc_ielts_learning_detail", { p_id: id });

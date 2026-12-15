@@ -5,6 +5,7 @@ import {
   learningWorkspace,
   allocateLearning,
   approveLearningContent,
+  removeAutoTargeted,
   type LearningWorkspace,
 } from "../../../services/ieltsLearningService";
 import {
@@ -410,6 +411,33 @@ export default function IeltsLearningTeacher({
                       {a.student_name} · {ieltsMaterialTitle(a.display_code, a.title)}{a.originality_label?.startsWith("Variant of ") ? ` · ${a.originality_label}` : ""}
                     </h4>
                     {a.reason && <p><span className="il-muted">Why: </span>{a.reason}</p>}
+                    {/* Diagnostic Bible 15H rule 6: tasks the platform chose are marked, and removable until started. */}
+                    {a.origin === "automatic" && (
+                      <p className="il-history-badge" data-auto-targeted="">
+                        Chosen by Brains Heist{a.auto_construct ? ` · ${a.auto_construct}` : ""}
+                        {a.removable && a.status === "assigned" && (
+                          <>
+                            {" · "}
+                            <button
+                              type="button"
+                              className="il-row-link"
+                              onClick={async () => {
+                                if (!schoolId || !window.confirm("Remove this task from the student’s list? Brains Heist will not choose this skill focus again for 30 days.")) return;
+                                try {
+                                  await removeAutoTargeted(a.id);
+                                  setData(await learningWorkspace(schoolId));
+                                  setMessage("Task removed. You can assign your own at any time.");
+                                } catch (e) {
+                                  setMessage(e instanceof Error ? e.message : "The task could not be removed. Try again.");
+                                }
+                              }}
+                            >
+                              Remove
+                            </button>
+                          </>
+                        )}
+                      </p>
+                    )}
                     <p className="il-history-badge">
                       {a.reviewed
                         ? "Teacher feedback shared"
