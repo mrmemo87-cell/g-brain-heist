@@ -1,8 +1,8 @@
 # Brains Heist IELTS Diagnostic Bible
 
 **Status:** LOCKED CANONICAL CONTRACT  
-**Version:** 2.8.4\
-**Effective date:** 2026-12-10\
+**Version:** 2.9.0\
+**Effective date:** 2026-12-16\
 **Scope:** Every Brains Heist IELTS diagnostic, screener, baseline assessment, band estimate, readiness estimate, result interpretation, weakness/strength conclusion, recommendation, school report, scoring service, AI evaluation prompt, question bank, audio asset, attempt table, RPC, migration, analytics event, and related UI.  
 **Audience:** Human developers, Codex/ChatGPT/Claude/other AI agents, content authors, reviewers, school pilot operators, and future maintainers.
 
@@ -640,6 +640,8 @@ The learning loop is:
 
 **qualified observation → teacher-confirmed target → targeted practice → fresh comparable reassessment → review of change → later independent follow-up**
 
+From 2.9.0 a target may also be chosen by the platform under section 15H (automatic targeted practice); such a target is a policy state, not a teacher confirmation, and every later step of the loop is unchanged.
+
 Record each intervention's subskill/focus, original evidence references, teacher confirmation, task/resource versions, intended action and success/check criteria, assignment/start/completion dates and linked reassessments. No suitable reviewed resource means “teacher planning needed”; do not silently substitute an unrelated task.
 
 Practice completion is participation, not proof of learning. A missed or incomplete practice task does not prove persistent inability. If independent follow-up is missing or incomparable, report **improvement not yet established**, rather than “did not improve”.
@@ -894,6 +896,7 @@ but not silently as a complete IELTS Writing band.
 
 **What does not change (safeguards kept)**
 - Brains Heist feedback is **never** evidence, never a band score, never a readiness estimate, and never enters the learning record, reports, confidence or indicative ranges. Without a teacher, nothing confirms it, so it stays practice feedback permanently.
+- From 2.9.0 it may choose which Writing or Speaking practice task comes next (section 15H). That is its only use beyond the feedback itself.
 - If the learner later joins a school, earlier feedback remains unconfirmed practice feedback; a teacher may confirm items under section 10.5 from then on.
 - Screeners, mocks and independent checks never receive AI feedback (section 10.5). The one exception is the teacher-confirmed Writing starting band of section 10.11, which is shown only after a school teacher shares the review.
 - **Starting-point checks:** independent learners are offered only the auto-scored Listening and Reading screeners. Writing and Speaking screeners require teacher review (sections 9.4 and 10), so they are shown only to learners with a school IELTS teacher. Saved Writing/Speaking screener attempts are preserved and stay visible in the learner's record.
@@ -1563,7 +1566,7 @@ The required journey is **starting point → understandable feedback → one nex
 
 The default student dashboard centres on:
 - **Continue your work:** resume the existing authorized attempt, draft or upload with honest local-pending/server-saved status.
-- **Your next step:** one prioritized, teacher-confirmed learning action, or the missing assessment/review needed before choosing one.
+- **Your next step:** one prioritized learning action, teacher-confirmed or chosen under section 15H, or the missing assessment/review needed before choosing one.
 - **Teacher feedback:** clearly attributed teacher-confirmed comments and an actionable explanation.
 - **Your learning trail:** original work, practice participation, independent checks and dated feedback, with detail available on demand.
 
@@ -1610,7 +1613,7 @@ Current short screeners and reviewed single submissions remain starting-point ev
 The default teaching rhythm that the teacher workspace must make easy:
 
 1. **After each teaching week**, the teacher opens the batch view, which shows each student's current qualified targets and a suggested practice set.
-2. **One click assigns** batch targeted practice; each student receives material for their own target (section 15F).
+2. **One click assigns** batch targeted practice; each student receives material for their own target (section 15F). From 2.9.0 the platform also allocates targeted practice by itself under section 15H; the teacher's one-click assignment stays for anything further.
 3. **Students practise.** Objective items are marked instantly. Writing and Speaking get AI first-pass feedback (section 10.5).
 4. **The teacher confirms** productive-skill observations in a short weekly review queue.
 5. **The record updates.** Fresh checks and mocks update the record automatically (section 12A). The batch view highlights constructs shared by several students and suggests the matching extension lesson (Lessons Bible LB-10).
@@ -1744,6 +1747,35 @@ The class may proceed through shared lessons while individual students finish in
 Fresh follow-up work may check transfer only after its content, exposure, mapping, difficulty and delivery are reviewed for the intended claim. Freshness alone does not establish comparability or improvement. All section 8A policies still apply. Course milestones and monthly reviews schedule decisions; they cannot manufacture evidence, report attendance or imply a band increase. Teaching packs must distinguish privately prepared drafts from reviewed/released materials under sections 6 and 15E.
 
 No answer-save, scoring, recommendation automation, numerical threshold, content approval or release authority is introduced here. This policy defines the handoff; implementation and human review must be recorded separately.
+
+---
+
+## 15H. Automatic targeted practice (policy bh-auto-targeted-v1, provisional) — 2.9.0
+
+**Owner-authorized (2026-12-15 23:03 and 2026-12-16 00:33 Asia/Bishkek).** The owner reported that targeted practice "was supposed to be automatically assigned based on the mistakes and what suits the user and their level to improve in each skill", chose **everyone** as the learners who receive it and **all results** as the place mistakes are read from, and approved the eight rules below as written. This section changes who may start a targeted-practice allocation. It changes no evidence, scoring, band, confidence or improvement rule.
+
+**What changes.** Until 2.8.4 a targeted task reached a student only after a teacher confirmed the target and assigned it (sections 8A.6, 15B.5, 15F), and learners without a school received none. From 2.9.0 the platform may also allocate targeted practice by itself, under this policy. Teacher assignment is unchanged and stays available.
+
+1. **Who.** Every learner with full IELTS access: a school IELTS seat or IELTS Prime. A learner limited to the free first unit receives none.
+2. **What starts an allocation.** Only a construct whose state under the registered learning policy (section 8A.4A, or its successor) is possible difficulty, repeated difficulty, difficulty observed again or a persistent-difficulty candidate. The policy's own minimum applies: at least two opportunities in one source with accuracy at or below 50%. One missed question never starts an allocation. A tested skill is never treated as the weakest skill (section 16.3). No threshold outside the registered policy may be invented for this section.
+3. **Where mistakes are read from.** Server-marked starting checks, paper and computer mocks, and earlier targeted tasks, exactly as the learning record already reads them. A learner's **first, unassisted attempt** at a course or practice-bank Listening or Reading set whose items carry approved primary mappings (section 7.5) may also start an allocation. That attempt is used for choosing practice only: it stays practice, and is never evidence of strength, improvement, resolution or a band (section 8A.3).
+4. **What is allocated.** Only a reviewed, publicly released targeted task of the same skill whose questions are mapped to that construct, that the learner has never been allocated, and that passes every existing allocation gate (release, originality, practice boundary, section 15F). Never a screener, never a mock, never an independent check: automatic allocations are **guided practice**. When no such task exists nothing is allocated and the construct is recorded as a **practice bank gap** (section 7.5). An unrelated task is never substituted.
+5. **How much.** At most three open automatic allocations per learner and at most one per skill. Nothing is allocated automatically while the learner has three or more targeted tasks not yet started, from any origin. The next allocation is made after one is submitted. Constructs are served in the order of section 15B.3: persistent candidate, repeated difficulty, difficulty observed again, possible difficulty, and the newest evidence first within each.
+6. **The teacher's role.** No teacher confirmation is needed before an automatic allocation. Teachers see each one marked **Chosen by Brains Heist**, with its construct and the source it came from, and may remove one that has not been started, or assign their own. A removed construct is not allocated again automatically for 30 days. Teacher review, feedback and every teacher-only decision (persistent, resolved, bands, estimates, sharing) are unchanged.
+7. **What the learner sees.** The task carries **Chosen for you** and a plain reason naming the source and the skill focus, for example "Chosen from your Reading check: matching headings". No taxonomy code, policy name, percentage, band or level appears. The wording never says weak, weakness, failing or behind.
+8. **What does not change.** Completing an automatic task is participation, not proof of learning (section 8A.6). Its results are guided practice in the learning record. It never produces an indicative range, a readiness estimate, an improvement label or a resolved state. Persistent difficulty and resolved still need teacher confirmation. For learners without a school it never implies that a teacher will review anything (section 10.6).
+
+**Level.** Targeted tasks carry a construct mapping but no reviewed difficulty level, so this version matches by construct only. No level is inferred from a score, a band range, a course position or a task title. Matching by level needs a reviewed level on each task and its own revision.
+
+**Writing and Speaking.** For learners with a school teacher, a teacher-confirmed observation starts an allocation as before, and Brains Heist practice feedback may also choose the next Writing or Speaking practice task. For learners without a school, Brains Heist practice feedback (section 10.6) may choose the next practice task. In both cases the feedback is still not evidence, not a band and not part of the learning record: the only thing it may do here is choose which practice comes next. With fewer than three released targeted tasks for a Writing or Speaking construct, the result is usually a practice bank gap.
+
+**Record.** Every automatic allocation stores its origin (automatic), policy version, construct, the source references and state that caused it, the task and its exact content hash, and the time. The record is append-only. A changed mapping, a voided source or a corrected score never rewrites an allocation already made; it only changes what is allocated next. Nothing is allocated for a banned or inactive account, outside the learner's entitlement, or across schools (section 5.3).
+
+**How it runs.** Allocation is bounded, idempotent background or on-demand work per learner, never part of an answer-save or scoring transaction (sections 8A.8, 13.1). Two runs for one learner at the same moment produce one allocation, not two.
+
+**Acceptance.** One miss allocates nothing; a single low source of two or more opportunities allocates one task; an exposed task is never allocated again; a screener or independent check is never allocated; a construct with no released task records a gap; the caps hold under concurrent runs; a teacher removal is respected for 30 days; a learner without full access receives nothing; a learner without a school is never shown teacher wording; no label, band or improvement claim is produced; cross-school and banned accounts fail closed. The first release is a named-user pilot on the standing pilot account (AGENTS.md) before any wider release. Applicable section 13 obligations remain; this section certifies no capacity.
+
+**Review.** Provisional. Review with the section 8A.4A policy, and no later than 2027-03-01, using how many automatic tasks were started and finished and the practice-effect view.
 
 ---
 
@@ -2225,6 +2257,20 @@ The owner requested consistent course Bibles and preparation of Lesson 2 after t
 Affected components to review: teacher lesson packs, course inventory, intake/catch-up and planning sheets, future school-scoped lesson library and report handoff. No migration, live release, change to existing attempts/reviews, or capacity claim follows. Lesson 2 content remains a private review draft until its exact-version gates pass.
 
 ---
+
+### 22.33 Revision record — v2.9.0 (2026-12-16)
+
+**Authority.** On 2026-12-15 (22:56–23:03 Asia/Bishkek) the owner wrote that targeted practice "was supposed to be automatically assigned based on the mistakes and what suits the user and their level to improve in each skill", and answered that everyone should receive it and that mistakes should be read from "all and anywhere". On 2026-12-16 (00:33) the owner approved the eight rules of section 15H as written ("yes"), including letting Brains Heist feedback choose Writing and Speaking practice for learners without a school.
+
+**Why the old rules were insufficient.** A live read on 2026-12-15 found 284 targeted allocations for 25 students, all teacher-assigned, of which 225 had never been started, and no targeted practice at all for learners without a school, who are the programme's main market. The matching already existed for teachers (the batch view computes each student's policy states and the mapped practice for them) but nothing reached a learner until a teacher pressed assign.
+
+**What changed.** New section 15H, policy bh-auto-targeted-v1 (provisional). One sentence each added to sections 8A.6, 10.6, 15B.1 and 15B.5 pointing to it.
+
+**What did not change.** No scoring policy, mark, band, range, confidence, learning-policy threshold, evidence qualification, improvement or persistence rule, teacher-only decision, content release gate, originality gate, screener boundary or access rule. Automatic allocations are guided practice. Brains Heist feedback is still never evidence. No official IELTS format, scoring or criterion is touched, so no public source was rechecked.
+
+**Known limits.** Matching is by construct only; no difficulty level exists on targeted tasks. On 2026-12-15 the released targeted bank held 93 Reading, 24 Listening, 2 Writing and 2 Speaking tasks, so Writing and Speaking will mostly record practice bank gaps.
+
+**Implementation to review.** `private.ielts_learning_allocations` (origin, nullable teacher), the functions that read it, `private.ielts_student_construct_sources`, `private.ielts_policy_v1_state`, the allocation gates and triggers, the student Targeted tab, Home's next step and the teacher practice history. This revision is the contract; it activates nothing by itself. Each stage is released to the pilot account first.
 
 ### 22.32 Revision record — v2.8.4 (2026-12-10)
 
