@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { IELTS_COURSE_ROUTE, cachedIeltsCourseState, fetchIeltsCourseState, type IeltsCourseState } from '../../../../services/ieltsCourseService';
+import { IELTS_MOCKS_ROUTE, fetchMockHome, type MockHomeEntry } from '../../../../services/ieltsMockCbtService';
 import { useIeltsAudience } from '../../../lib/ieltsAudience';
 import { useSpeakingMocks } from './IeltsSpeakingMockWork';
 import { openSet, openTargeted, useIeltsStudentWork } from './useIeltsStudentWork';
@@ -24,6 +25,14 @@ export default function IeltsJourneyAllWork() {
   useEffect(() => {
     let alive = true;
     fetchIeltsCourseState().then((c) => { if (alive) setCourse(c); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, []);
+
+  // Computer mock tests; a failed read just leaves the row out.
+  const [mockTests, setMockTests] = useState<MockHomeEntry[]>([]);
+  useEffect(() => {
+    let alive = true;
+    fetchMockHome().then((e) => { if (alive) setMockTests(e ?? []); }).catch(() => undefined);
     return () => { alive = false; };
   }, []);
 
@@ -57,6 +66,13 @@ export default function IeltsJourneyAllWork() {
     const sent = mockList.filter((m) => m.state === 'finished').length;
     const checked = mockList.filter((m) => m.state === 'reviewed').length;
     rows.push({ key: 'mock', title: 'Speaking practice mock', state: parts([ready > 0 && `${ready} not started`, going > 0 && `${going} started`, sent > 0 && `${sent} sent, waiting for your teacher`, checked > 0 && `${checked} checked by your teacher`]), label: 'Open the mock', to: '/ielts/speaking-mock' });
+  }
+  const sittings = mockTests.flatMap((e) => e.attempts ?? []);
+  const toStart = mockTests.filter((e) => e.available && !(e.attempts ?? []).some((a) => a.status === 'in_progress')).length;
+  if (sittings.length || toStart) {
+    const going = sittings.filter((a) => a.status === 'in_progress').length;
+    const finished = sittings.filter((a) => a.status === 'completed').length;
+    rows.push({ key: 'mocktests', title: 'Mock tests', state: parts([toStart > 0 && `${toStart} open to start`, going > 0 && `${going} started`, finished > 0 && `${finished} finished`]), label: 'Open mock tests', to: IELTS_MOCKS_ROUTE });
   }
   if (rows.length === 0) return null;
 

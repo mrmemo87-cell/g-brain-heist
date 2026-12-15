@@ -36,3 +36,14 @@ test('no step promises a mark, a band or improvement',()=>{
  const steps=[{...none,goingTasks:[task({status:'in_progress'})]},{...none,newTasks:[task()]},{...none,course},{...none,waitingReview:1},none,{...none,openCheck:{skill:'writing',route:'/ielts/writing-screener'}}].map(pickIeltsNextStep);
  for(const s of steps)assert.doesNotMatch([s.eyebrow,s.title,s.detail,s.label].join(' '),/band|score|improv|level|ready for/i);
 });
+
+// "Back" from a practice task returns to where it was opened from (owner report 2026-12-15: wrong buttons).
+const exitOut=await build({stdin:{contents:`export{ieltsPracticeExit}from'./src/pages/ielts/ieltsPracticeExit';`,loader:'ts',resolveDir:process.cwd()},bundle:true,format:'esm',write:false,define:{'import.meta':JSON.stringify({env:{VITE_SUPABASE_URL:'https://test.supabase.co',VITE_SUPABASE_ANON_KEY:'test-key'}})},logLevel:'silent'});
+const {ieltsPracticeExit}=await import('data:text/javascript;base64,'+Buffer.from(exitOut.outputFiles[0].text).toString('base64'));
+test('a task opened from an assignment goes back to that assignment, from a course unit to the unit, otherwise Home',async()=>{
+ assert.deepEqual(ieltsPracticeExit(null,'a b'),{route:'/ielts/practice/assigned?assignment=a%20b',label:'Back to assignment'});
+ assert.deepEqual(ieltsPracticeExit(4,'set'),{route:'/ielts/course/4',label:'Back to unit'});
+ assert.deepEqual(ieltsPracticeExit(null,null),{route:'/ielts',label:null});
+ const {readFileSync}=await import('node:fs');
+ for(const page of ['ReadingPractice','ListeningPractice','WritingPractice','SpeakingPractice'])assert.match(readFileSync(`src/pages/ielts/${page}.tsx`,'utf8'),/ieltsPracticeExit\(courseUnitId, assignmentId\)/,page+' uses the shared exit');
+});

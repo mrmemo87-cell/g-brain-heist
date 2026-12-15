@@ -9,6 +9,7 @@ import { supabase } from '../../../services/supabaseClient';
 import { ensureIeltsProfile, getUserTier, isIeltsPrime } from '../../../services/ieltsService';
 import { rpcIeltsPracticeMarkItemCompleted, rpcIeltsPracticeMarkItemSubmitted, type IeltsPracticeAssignmentProgress } from '../../../services/ieltsPracticeAssignmentService';
 import { AssignmentCompletionStatus, readIeltsPracticeAssignmentContext } from './assignmentPracticeUi';
+import { ieltsPracticeExit } from './ieltsPracticeExit';
 import IeltsPracticeAiFeedback from '../../components/ielts/IeltsPracticeAiFeedback';
 import { useIeltsAudience } from '../../lib/ieltsAudience';
 import { downloadOwnRecording } from '../../../services/ieltsPracticeFeedback';
@@ -41,10 +42,10 @@ const SpeakingPractice: React.FC = () => {
   const ieltsAudience = useIeltsAudience();
   // Opened from the self-paced course? Then every exit returns to that unit.
   const courseUnitId = readIeltsCourseUnitFromSearch();
-  const exitRoute = courseUnitId ? ieltsCourseUnitRoute(courseUnitId) : '/ielts';
-  const exitLabel = courseUnitId ? 'Back to unit' : null;
   const assignmentContext = readIeltsPracticeAssignmentContext();
   const { assignmentId, assignmentItemId } = assignmentContext;
+  // Every exit returns to where the task was opened from: the course unit, the teacher's assignment, or Home.
+  const { route: exitRoute, label: exitLabel } = ieltsPracticeExit(courseUnitId, assignmentId);
   const practiceMode = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '').get('mode');
   const isExamStyleMode = practiceMode === 'exam' || practiceMode === 'controlled_exam';
   

@@ -17,6 +17,7 @@ import {
 import { stopBackgroundMusic, resumeBackgroundMusic } from '../../../services/audioService';
 import { rpcIeltsPracticeMarkItemCompleted, rpcIeltsPracticeMarkItemSubmitted, type IeltsPracticeAssignmentProgress } from '../../../services/ieltsPracticeAssignmentService';
 import { AssignmentCompletionStatus, readIeltsPracticeAssignmentContext } from './assignmentPracticeUi';
+import { ieltsPracticeExit } from './ieltsPracticeExit';
 import { ieltsCourseUnitRoute, readIeltsCourseUnitFromSearch } from '../../../services/ieltsCourseService';
 import type { IELTSReadingQuestion } from '../../../types';
 import { toRawScoreResult } from '../../lib/ieltsPracticeScoring';
@@ -31,10 +32,10 @@ const ReadingPractice: React.FC = () => {
   const navigate = useNavigate();
   // Opened from the self-paced course? Then every exit returns to that unit.
   const courseUnitId = readIeltsCourseUnitFromSearch();
-  const exitRoute = courseUnitId ? ieltsCourseUnitRoute(courseUnitId) : '/ielts';
-  const exitLabel = courseUnitId ? 'Back to unit' : null;
   const assignmentContext = readIeltsPracticeAssignmentContext();
   const { assignmentId, assignmentItemId } = assignmentContext;
+  // Every exit returns to where the task was opened from: the course unit, the teacher's assignment, or Home.
+  const { route: exitRoute, label: exitLabel } = ieltsPracticeExit(courseUnitId, assignmentId);
   
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, string>>({});
