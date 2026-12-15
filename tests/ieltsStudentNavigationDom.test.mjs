@@ -1,7 +1,7 @@
 import {JSDOM,VirtualConsole} from 'jsdom';
 import test from 'node:test';import assert from 'node:assert/strict';import {build} from 'esbuild';import {randomUUID} from 'node:crypto';
 const task={id:'00000000-0000-0000-0000-000000000201',title:'Pottery workshop',skill:'listening',purpose:'guided_practice',status:'in_progress',reviewed:false,reason:'Practise checking the final confirmed detail.',due_at:null};
-const bundle=await build({stdin:{contents:`import React from 'react';import{createRoot}from'react-dom/client';import{RouterProvider,createBrowserRouter}from'./src/lib/router';import{ supabase }from'./services/supabaseClient';import Home from './src/pages/ielts/IeltsHome';import Targeted from './src/pages/ielts/IeltsLearningPractice';import Assigned from './src/pages/ielts/IeltsAssignedPractice';const user={id:'00000000-0000-0000-0000-000000000001'};supabase.auth.getSession=async()=>({data:{session:{user}}});supabase.auth.getUser=async()=>({data:{user}});supabase.auth.onAuthStateChange=()=>({data:{subscription:{unsubscribe(){}}}});createRoot(document.getElementById('root')).render(<RouterProvider router={createBrowserRouter([{path:'/ielts',element:<Home/>},{path:'/ielts/practice/targeted',element:<Targeted/>},{path:'/ielts/practice/targeted/:id',element:<h1>Task opened</h1>},{path:'/ielts/practice/assigned',element:<Assigned/>}])}/>);`,loader:'tsx',resolveDir:process.cwd()},bundle:true,format:'iife',write:false,loader:{'.css':'empty'},define:{'import.meta':JSON.stringify({env:{VITE_SUPABASE_URL:'https://test.supabase.co',VITE_SUPABASE_ANON_KEY:'test-key'}})},logLevel:'silent'});
+const bundle=await build({stdin:{contents:`import React from 'react';import{createRoot}from'react-dom/client';import{RouterProvider,createBrowserRouter}from'./src/lib/router';import{ supabase }from'./services/supabaseClient';import Home from './src/pages/ielts/IeltsHome';import Targeted from './src/pages/ielts/IeltsLearningPractice';import Assigned from './src/pages/ielts/IeltsAssignedPractice';import AllWork from './src/components/ielts/student/IeltsJourneyAllWork';const user={id:'00000000-0000-0000-0000-000000000001'};supabase.auth.getSession=async()=>({data:{session:{user}}});supabase.auth.getUser=async()=>({data:{user}});supabase.auth.onAuthStateChange=()=>({data:{subscription:{unsubscribe(){}}}});createRoot(document.getElementById('root')).render(<RouterProvider router={createBrowserRouter([{path:'/ielts',element:<Home/>},{path:'/ielts/practice/targeted',element:<Targeted/>},{path:'/ielts/practice/targeted/:id',element:<h1>Task opened</h1>},{path:'/ielts/practice/assigned',element:<Assigned/>},{path:'/ielts/journey-all-work',element:<AllWork/>}])}/>);`,loader:'tsx',resolveDir:process.cwd()},bundle:true,format:'iife',write:false,loader:{'.css':'empty'},define:{'import.meta':JSON.stringify({env:{VITE_SUPABASE_URL:'https://test.supabase.co',VITE_SUPABASE_ANON_KEY:'test-key'}})},logLevel:'silent'});
 async function mount({path='/ielts',independentNav=false,failPractice=false,denyCapability=false,optionalTools=false,tasks=[task],waiting=0,mocks=[],failMocks=false}={}){
  const calls=[],errors=[],vc=new VirtualConsole();vc.on('jsdomError',e=>errors.push(e.message));
  const dom=new JSDOM('<div id="root"></div>',{url:'http://localhost'+path,runScripts:'outside-only',pretendToBeVisual:true,virtualConsole:vc}),w=dom.window;
@@ -114,4 +114,32 @@ test('every group on Assignments and Targeted starts folded closed; a set opened
  assert.deepEqual(groups.map(g=>g.open),groups.map(()=>false));
  assert.match(groups.find(g=>g.textContent.includes('To do')).querySelector('summary').textContent,/To do\s*1/);
  t.dom.window.close();
+});
+
+test('Home shows one next step chosen from real work: the started task first, the course when nothing else is waiting',async()=>{
+ const m=await mount();try{await m.wait(()=>m.w.document.querySelector('[data-next-step]'));
+  const next=m.w.document.querySelector('[data-next-step]');assert.equal(next.getAttribute('data-next-step'),'continue');
+  assert.match(next.textContent,/Your next step/);assert.match(next.querySelector('h2').textContent,/Pottery workshop/);assert.doesNotMatch(next.textContent,/Then \d+ more/);
+  assert.equal(m.w.document.querySelectorAll('[data-next-step]').length,1);assert.equal(m.calls.filter(c=>c==='rpc_ielts_course_state').length,1,'the course card reuses the one course read');
+  next.querySelector('.isn-next-action').click();await m.wait(()=>m.w.location.pathname.endsWith(task.id));assert.deepEqual(m.errors,[]);
+ }finally{m.dom.window.close();}
+ const e=await mount({tasks:[]});try{await e.wait(()=>e.w.document.querySelector('[data-next-step="course"]'));
+  const next=e.w.document.querySelector('[data-next-step]');assert.match(next.textContent,/Unit 1 · Welcome: how IELTS works/);assert.match(next.textContent,/Start the course/);
+  next.querySelector('.isn-next-action').click();await e.wait(()=>e.w.location.pathname==='/ielts/course/1');
+ }finally{e.dom.window.close();}
+ const many=await mount({tasks:[task,{...task,id:'n1',title:'Second',status:'assigned'},{...task,id:'n2',title:'Third',status:'assigned'}]});try{await many.wait(()=>many.w.document.querySelector('[data-next-step="continue"]'));
+  assert.match(many.w.document.querySelector('[data-next-step]').textContent,/Then 2 more things below/);
+ }finally{many.dom.window.close();}
+});
+test('Journey lists every kind of work with its true state and never calls sent work done',async()=>{
+ const tasks=[task,{...task,id:'a1',status:'assigned'},{...task,id:'s1',status:'submitted'},{...task,id:'r1',status:'submitted',reviewed:true}];
+ const m=await mount({path:'/ielts/journey-all-work',tasks,mocks:[{assignment_id:'00000000-0000-0000-0000-0000000000f1',title:'Mock B',assigned_at:'2026-11-23T00:00:00Z',session_id:null,state:'finished'}]});
+ try{await m.wait(()=>m.w.document.querySelector('[data-work="targeted"]')&&m.w.document.querySelector('[data-work="mock"]')&&m.w.document.querySelector('[data-work="course"]'));
+  const row=k=>m.w.document.querySelector(`[data-work="${k}"]`);
+  assert.match(row('course').textContent,/0 of 20 units finished · next: Unit 1/);assert.match(row('course').querySelector('button').textContent,/Open course/);
+  assert.match(row('targeted').textContent,/1 not started · 1 started · 1 sent, waiting for your teacher · 1 with teacher feedback/);
+  assert.match(row('mock').textContent,/1 sent, waiting for your teacher/);assert.equal(row('sets'),null,'a kind of work the student does not have is not listed');
+  assert.doesNotMatch(m.w.document.querySelector('[data-journey-all-work]').textContent,/done|complete|band|score|improv/i);
+  row('targeted').querySelector('button').click();await m.wait(()=>m.w.location.pathname==='/ielts/practice/targeted');
+ }finally{m.dom.window.close();}
 });

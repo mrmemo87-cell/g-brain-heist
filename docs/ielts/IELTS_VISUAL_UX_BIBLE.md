@@ -1,8 +1,8 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.27.2
-**Effective date:** 2026-12-10\
+**Version:** 1.28.0
+**Effective date:** 2026-12-15\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
 
@@ -377,6 +377,16 @@ Every rule below applies to both kinds unless it names one. A first sitting read
 - **Not yet.** No printing or download in this view; the class report keeps those.
 - **Acceptance.** DOM tests cover opening from Students, the squares and their summary, task, quiet, mock and summary text, the student page, repeats, the absence of improvement words, the mock table, the units list, the range toggle and Back. Rendered checks at 375, 768 and 1440 px remain to be recorded.
 
+### 13.18 One next step on Home and Journey; all work on Journey (Diagnostic Bible section 15B.1) — v1.28.0
+
+- **Home.** Under the greeting, one card: "Your next step · …", the title of that piece of work, one line of detail and one action. It is chosen from the student's real work in this order: a started Speaking practice mock, a started task or assignment (soonest due first), teacher feedback not opened yet, new work (soonest due date first, then the mock, an assignment, a targeted task), a starting check the student can open alone, the next unlocked course unit, then "Your teacher is checking N pieces of work" or "You are up to date". When other work is also waiting it adds "Then N more things below". It shows no card while work is loading or when the targeted read failed.
+- **Course card.** The "Your route to IELTS" card sits under the next step and reuses the same course read. It is left out when the course is itself the next step.
+- **Journey.** "Your next step" names the same piece of work as Home when the student has started work, unopened feedback or new work. A starting check that is open or timed out still comes first. Learners without a school keep their own next step.
+- **All your work.** Under Journey's next step: one row per kind of work the student has (Course, Assignments from your teacher, Targeted tasks, Tasks waiting for your starting checks, Speaking practice mock), each with counts by true state and one action to its tab. A kind the student does not have is not listed. Sent work reads "sent, waiting for your teacher", never done or complete. No marks, bands or judgments appear in this list.
+- **Unchanged.** Groups on Assignments and Targeted stay folded closed (13.14, 1.23.2). The rest of Home and Journey is unchanged.
+- **Words.** Never band, score, level, improving or ready in the next step or the list.
+- **Acceptance.** `tests/ieltsNextStep.test.mjs` covers the order, routes and wording; `tests/ieltsStudentNavigationDom.test.mjs` covers the card on Home, the single course read and the Journey list. Rendered checks so far: sample data at 390 and 1280 px. Checks with a real student account at 375, 768 and 1440 px remain to be recorded.
+
 ## 14. Native app motivation layer — v1.4.0
 
 This section applies **only inside the installed iPhone and Android apps** (`isNativeApp()`). The website keeps sections 12.4 and 13.6 unchanged. Where this section allows more than 12.4 or 13.6, it overrides them for the app only.
@@ -416,6 +426,10 @@ Owner request after a worst-behaviour test of the Speaking practice mock (2026-1
 ### 14.40 Revision record — 1.27.2 (2026-12-10)
 
 Owner question about one student's progress page (2026-12-09), findings confirmed the same day. Section 13.17 student view: mock sections join the Listening and Reading cards, one paper sitting is one column, and the two counters are reworded (Diagnostic Bible 2.8.4 section 15.1A). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
+### 14.41 Revision record — 1.28.0 (2026-12-15)
+
+Owner report (2026-12-15): users find IELTS navigation unclear ("unclear what to do next") and the Journey "not accurate or clear" with missing results. Owner approval of the preview the same day. New section 13.18: one next step on Home, the same step on Journey, and an "All your work" list on Journey. It presents work the student already has under Diagnostic Bible 2.8.4 section 15B.1; it assigns nothing, scores nothing and changes no access, assessment or evidence rule. The owner's 2026-11-23 instruction to keep Assignments and Targeted groups folded closed stands.
 
 ### 14.37 Revision record — 1.26.1 (2026-11-30)
 
