@@ -4,6 +4,7 @@ import {
   ARABIC_BOOK_LEVELS,
   ARABIC_L3_BOOKS,
   ARABIC_L4_BOOKS,
+  ARABIC_L5_BOOKS,
   ARABIC_KG_BOOKS,
   ARABIC_ADULT_BOOKS,
   arabicLessonStars,
@@ -98,7 +99,7 @@ const ArabicBooksPage: React.FC = () => {
     return () => window.removeEventListener('message', onMsg);
   }, []);
 
-  const play = async (level: 'l1' | 'l2' | 'l3' | 'l4', c: number, n: number) => {
+  const play = async (level: 'l1' | 'l2' | 'l3' | 'l4' | 'l5', c: number, n: number) => {
     const key = `${level}-${c}-${n}`; setBusy(key); setError(null);
     try { setPlayer(await arabicLessonUrl(level, c, n)); }
     catch (e) { setError(e instanceof Error ? e.message : 'تعذّر فتح الدرس.'); }
@@ -284,7 +285,7 @@ const ArabicBooksPage: React.FC = () => {
           <div className="grid">
             {ARABIC_L4_BOOKS.map((b) => {
               const path = `l4/${b.kind}.pdf`;
-              const fname = `العربية-للأطفال-${b.title.replace(/\s+/g, '-')}-المستوى-الثالث.pdf`;
+              const fname = `العربية-للأطفال-${b.title.replace(/\s+/g, '-')}-المستوى-الرابع.pdf`;
               return <article key={path} className="bk" style={{ ['--c' as string]: b.color } as React.CSSProperties}>
                 <div className="cv">{covers[`l4/${b.kind}-cover.jpg`] ? <img src={covers[`l4/${b.kind}-cover.jpg`]} alt={b.title} loading="lazy" /> : '📘'}</div>
                 <div className="t">{b.title}</div>
@@ -319,6 +320,48 @@ const ArabicBooksPage: React.FC = () => {
             <a className="btn" style={{ marginTop: 0, textDecoration: 'none', background: '#1E6FD9' }} href="/arabic-kids/l4/c5/1.html" target="_blank" rel="noreferrer">🎧 5. اِخْتِرَاعَاتٌ عَجِيبَةٌ</a>
             <a className="btn" style={{ marginTop: 0, textDecoration: 'none', background: '#1E6FD9' }} href="/arabic-kids/l4/c6/1.html" target="_blank" rel="noreferrer">🎧 6. رِحْلَةٌ فِي الْوَطَنِ الْعَرَبِيِّ</a>
             <a className="btn" style={{ marginTop: 0, textDecoration: 'none', background: '#1E6FD9' }} href="/arabic-kids/l4/c7/1.html" target="_blank" rel="noreferrer">🎧 7. صَحِيفَةُ الصَّفِّ</a>
+          </p>
+        </section>
+        <section>
+          <h2 className="lvl">المستوى الخامس</h2>
+          <div className="grid">
+            {ARABIC_L5_BOOKS.map((b) => {
+              const path = `l5/${b.kind}.pdf`;
+              const fname = `العربية-للأطفال-${b.title.replace(/\s+/g, '-')}-المستوى-الخامس.pdf`;
+              return <article key={path} className="bk" style={{ ['--c' as string]: b.color } as React.CSSProperties}>
+                <div className="cv">{covers[`l5/${b.kind}-cover.jpg`] ? <img src={covers[`l5/${b.kind}-cover.jpg`]} alt={b.title} loading="lazy" /> : '📘'}</div>
+                <div className="t">{b.title}</div>
+                <div className="acts">
+                  <button disabled={busy === path} onClick={() => void open(path)}>{busy === path ? '…' : 'افتح'}</button>
+                  <button className="o" disabled={busy === path + ':d'} onClick={() => void open(path, fname)}>{busy === path + ':d' ? '…' : 'تنزيل'}</button>
+                </div>
+              </article>;
+            })}
+          </div>
+          <div className="games" data-tick={starTick}>
+            <h3>🎮 رِحْلَةُ مِيمُو · المستوى الخامس</h3>
+            <p>لعبة تفاعلية لكل درس: ست محطات مع الصوت. تُحفظ النجوم على هذا الجهاز.</p>
+            <div className="gch">
+              {MIMO_LESSONS.l5.map((ch, ci) => <div className="gc" key={ci}>
+                <b>{ci + 1}. {ch.title}</b>
+                {ch.lessons.map((ls, li) => {
+                  const s = arabicLessonStars('l5', ci + 1, li + 1); const key = `l5-${ci + 1}-${li + 1}`;
+                  return <button key={li} className="gl" disabled={busy === key} onClick={() => void play('l5', ci + 1, li + 1)}>
+                    <i>{ls.tag.length <= 2 ? ls.tag : li + 1}</i><span>{busy === key ? '…' : ls.title}</span><small>{s ? `⭐ ${s}/18` : ''}</small>
+                  </button>;
+                })}
+              </div>)}
+            </div>
+          </div>
+          <p style={{ margin: '12px 0 4px' }}>صفحات الصوت لكل فصل (نفسها التي تفتحها رموز QR في كتاب الطالب):</p>
+          <p style={{ display: 'flex', flexWrap: 'wrap', gap: 10, margin: '6px 0 0' }}>
+            <a className="btn" style={{ marginTop: 0, textDecoration: 'none', background: '#1E6FD9' }} href="/arabic-kids/l5/c1/1.html" target="_blank" rel="noreferrer">🎧 1. فِي الصَّفِّ الْخَامِسِ</a>
+            <a className="btn" style={{ marginTop: 0, textDecoration: 'none', background: '#1E6FD9' }} href="/arabic-kids/l5/c2/1.html" target="_blank" rel="noreferrer">🎧 2. صِحَّتِي أَوَّلًا</a>
+            <a className="btn" style={{ marginTop: 0, textDecoration: 'none', background: '#1E6FD9' }} href="/arabic-kids/l5/c3/1.html" target="_blank" rel="noreferrer">🎧 3. الطَّقْسُ وَالْفُصُولُ</a>
+            <a className="btn" style={{ marginTop: 0, textDecoration: 'none', background: '#1E6FD9' }} href="/arabic-kids/l5/c4/1.html" target="_blank" rel="noreferrer">🎧 4. الْمِهَنُ</a>
+            <a className="btn" style={{ marginTop: 0, textDecoration: 'none', background: '#1E6FD9' }} href="/arabic-kids/l5/c5/1.html" target="_blank" rel="noreferrer">🎧 5. حِكَايَاتٌ مِنَ التُّرَاثِ</a>
+            <a className="btn" style={{ marginTop: 0, textDecoration: 'none', background: '#1E6FD9' }} href="/arabic-kids/l5/c6/1.html" target="_blank" rel="noreferrer">🎧 6. عَالَمُ الْبِحَارِ</a>
+            <a className="btn" style={{ marginTop: 0, textDecoration: 'none', background: '#1E6FD9' }} href="/arabic-kids/l5/c7/1.html" target="_blank" rel="noreferrer">🎧 7. رِحْلَةٌ إِلَى الْفَضَاءِ</a>
           </p>
         </section>
         <section>
