@@ -86,7 +86,7 @@ export default function IeltsBatchPracticeEffect({ batchId, onPrepare }: { batch
               r.pending_checks.length
                 ? <p>Fresh check {r.pending_checks.map((c) => c.display_code ?? c.title).join(', ')} is assigned and not done yet.</p>
                 : r.fresh_checks.length
-                  ? <IeltsButton onClick={() => onPrepare({ task: r.fresh_checks[0].code, students: [r.student_id], reason: `Fresh check after practice on ${r.skill_name}.` })}>Prepare fresh check {r.fresh_checks[0].display_code ?? r.fresh_checks[0].title}</IeltsButton>
+                  ? <p className="ix-muted">A fresh check exists for this skill. Brains Heist will give it; teachers no longer assign targeted tasks.</p>
                   : <p className="ix-muted">No fresh check exists for this skill yet (content gap).</p>
             )}
           </li>)}

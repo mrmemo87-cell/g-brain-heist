@@ -46,14 +46,6 @@ test('unified desk separates shared feedback from completed work, filters and pa
 test('history failure is explicit and never says no assignments',async()=>{
  const m=await mount('desk',{fail:true});try{assert.match(m.w.document.body.textContent,/assignments are safe/);assert.doesNotMatch(m.w.document.body.textContent,/No assignments match/);assert.ok(m.button('Refresh history'));}finally{m.w.root.unmount();m.dom.window.close();}
 });
-test('targeted picker opens existing work, blocks active duplicates and exposed independent checks',async()=>{
- const m=await mount('targeted');try{m.change(m.w.document.querySelector('textarea'),'A useful practice reason.');assert.equal(m.button('Confirm and assign').disabled,true);assert.ok(m.button('Open existing assignment →'));m.button('Open existing assignment →').click();assert.equal(m.w.location.pathname,'/ielts/practice/targeted/existing');assert.equal(m.calls.some(c=>c.fn==='rpc_ielts_learning_allocate'),false);}finally{m.w.root.unmount();m.dom.window.close();}
- const fresh=await mount('targeted',{purpose:'independent_check',prior:{...usage,active_count:0}});try{await fresh.wait(()=>fresh.w.document.body.textContent.includes('Choose a different fresh check'));fresh.change(fresh.w.document.querySelector('textarea'),'A useful practice reason.');assert.equal(fresh.button('Confirm and assign').disabled,true);}finally{fresh.w.root.unmount();fresh.dom.window.close();}
-});
-test('guided repeat needs explicit confirmation; unavailable history preserves wording and blocks assignment',async()=>{
- const m=await mount('targeted',{prior:{...usage,active_count:0,submitted_count:1,shared_count:1}});try{m.change(m.w.document.querySelector('textarea'),'A useful practice reason.');await m.wait(()=>m.w.document.querySelector('input[type=checkbox]'));assert.equal(m.button('Confirm and assign').disabled,true);m.w.document.querySelector('input[type=checkbox]').click();await m.wait(()=>!m.button('Confirm and assign').disabled);}finally{m.w.root.unmount();m.dom.window.close();}
- const f=await mount('targeted',{fail:true});try{f.change(f.w.document.querySelector('textarea'),'Keep this practice reason.');assert.equal(f.button('Confirm and assign').disabled,true);assert.ok(f.button('Retry history check'));assert.equal(f.w.document.querySelector('textarea').value,'Keep this practice reason.');}finally{f.w.root.unmount();f.dom.window.close();}
-});
 test('school picker shows recipient-scoped use and requires an intentional repeat before creating',async()=>{
  const m=await mount('school');try{
  m.button('New assignment').click();await m.wait(()=>m.w.document.querySelector('[data-testid="ielts-practice-class-select"]'));
@@ -66,29 +58,6 @@ test('school picker shows recipient-scoped use and requires an intentional repea
  assert.equal(m.calls.filter(c=>c.fn==='rpc_ielts_teacher_material_usage').every(c=>c.args.p_class==='class'&&c.args.p_student===null),true);
  assert.equal(m.calls.some(c=>c.fn==='rpc_ielts_practice_create_assignment'),false);m.button('Previous step').click();await m.wait(()=>m.w.document.querySelector('[data-testid="ielts-practice-content-picker-0"]'));m.button('Previous step').click();await m.wait(()=>m.w.document.querySelector('[data-testid="ielts-practice-class-select"]'));m.change(m.w.document.querySelector('[data-testid="ielts-practice-class-select"]'),'');m.button('Continue').click();await m.wait(()=>m.w.document.body.textContent.includes('Choose a class and add'));assert.deepEqual(m.errors,[]);
  }finally{m.w.root.unmount();m.dom.window.close();}
-});
-
-
-test('published targeted material supports choosing another entitled student without defaulting to the pilot',async()=>{
- const calls=[],errors=[];const vc=new VirtualConsole();vc.on('jsdomError',e=>errors.push(e.message));
- const dom=new JSDOM('<div id="root"></div>',{url:'http://localhost/',runScripts:'outside-only',pretendToBeVisual:true,virtualConsole:vc});
- try{const w=dom.window;Object.assign(w,{TextEncoder,TextDecoder,Request,Response,Headers});w.crypto.randomUUID=randomUUID;
- w.fetch=async(url,options)=>{const fn=String(url).split('/').pop(),args=JSON.parse(options.body);calls.push({fn,args});let result;
- if(fn==='rpc_ielts_learning_workspace')result={manager:true,pilot_only:false,tasks:[{code:'released-task',released:true,pilot_student:'pilot',pilot_student_name:'Gulzada',title:'Published task',skill:'listening',purpose:'guided_practice',approved:true,requires_review:true,questions:[],content:{},success_description:'Check details.'}],allocations:[]};
- else if(fn==='rpc_ielts_programme_workspace')result={students:[{id:'second',name:'Another student',listening:{attempt_id:'second-source'}},{id:'missing',name:'No evidence yet',listening:null}],total_students:2};
- else if(fn==='rpc_ielts_teacher_material_usage')result=args.p_items.map(i=>({...i,assigned_count:0,active_count:0,students_count:0}));
- else if(fn==='rpc_ielts_learning_allocate')result='new-allocation';else throw Error(fn);
- return new Response(JSON.stringify(result),{status:200,headers:{'Content-Type':'application/json'}});};
- const wait=async f=>{for(let i=0;i<150;i++){if(f())return;await new Promise(r=>setTimeout(r,15));}throw Error(w.document.body.textContent);};
- const button=label=>[...w.document.querySelectorAll('button')].find(b=>b.textContent===label);
- const change=(input,value)=>{const p=input.tagName==='SELECT'?w.HTMLSelectElement.prototype:input.tagName==='TEXTAREA'?w.HTMLTextAreaElement.prototype:w.HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(input,value);input.dispatchEvent(new w.Event(input.tagName==='SELECT'?'change':'input',{bubbles:true}));};
- w.eval(bundles.targeted);await wait(()=>w.document.querySelector('[aria-label="Available student for this material"]')?.querySelector('option[value="second"]'));
- const picker=w.document.querySelector('[aria-label="Available student for this material"]');assert.equal(picker.value,'');assert.equal(button('Confirm and assign').disabled,true);
- change(picker,'second');await wait(()=>w.document.body.textContent.includes('Review listening source evidence'));change(w.document.querySelector('textarea'),'Use the task to practise the details identified in your screener.');await wait(()=>!button('Confirm and assign').disabled);
- button('Confirm and assign').click();await wait(()=>calls.some(c=>c.fn==='rpc_ielts_learning_allocate'));
- assert.equal(calls.find(c=>c.fn==='rpc_ielts_learning_allocate').args.p_student,'second');assert.equal(calls.find(c=>c.fn==='rpc_ielts_learning_allocate').args.p_source,'second-source');
- change(picker,'missing');await wait(()=>w.document.body.textContent.includes('No matching screener evidence'));assert.equal(button('Confirm and assign').disabled,true);assert.deepEqual(errors,[]);
- }finally{dom.window.close();}
 });
 
 

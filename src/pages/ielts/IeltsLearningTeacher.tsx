@@ -5,6 +5,7 @@ import {
   learningWorkspace,
   allocateLearning,
   approveLearningContent,
+  removeAutoTargeted,
   type LearningWorkspace,
 } from "../../../services/ieltsLearningService";
 import {
@@ -22,11 +23,15 @@ import { targetedCatalogue } from "../../../services/ieltsTargetedCatalogue";
 import { DISPLAY_DATE, displayDateLocale } from '../../utils/displayDate';
 export default function IeltsLearningTeacher({
   schoolId,
-  reviewOnly = false,
+  // Teachers no longer assign targeted tasks (Diagnostic Bible 15H, owner decision 2026-12-16): this page is always
+  // the review list. The prop stays so callers do not change; the assign form below is unreachable.
+  reviewOnly: _reviewOnly = true,
 }: {
   schoolId: string;
   reviewOnly?: boolean;
 }) {
+  const reviewOnly = true as boolean;
+  void _reviewOnly;
   const [data, setData] = useState<LearningWorkspace | null>(null),
     [student, setStudent] = useState<ProgrammeStudent | null>(null);
   const [recipients, setRecipients] = useState<ProgrammeStudent[]>([]);
@@ -157,7 +162,7 @@ export default function IeltsLearningTeacher({
       </h2>
       <p>
         {reviewOnly
-          ? "Short tasks you gave individual students. Open saved work to read it and share feedback. These tasks do not create a band estimate or improvement label."
+          ? "Brains Heist chooses short tasks for each student from their own results. Open saved work to read it and share feedback, or remove a task that has not been started. These tasks do not create a band estimate or improvement label."
           : "Review the task, connect the matching screener evidence and explain why it is useful. These tasks do not automatically create a band estimate or improvement label."}
       </p>
       {message && <p role="status">{message}</p>}
@@ -393,15 +398,15 @@ export default function IeltsLearningTeacher({
           <section className="il-card">
             <h3>Assigned work and reviews</h3>
             {data.allocations.filter(
-              (a) => !reviewOnly || a.status === "submitted",
+              (a) => !reviewOnly || a.status === "submitted" || (a.origin === "automatic" && a.status !== "closed"),
             ).length === 0 ? (
               <p>
                 No targeted practice{" "}
-                {reviewOnly ? "ready for review" : "assigned"} yet.
+                {reviewOnly ? "to review or chosen" : "assigned"} yet.
               </p>
             ) : (
               data.allocations
-                .filter((a) => !reviewOnly || a.status === "submitted")
+                .filter((a) => !reviewOnly || a.status === "submitted" || (a.origin === "automatic" && a.status !== "closed"))
                 .sort((x, y) => Number(!!x.reviewed) - Number(!!y.reviewed))
                 .map((a) => (
                   <article key={a.id} className={a.reviewed ? "il-alloc il-alloc--done" : "il-alloc"}>
@@ -410,6 +415,33 @@ export default function IeltsLearningTeacher({
                       {a.student_name} · {ieltsMaterialTitle(a.display_code, a.title)}{a.originality_label?.startsWith("Variant of ") ? ` · ${a.originality_label}` : ""}
                     </h4>
                     {a.reason && <p><span className="il-muted">Why: </span>{a.reason}</p>}
+                    {/* Diagnostic Bible 15H rule 6: tasks the platform chose are marked, and removable until started. */}
+                    {a.origin === "automatic" && (
+                      <p className="il-history-badge" data-auto-targeted="">
+                        Chosen by Brains Heist{a.auto_construct ? ` · ${a.auto_construct}` : ""}
+                        {a.removable && a.status === "assigned" && (
+                          <>
+                            {" · "}
+                            <button
+                              type="button"
+                              className="il-row-link"
+                              onClick={async () => {
+                                if (!schoolId || !window.confirm("Remove this task from the student’s list? Brains Heist will not choose this skill focus again for 30 days.")) return;
+                                try {
+                                  await removeAutoTargeted(a.id);
+                                  setData(await learningWorkspace(schoolId));
+                                  setMessage("Task removed. You can assign your own at any time.");
+                                } catch (e) {
+                                  setMessage(e instanceof Error ? e.message : "The task could not be removed. Try again.");
+                                }
+                              }}
+                            >
+                              Remove
+                            </button>
+                          </>
+                        )}
+                      </p>
+                    )}
                     <p className="il-history-badge">
                       {a.reviewed
                         ? "Teacher feedback shared"

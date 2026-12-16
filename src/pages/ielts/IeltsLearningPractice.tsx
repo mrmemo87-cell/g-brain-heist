@@ -560,11 +560,15 @@ export default function IeltsLearningPractice() {
                         <p><strong>Accepted answer:</strong> {item.accepted_answers.join(" / ")}</p>
                         <p>{item.response_state === "answered" ? item.correct ? "Correct" : "Incorrect" : "No valid answer"} · {item.construct}</p>
                       </article>)}
-                    </> : <p>The original screener evidence is unavailable for review. Check the student’s record in the review desk.</p>}
-                  </details> : <Link to={skill === "writing" ? "/ielts/writing-screener/reviews/" + detail.source_attempt_id : detail.source_route}>Review original {skill} evidence →</Link>}
+                    </> : !detail.source_attempt_id
+                      ? <p>Brains Heist chose this task from the student’s own results, so there is no single screener to show. The reason is on the task.</p>
+                      : <p>The original screener evidence is unavailable for review. Check the student’s record in the review desk.</p>}
+                  </details> : detail.source_attempt_id ? <Link to={skill === "writing" ? "/ielts/writing-screener/reviews/" + detail.source_attempt_id : detail.source_route}>Review original {skill} evidence →</Link> : null}
                 </> : !contextError && <p role="status">Loading teacher key and source evidence…</p>}
               </>
-            ) : <Link to={detail.source_route ?? "/ielts/screener-result/" + detail.source_attempt_id}>View the source evidence</Link>}
+            ) : detail.source_attempt_id
+              ? <Link to={detail.source_route ?? "/ielts/screener-result/" + detail.source_attempt_id}>View the source evidence</Link>
+              : <p className="il-muted">Chosen for you from your own results. {detail.reason}</p>}
           </section>
           <section className="il-card">
             <h2>
@@ -819,7 +823,8 @@ export default function IeltsLearningPractice() {
                 onSubmit={() => void submit()}
                 onSave={() => void save()}
               />
-              <p className="il-step-source"><Link className="il-inline-link" to={detail.source_route ?? "/ielts/screener-result/" + detail.source_attempt_id}>Why was this set for me? See the evidence</Link></p>
+              {/* A task Brains Heist chose has no single source page: never link to one that does not exist. */}
+              {detail.source_attempt_id && <p className="il-step-source"><Link className="il-inline-link" to={detail.source_route ?? "/ielts/screener-result/" + detail.source_attempt_id}>Why was this set for me? See the evidence</Link></p>}
             </>
           )}
           {detail.review && !detail.manager && (

@@ -2,7 +2,7 @@ import {JSDOM,VirtualConsole} from 'jsdom';
 import test from 'node:test';import assert from 'node:assert/strict';import {build} from 'esbuild';import {randomUUID} from 'node:crypto';
 const task={id:'00000000-0000-0000-0000-000000000201',title:'Pottery workshop',skill:'listening',purpose:'guided_practice',status:'in_progress',reviewed:false,reason:'Practise checking the final confirmed detail.',due_at:null};
 const bundle=await build({stdin:{contents:`import React from 'react';import{createRoot}from'react-dom/client';import{RouterProvider,createBrowserRouter}from'./src/lib/router';import{ supabase }from'./services/supabaseClient';import Home from './src/pages/ielts/IeltsHome';import Targeted from './src/pages/ielts/IeltsLearningPractice';import Assigned from './src/pages/ielts/IeltsAssignedPractice';import AllWork from './src/components/ielts/student/IeltsJourneyAllWork';const user={id:'00000000-0000-0000-0000-000000000001'};supabase.auth.getSession=async()=>({data:{session:{user}}});supabase.auth.getUser=async()=>({data:{user}});supabase.auth.onAuthStateChange=()=>({data:{subscription:{unsubscribe(){}}}});createRoot(document.getElementById('root')).render(<RouterProvider router={createBrowserRouter([{path:'/ielts',element:<Home/>},{path:'/ielts/practice/targeted',element:<Targeted/>},{path:'/ielts/practice/targeted/:id',element:<h1>Task opened</h1>},{path:'/ielts/practice/assigned',element:<Assigned/>},{path:'/ielts/journey-all-work',element:<AllWork/>}])}/>);`,loader:'tsx',resolveDir:process.cwd()},bundle:true,format:'iife',write:false,loader:{'.css':'empty'},define:{'import.meta':JSON.stringify({env:{VITE_SUPABASE_URL:'https://test.supabase.co',VITE_SUPABASE_ANON_KEY:'test-key'}})},logLevel:'silent'});
-async function mount({path='/ielts',independentNav=false,failPractice=false,denyCapability=false,optionalTools=false,tasks=[task],waiting=0,mocks=[],failMocks=false,mockTests=[]}={}){
+async function mount({path='/ielts',independentNav=false,failPractice=false,denyCapability=false,optionalTools=false,tasks=[task],waiting=0,mocks=[],failMocks=false,mockTests=[],autoIds=[]}={}){
  const calls=[],errors=[],vc=new VirtualConsole();vc.on('jsdomError',e=>errors.push(e.message));
  const dom=new JSDOM('<div id="root"></div>',{url:'http://localhost'+path,runScripts:'outside-only',pretendToBeVisual:true,virtualConsole:vc}),w=dom.window;
  Object.assign(w,{TextEncoder,TextDecoder,Request,Response,Headers});w.crypto.randomUUID=randomUUID;w.HTMLMediaElement.prototype.pause=function(){};
@@ -14,6 +14,7 @@ async function mount({path='/ielts',independentNav=false,failPractice=false,deny
   else if(name==='rpc_ielts_starting_point_summary')return new Promise(()=>{}); // slow section must not block navigation or practice
   else if(name==='rpc_ielts_practice_student_assignments')result=[];
   else if(name==='rpc_ielts_speaking_mock_home'){if(failMocks)return new Response(JSON.stringify({message:'test unavailable'}),{status:503,headers:{'Content-Type':'application/json'}});result={available:true,mocks,voice_wording:null,recording_wording:null};}
+  else if(name==='rpc_ielts_auto_targeted_refresh')result={allocated:0,automatic:autoIds};
   else if(name==='rpc_ielts_mock_cbt_home')result=mockTests;
   else if(name==='ielts_writing_attempts'||name==='ielts_speaking_attempts')result=[]; // finalized practice reviews for Home
   else if(name==='get_my_effective_entitlements')result={success:true,plan:'school',school_id:independentNav?null:'school',modules:{ielts:true},programme_catalogue:{ielts:{available:true,purchased:true,seat_allocated:true}},entitlements:{}};
@@ -142,5 +143,18 @@ test('Journey lists every kind of work with its true state and never calls sent 
   assert.match(row('mock').textContent,/1 sent, waiting for your teacher/);assert.match(row('mocktests').textContent,/1 open to start · 1 finished/);assert.doesNotMatch(row('mocktests').textContent,/27|25|\/40/,'no marks in this list');assert.equal(row('sets'),null,'a kind of work the student does not have is not listed');
   assert.doesNotMatch(m.w.document.querySelector('[data-journey-all-work]').textContent,/done|complete|band|score|improv/i);
   row('targeted').querySelector('button').click();await m.wait(()=>m.w.location.pathname==='/ielts/practice/targeted');
+ }finally{m.dom.window.close();}
+});
+
+test('a task Brains Heist chose is labelled "chosen for you" with its reason under "Why this task", on Home and Targeted',async()=>{
+ const auto={...task,id:'00000000-0000-0000-0000-0000000000a1',title:'City gardens',skill:'reading',status:'assigned',reason:'Chosen from your Reading starting check: match headings to paragraphs.'};
+ const m=await mount({tasks:[auto,{...task,id:'t2',title:'Teacher task',status:'assigned'}],autoIds:[auto.id]});try{
+  await m.wait(()=>m.w.document.body.textContent.includes('City gardens'));
+  assert.ok(m.calls.indexOf('rpc_ielts_auto_targeted_refresh')<m.calls.indexOf('rpc_ielts_learning_workspace'),'the next task is chosen before the list is read');
+  const card=[...m.w.document.querySelectorAll('.isn-card')].find(c=>c.textContent.includes('City gardens'));
+  assert.match(card.textContent,/Reading · chosen for you/);assert.match(card.querySelector('details summary').textContent,/Why this task/);
+  const other=[...m.w.document.querySelectorAll('.isn-card')].find(c=>c.textContent.includes('Teacher task'));
+  assert.match(other.textContent,/Listening · targeted/);assert.match(other.querySelector('details summary').textContent,/Teacher’s note/);
+  assert.doesNotMatch(card.textContent,/weak|band|level|%/i);assert.deepEqual(m.errors,[]);
  }finally{m.dom.window.close();}
 });

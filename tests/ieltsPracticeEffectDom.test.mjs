@@ -40,9 +40,7 @@ test('teachers see before vs fresh check per student and skill, with honest smal
  assert.match(p,/Grammar \(range and accuracy\)band 5 \(practice/);assert.match(p,/Higher on a fresh task/);assert.match(p,/Needs one more band-rated piece/);assert.match(p,/Waiting for a fresh rated task/);
  assert.match(p,/1 criterion comparison so far/);assert.match(p,/never compared with bands/);assert.doesNotMatch(t,/improved|did not improve|band/i);
  assert.equal(m.w.document.querySelector('[aria-label="Aigul"]').querySelectorAll('li').length,2);
- m.button('Prepare fresh check R-020').click();
- await m.wait(()=>m.w.document.querySelector('textarea')?.value.includes('Fresh check after practice on Summarise and paraphrase'));
- const preview=m.calls.filter(c=>c.fn==='rpc_ielts_batch_practice_preview').at(-1);assert.equal(preview.args.p_task,'check-1');
- await m.wait(()=>m.w.document.querySelectorAll('input[type=checkbox]:checked:not(.ix-email-options input)').length===1);
- assert.equal(m.calls.some(c=>c.fn.includes('assign')),false,'preparing never assigns');assert.deepEqual(m.errors,[]);
+ // Diagnostic Bible 2.9.0 section 15H: fresh checks are given by Brains Heist; a teacher cannot prepare one.
+ assert.equal(m.button('Prepare fresh check R-020'),undefined);assert.match(m.w.document.body.textContent,/A fresh check exists for this skill\. Brains Heist will give it/);
+ assert.equal(m.calls.some(c=>c.fn.includes('assign')||c.fn==='rpc_ielts_batch_practice_preview'&&c.args.p_task),false,'nothing is prepared or assigned');assert.deepEqual(m.errors,[]);
 }finally{m.w.root.unmount();m.dom.window.close();}});

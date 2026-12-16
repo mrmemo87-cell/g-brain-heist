@@ -76,15 +76,6 @@ test('Writing preserves device recovery and shows a saved response without a fab
 test('Speaking review requires four criterion comments and explicit audio confirmation',async()=>{
  const server={...base,skill:'speaking',manager:true,content:{prompt:'Describe a place you study.'},questions:[{id:'response',prompt:'Notes'}],recordings:[],result:{score:null,total:null,outcomes:[]}};const m=await mount({server});const inputs=[...m.w.document.querySelectorAll('textarea')].filter(e=>!e.disabled);assert.equal(inputs.length,8);for(const input of inputs)m.change(input,'Add a clear detail that supports your reason.');await m.wait(()=>inputs.every(e=>e.value.length>5));assert.equal(m.button('Confirm and share feedback').disabled,true);m.w.document.querySelector('input[type=checkbox]').click();await m.wait(()=>!m.button('Confirm and share feedback').disabled);m.button('Confirm and share feedback').click();await m.wait(()=>m.w.document.body.textContent.includes('Shared by Test teacher'));assert.equal(m.calls.find(c=>c.fn==='rpc_ielts_learning_review').args.p_feedback.audio_checked,true);assert.deepEqual(m.errors,[]);m.dom.window.close();
 });
-test('teacher confirms the exact new material before assigning with the matching Writing source',async()=>{
- const dom=new JSDOM('<div id="root"></div>',{url:'http://localhost/',runScripts:'outside-only',pretendToBeVisual:true});try { const w=dom.window;Object.assign(w,{TextEncoder,TextDecoder,Request,Response,Headers});w.crypto.randomUUID=randomUUID;const calls=[];
- const task={pilot_student:'b30e9c28-96f1-4d34-83e9-9b28b4926f42',pilot_student_name:'Gulzada',code:'writing-task',title:'Develop an example',skill:'writing',purpose:'guided_practice',success_description:'Explain your example.',instructions:'Write one paragraph.',content:{prompt:'Explain a useful skill.',teacher_notes:'Review actual writing.'},questions:[{id:'response',prompt:'Paragraph',primary_name:'Develop ideas',supporting_name:'Examples'}],content_sha256:'b'.repeat(64),requires_review:true,approved:false};
- w.fetch=async(url,options)=>{const fn=String(url).split('/').pop(),args=JSON.parse(options.body);calls.push({fn,args});let result;if(fn==='rpc_ielts_learning_workspace')result={manager:true,tasks:[task],allocations:[]};else if(fn==='rpc_ielts_programme_workspace')result={students:[{id:'b30e9c28-96f1-4d34-83e9-9b28b4926f42',name:'Gulzada',listening:{attempt_id:'listening-source'},writing:{attempt_id:'writing-source',reviewed:true}}]};else if(fn==='rpc_ielts_teacher_material_usage')result=[{type:'targeted',id:'writing-task',assigned_count:0,active_count:0,shared_count:0,completed_count:0,submitted_count:0,students_count:0,last_assigned_at:null,latest_assignment_id:null}];else if(fn==='rpc_ielts_learning_approve_content'){task.approved=true;result=null;}else if(fn==='rpc_ielts_learning_allocate')result='allocation';else throw Error(fn);return new Response(JSON.stringify(result),{status:200,headers:{'Content-Type':'application/json'}});};
- const wait=async f=>{for(let i=0;i<100;i++){if(f())return;await new Promise(r=>setTimeout(r,15));}throw Error(w.document.body.textContent);};const button=label=>[...w.document.querySelectorAll('button')].find(b=>b.textContent===label);
- const change=(input,value)=>{Object.getOwnPropertyDescriptor(w.HTMLTextAreaElement.prototype,'value').set.call(input,value);input.dispatchEvent(new w.Event('input',{bubbles:true}));};w.eval(teacherBundle.outputFiles[0].text);await wait(()=>button('Confirm and assign') && [...w.document.querySelectorAll('select')].some(s=>s.value==='writing-task') && w.document.body.textContent.includes('Review writing source evidence'));assert.equal(button('Confirm and assign').disabled,true);assert.match(w.document.body.textContent,/Review writing source evidence/);
- const fields=w.document.querySelectorAll('textarea');change(fields[0],'Reviewed wording, criteria, mapping, timing and originality.');change(fields[1],'Named-student delivery pilot; no diagnosis asserted.');w.document.querySelector('input[type=checkbox]').click();await wait(()=>!button('Confirm material for pilot').disabled);button('Confirm material for pilot').click();await wait(()=>!button('Confirm and assign').disabled);button('Confirm and assign').click();await wait(()=>calls.some(c=>c.fn==='rpc_ielts_learning_allocate'));assert.equal(calls.find(c=>c.fn==='rpc_ielts_learning_allocate').args.p_source,'writing-source');assert.equal(calls.find(c=>c.fn==='rpc_ielts_learning_approve_content').args.p_hash,task.content_sha256);}finally{dom.window.close();}
-});
-
 test('teacher review stays in the review desk with key, item-level original evidence and one AI draft button',async()=>{
  const server={...base,manager:true,status:'submitted',result:{score:6,total:6,outcomes:base.questions.map(q=>({id:q.id,correct:true,accepted_answers:['Sunday']}))}};
  const m=await mount({server});await m.wait(()=>m.button('AI help · Draft all feedback')&&!m.button('AI help · Draft all feedback').disabled);
@@ -142,12 +133,30 @@ test('Listening multiple choice uses the task letters; listening gap items stay 
  for(let n=2;n<=6;n++){await m.next();assert.equal(m.heading(),`Question ${n} of 6`);assert.equal(m.w.document.querySelectorAll('.il-step-body .il-answer input').length,1);assert.doesNotMatch(m.w.document.body.textContent,/Your evidence or the missing fact/);}
  await m.goTo('Check your answers');m.button('Save now').click();await m.wait(()=>m.calls.some(c=>c.fn==='rpc_ielts_learning_save'&&c.args.p_answers.q1==='A'));assert.deepEqual(m.errors,[]);}finally{m.dom.window.close();}
 });
-test('a disabled assign button always says why: an active assignment names the student and links to it',async()=>{
- const dom=new JSDOM('<div id="root"></div>',{url:'http://localhost/',runScripts:'outside-only',pretendToBeVisual:true});try{const w=dom.window;Object.assign(w,{TextEncoder,TextDecoder,Request,Response,Headers});w.crypto.randomUUID=randomUUID;
- const task={pilot_student:'b30e9c28-96f1-4d34-83e9-9b28b4926f42',pilot_student_name:'Gulzada',code:'reading-task',title:'Does this paragraph contain it?',skill:'reading',purpose:'guided_practice',success_description:'Find the kind.',instructions:'Answer six.',content:{passage:'A. One.'},questions:[{id:'q1',prompt:'P',primary_name:'Kinds',supporting_name:'Paraphrase'}],content_sha256:'c'.repeat(64),requires_review:true,approved:true};
- w.fetch=async(url,options)=>{const fn=String(url).split('/').pop();let result;if(fn==='rpc_ielts_learning_workspace')result={manager:true,tasks:[task],allocations:[]};else if(fn==='rpc_ielts_programme_workspace')result={students:[{id:task.pilot_student,name:'Gulzada',reading:{attempt_id:'reading-source'}}]};else if(fn==='rpc_ielts_teacher_material_usage')result=[{type:'targeted',id:'reading-task',assigned_count:1,active_count:1,shared_count:0,completed_count:0,submitted_count:0,students_count:1,last_assigned_at:'2026-10-26T14:31:00Z',latest_assignment_id:'alloc-1'}];else throw Error(fn);return new Response(JSON.stringify(result),{status:200,headers:{'Content-Type':'application/json'}});};
- const wait=async f=>{for(let i=0;i<100;i++){if(f())return;await new Promise(r=>setTimeout(r,15));}throw Error(w.document.body.textContent);};
- w.eval(teacherBundle.outputFiles[0].text);await wait(()=>w.document.querySelector('.il-assign-block')?.textContent.includes('Already assigned'));
- const block=w.document.querySelector('.il-assign-block');assert.match(block.textContent,/Already assigned to Gulzada and waiting for them to submit/);assert.match(block.textContent,/Open the current assignment/);
- assert.equal([...w.document.querySelectorAll('button')].find(b=>b.textContent==='Confirm and assign').disabled,true);}finally{dom.window.close();}
+// Diagnostic Bible 2.9.0 section 15H: the teacher page is a review list; chosen tasks are marked and removable until started.
+test('teacher targeted page has no assign form; a task Brains Heist chose is marked and can be removed before it is started',async()=>{
+ const calls=[],errors=[],vc=new VirtualConsole();vc.on('jsdomError',e=>errors.push(e.message));
+ const dom=new JSDOM('<div id="root"></div>',{url:'http://localhost/',runScripts:'outside-only',pretendToBeVisual:true,virtualConsole:vc});const w=dom.window;
+ Object.assign(w,{TextEncoder,TextDecoder,Request,Response,Headers});w.crypto.randomUUID=randomUUID;w.confirm=()=>true;
+ const row=(id,o)=>({id,task_code:'t',student_id:'s',assigned_at:'2026-12-16T00:00:00Z',title:'City gardens',display_code:'R-031',skill:'reading',purpose:'guided_practice',status:'assigned',student_name:'Amina',reason:'Chosen from your Reading starting check: locate specific detail.',due_at:null,reviewed:false,...o});
+ let removed=false;
+ w.fetch=async(url,options)=>{const fn=String(url).split('/').pop(),args=options?.body?JSON.parse(options.body):{};calls.push({fn,args});let result={};
+  if(fn==='rpc_ielts_learning_workspace')result={manager:true,pilot_only:false,tasks:[],allocations:[row('auto',{status:removed?'closed':'assigned'}),row('done',{status:'submitted',title:'Museum tour',reason:'Teacher gave this after the check.'}),row('withdrawn',{status:'closed',title:'Old teacher task',reason:'Teacher gave this after the check.'})]};
+  else if(fn==='rpc_ielts_auto_targeted_list')result=[{id:'auto',construct:'Locate specific detail',source_kind:'screener',removable:!removed}];
+  else if(fn==='rpc_ielts_auto_targeted_remove'){removed=true;result={removed:true};}
+  return new Response(JSON.stringify(result),{status:200,headers:{'Content-Type':'application/json'}});};
+ const wait=async f=>{for(let i=0;i<150;i++){if(f())return;await new Promise(r=>setTimeout(r,15));}throw Error('UI did not settle: '+w.document.body.textContent);};
+ try{w.eval(teacherBundle.outputFiles[0].text);await wait(()=>w.document.querySelector('[data-auto-targeted]'));
+  const text=w.document.body.textContent;
+  assert.doesNotMatch(text,/Confirm and assign|Choose a purposeful next step/);assert.equal(w.document.querySelectorAll('select,textarea').length,0,'no task picker, student picker or reason box');
+  assert.match(text,/Brains Heist chooses short tasks for each student from their own results/);
+  assert.match(w.document.querySelector('[data-auto-targeted]').textContent,/Chosen by Brains Heist · Locate specific detail/);
+  assert.match(text,/Museum tour/,'submitted work stays to review');assert.doesNotMatch(text,/Old teacher task/,'a withdrawn, never-started task is not in the review list');
+  [...w.document.querySelectorAll('[data-auto-targeted] button')].find(b=>b.textContent.trim()==='Remove').click();
+  await wait(()=>w.document.body.textContent.includes('Task removed.'));
+  assert.deepEqual(calls.find(c=>c.fn==='rpc_ielts_auto_targeted_remove').args,{p_id:'auto'});
+  assert.ok(!calls.some(c=>/learning_allocate|assign_practice/.test(c.fn)));
+  await wait(()=>!w.document.querySelector('[data-auto-targeted]'));
+ }finally{dom.window.close();}
 });
+

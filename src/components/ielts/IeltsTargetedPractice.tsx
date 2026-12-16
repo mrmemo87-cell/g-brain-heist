@@ -15,7 +15,7 @@ const tone = (task: LearningAllocation): IeltsWorkTone => task.status === 'close
 function TaskCard({ task, index }: { task: LearningAllocation; index: number }) {
   const t = tone(task);
   return (
-    <IeltsWorkCard index={index} tone={t} chip={status(task)} kicker={`${skillName(task.skill)} · ${task.purpose === 'independent_check' ? 'fresh check' : 'guided practice'}`} skill={task.skill}
+    <IeltsWorkCard index={index} tone={t} chip={status(task)} kicker={`${skillName(task.skill)} · ${task.origin === 'automatic' ? 'chosen for you' : task.purpose === 'independent_check' ? 'fresh check' : 'guided practice'}`} skill={task.skill} noteLabel={task.origin === 'automatic' ? 'Why this task' : undefined}
       title={ieltsMaterialTitle(task.display_code, task.title)} meta={dueText(task.due_at) || undefined} note={task.reason}
       extra={<IeltsMaterialProvenance label={task.originality_label} />}
       action={{ label: actionLabel(task) + ' →', to: '/ielts/practice/targeted/' + task.id, quiet: t === 'waiting' || t === 'closed' }} />
@@ -44,7 +44,7 @@ export function IeltsTargetedGroups({ tasks, waiting: locked = 0 }: { tasks: Lea
     return (
       <div className="it-task isn-empty">
         <span aria-hidden="true">🎯</span>
-        <div><h3>No targeted tasks yet</h3><p>Your teacher can assign a short task based on your screener feedback. Your saved results are in Journey.</p><Link to="/ielts/journey">Open Journey →</Link></div>
+        <div><h3>No targeted tasks yet</h3><p>Short tasks appear here when your results show a skill to practise. Your saved results are in Journey.</p><Link to="/ielts/journey">Open Journey →</Link></div>
       </div>
     );
   }
