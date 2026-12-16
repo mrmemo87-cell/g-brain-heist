@@ -24,7 +24,7 @@ create function private.ielts_practice_material_allowed(text,text) returns boole
 create function public.can_manage_ielts_practice_school(uuid) returns boolean language sql stable as $$select $1='${school}'::uuid and auth.uid()='${teacher}'::uuid$$;
 create function private.can_access_ielts_learning(p_id uuid,p_write_teacher boolean default false) returns boolean language sql stable as $$select exists(select 1 from private.ielts_learning_allocations a where a.id=p_id and (public.can_manage_ielts_practice_school(a.school_id) or (not p_write_teacher and a.student_id=auth.uid())))$$;
 -- an existing allocation gate that refuses one task, as the originality or practice-boundary triggers can
-create function private.refuse() returns trigger language plpgsql as $$begin if new.task_code='R-REFUSED' then raise exception 'assessment_material_not_assignable_as_practice'; end if; return new; end $$;
+create function private.refuse() returns trigger language plpgsql as $$begin if new.task_code='R-REFUSED' then raise exception 'assessment_material_not_assignable_as_practice'; end if; if new.task_code='F-CHECK-VARIANT' then raise exception 'This student has already been exposed to this material or its variant family.'; end if; return new; end $$;
 create trigger gate before insert on private.ielts_learning_allocations for each row execute function private.refuse();`);
 await db.exec(policy.slice(policy.indexOf('create or replace function private.ielts_policy_v1_state'),policy.indexOf('end $$;')+7));
 const q=n=>JSON.stringify([{id:'q1',taxonomy_node_id:n},{id:'q2',taxonomy_node_id:n}]);
@@ -51,6 +51,7 @@ await db.exec(`insert into private.ielts_learning_allocations(school_id,student_
 insert into private.ielts_learning_deferred_allocations(student_id,status) values('${ben}','waiting'),('${ben}','released');`);
 await db.exec(readFileSync('supabase/migrations/20261216090000_ielts_auto_targeted_practice.sql','utf8'));
 await db.exec(readFileSync('supabase/migrations/20261216100000_ielts_auto_targeted_lesson_order.sql','utf8'));
+await db.exec(readFileSync('supabase/migrations/20261216110000_ielts_auto_fresh_checks.sql','utf8'));
 const src=(student,node,skill,opps,correct,{kind='screener',at='2026-12-01',independent=true,key}={})=>db.query('insert into private.fixture_sources values($1,$2,$3,$4,$5,$6,$7,$8,$9)',[student,node,skill,kind,key??`${kind}:${node}:${at}`,at,opps,correct,independent]);
 const run=async s=>(await db.query('select private.ielts_auto_targeted_run($1) j',[s])).rows[0].j;
 const allocs=async s=>(await db.query("select task_code,origin,status,reason,teacher_id,auto_node_id,auto_basis from private.ielts_learning_allocations where student_id=$1 order by created_at,task_code",[s])).rows;
@@ -201,4 +202,69 @@ test('a teacher task withdrawn before it was started can be chosen; one the lear
  await db.exec("alter table private.ielts_learning_allocations enable trigger ielts_targeted_automatic_only");
  await src(s,n,'listening',2,0);assert.equal((await run(s)).allocated,1);
  assert.deepEqual((await allocs(s)).filter(a=>a.origin==='automatic').map(a=>a.task_code),['W-WITHDRAWN']);
+});
+
+// Automatic fresh checks (Diagnostic Bible 2.9.2, 15H rule 9).
+test('after guided practice is submitted, one unseen fresh check on that skill focus is given, before new practice in that skill',async()=>{
+ const s=id(30),a=id(301),b=id(302);
+ await db.query("insert into public.academic_skill_registry_nodes values($1,'Spot the paraphrase','x.p'),($2,'Read a chart label','x.l')",[a,b]);
+ await db.query(`insert into private.ielts_learning_tasks(code,skill,purpose,questions,title) values
+  ('F-PRACTICE-1','reading','guided_practice',$1,'Practice one'),('F-PRACTICE-2','reading','guided_practice',$1,'Practice two'),
+  ('F-CHECK-1','reading','independent_check',$1,'Check one'),('F-OTHER','reading','guided_practice',$2,'Other focus')`,[q(a),q(b)]);
+ await db.query("insert into public.users(id,school_id,username) values($1,$2,'Fresh')",[s,school]);await db.query("insert into public.school_members values($1,$2,'active')",[school,s]);
+ await src(s,a,'reading',2,0,{at:'2026-12-10'});await src(s,b,'reading',2,0,{at:'2026-12-02'});
+ const submit=async code=>{const {rows:[r]}=await db.query("update private.ielts_learning_allocations set status='submitted' where student_id=$1 and task_code=$2 returning id",[s,code]);await db.query("insert into private.ielts_learning_submissions values($1,now(),'[]')",[r.id]);};
+ assert.equal((await run(s)).allocated,1);assert.deepEqual((await allocs(s)).map(x=>x.task_code),['F-PRACTICE-1']);
+ assert.equal((await run(s)).allocated,0,'no check while the practice is still open');
+ await submit('F-PRACTICE-1');
+ assert.equal((await run(s)).allocated,1);const rows=await allocs(s),check=rows.find(x=>x.task_code==='F-CHECK-1');
+ assert.deepEqual(rows.map(x=>x.task_code).sort(),['F-CHECK-1','F-PRACTICE-1'],'the check takes the Reading place; no new Reading practice yet');
+ assert.equal(check.reason,'A fresh check after your Reading practice: spot the paraphrase.');assert.equal(check.origin,'automatic');
+ assert.deepEqual([check.auto_basis.kind,check.auto_basis.source_kind,check.auto_basis.construct],['fresh_check','practice','Spot the paraphrase']);
+ assert.doesNotMatch(check.reason,/\d|%|band|level|improv|weak/i);
+ assert.equal((await run(s)).allocated,0,'one check per practice');
+ await submit('F-CHECK-1');
+ // The check is in; that practice needs no second check, so the chooser returns to practice.
+ assert.equal((await run(s)).allocated,1);const after=(await allocs(s)).map(x=>x.task_code);
+ assert.ok(after.includes('F-PRACTICE-2')||after.includes('F-OTHER'));assert.equal(after.filter(c=>c==='F-CHECK-1').length,1);
+});
+test('no unseen check, or a check refused by the exposure gate, is recorded once and nothing is substituted',async()=>{
+ const s=id(31),a=id(303),b=id(304);
+ await db.query("insert into public.academic_skill_registry_nodes values($1,'Hear a correction','x.h'),($2,'Catch a spelling','x.s')",[a,b]);
+ await db.query(`insert into private.ielts_learning_tasks(code,skill,purpose,questions,title) values
+  ('G-PRACTICE','listening','guided_practice',$1,'Practice'),('H-PRACTICE','reading','guided_practice',$2,'Practice'),('F-CHECK-VARIANT','reading','independent_check',$2,'Variant check')`,[q(a),q(b)]);
+ await db.query("insert into public.users(id,school_id,username) values($1,$2,'Gap')",[s,school]);await db.query("insert into public.school_members values($1,$2,'active')",[school,s]);
+ await src(s,a,'listening',2,0);await src(s,b,'reading',2,0);
+ assert.equal((await run(s)).allocated,2);
+ for(const r of (await db.query("update private.ielts_learning_allocations set status='submitted' where student_id=$1 returning id",[s])).rows)await db.query("insert into private.ielts_learning_submissions values($1,now(),'[]')",[r.id]);
+ const r=await run(s);assert.equal(r.allocated,0);await run(s);
+ const gaps=(await events(s,'gap')).filter(e=>e.detail.for==='fresh_check');assert.equal(gaps.length,1);assert.equal(gaps[0].node_id,a,'Listening has no check for that focus');
+ const refused=await events(s,'not_allocated');assert.equal(refused.length,1);assert.equal(refused[0].task_code,'F-CHECK-VARIANT');assert.match(refused[0].detail.error,/variant family/);
+ assert.equal((await allocs(s)).filter(x=>x.status!=='submitted').length,0);
+});
+test('withdrawn or unsubmitted practice starts no fresh check',async()=>{
+ const s=id(32),a=id(305);
+ await db.query("insert into public.academic_skill_registry_nodes values($1,'Order the events','x.e')",[a]);
+ await db.query("insert into private.ielts_learning_tasks(code,skill,purpose,questions,title) values('J-PRACTICE','reading','guided_practice',$1,'Practice'),('J-CHECK','reading','independent_check',$1,'Check')",[q(a)]);
+ await db.query("insert into public.users(id,school_id,username) values($1,$2,'None')",[s,school]);await db.query("insert into public.school_members values($1,$2,'active')",[school,s]);
+ await db.exec("alter table private.ielts_learning_allocations disable trigger ielts_targeted_automatic_only");
+ const {rows:[w]}=await db.query("insert into private.ielts_learning_allocations(school_id,student_id,task_code,source_attempt_id,reason,teacher_id,request_id,status,withdrawn_at) values($1,$2,'J-PRACTICE',$3,'Teacher gave this task after the check.',$4,gen_random_uuid(),'closed',now()) returning id",[school,s,id(970),teacher]);
+ await db.exec("alter table private.ielts_learning_allocations enable trigger ielts_targeted_automatic_only");
+ await db.query("insert into private.ielts_learning_submissions values($1,now(),'[]')",[w.id]);
+ assert.equal((await run(s)).allocated,0);assert.deepEqual((await allocs(s)).filter(x=>x.origin==='automatic'),[]);
+});
+
+test('practice finished before the start date set for fresh checks starts none; practice after it does',async()=>{
+ const s=id(33),a=id(306);
+ await db.query("insert into public.academic_skill_registry_nodes values($1,'Match a speaker','x.m')",[a]);
+ await db.query("insert into private.ielts_learning_tasks(code,skill,purpose,questions,title) values('K-PRACTICE','listening','guided_practice',$1,'Practice'),('K-CHECK','listening','independent_check',$1,'Check')",[q(a)]);
+ await db.query("insert into public.users(id,school_id,username) values($1,$2,'From')",[s,school]);await db.query("insert into public.school_members values($1,$2,'active')",[school,s]);
+ await src(s,a,'listening',2,0);assert.equal((await run(s)).allocated,1);
+ const {rows:[r]}=await db.query("update private.ielts_learning_allocations set status='submitted' where student_id=$1 returning id",[s]);
+ await db.query("insert into private.ielts_learning_submissions values($1,'2026-11-20T00:00:00Z','[]')",[r.id]);
+ await db.exec("update private.ielts_auto_targeted_settings set fresh_checks_from='2026-12-16T00:00:00Z'");
+ assert.equal((await run(s)).allocated,0,'older practice starts no check');
+ await db.exec("update private.ielts_auto_targeted_settings set fresh_checks_from='2026-11-01T00:00:00Z'");
+ assert.equal((await run(s)).allocated,1);assert.ok((await allocs(s)).some(x=>x.task_code==='K-CHECK'));
+ await db.exec("update private.ielts_auto_targeted_settings set fresh_checks_from=null");
 });

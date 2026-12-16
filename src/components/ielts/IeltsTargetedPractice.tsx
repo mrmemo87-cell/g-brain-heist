@@ -15,7 +15,7 @@ const tone = (task: LearningAllocation): IeltsWorkTone => task.status === 'close
 function TaskCard({ task, index }: { task: LearningAllocation; index: number }) {
   const t = tone(task);
   return (
-    <IeltsWorkCard index={index} tone={t} chip={status(task)} kicker={`${skillName(task.skill)} · ${task.origin === 'automatic' ? 'chosen for you' : task.purpose === 'independent_check' ? 'fresh check' : 'guided practice'}`} skill={task.skill} noteLabel={task.origin === 'automatic' ? 'Why this task' : undefined}
+    <IeltsWorkCard index={index} tone={t} chip={status(task)} kicker={`${skillName(task.skill)} · ${task.purpose === 'independent_check' ? 'fresh check' : task.origin === 'automatic' ? 'chosen for you' : 'guided practice'}`} skill={task.skill} noteLabel={task.origin === 'automatic' ? 'Why this task' : undefined}
       title={ieltsMaterialTitle(task.display_code, task.title)} meta={dueText(task.due_at) || undefined} note={task.reason}
       extra={<IeltsMaterialProvenance label={task.originality_label} />}
       action={{ label: actionLabel(task) + ' →', to: '/ielts/practice/targeted/' + task.id, quiet: t === 'waiting' || t === 'closed' }} />

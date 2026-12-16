@@ -1,7 +1,7 @@
 # Brains Heist IELTS Diagnostic Bible
 
 **Status:** LOCKED CANONICAL CONTRACT  
-**Version:** 2.9.1\
+**Version:** 2.9.2\
 **Effective date:** 2026-12-16\
 **Scope:** Every Brains Heist IELTS diagnostic, screener, baseline assessment, band estimate, readiness estimate, result interpretation, weakness/strength conclusion, recommendation, school report, scoring service, AI evaluation prompt, question bank, audio asset, attempt table, RPC, migration, analytics event, and related UI.  
 **Audience:** Human developers, Codex/ChatGPT/Claude/other AI agents, content authors, reviewers, school pilot operators, and future maintainers.
@@ -1767,7 +1767,7 @@ No answer-save, scoring, recommendation automation, numerical threshold, content
 7. **What the learner sees.** The task carries **Chosen for you** and a plain reason naming the source and the skill focus, for example "Chosen from your Reading check: matching headings". No taxonomy code, policy name, percentage, band or level appears. The wording never says weak, weakness, failing or behind.
 8. **What does not change.** Completing an automatic task is participation, not proof of learning (section 8A.6). Its results are guided practice in the learning record. It never produces an indicative range, a readiness estimate, an improvement label or a resolved state. Persistent difficulty and resolved still need teacher confirmation. For learners without a school it never implies that a teacher will review anything (section 10.6).
 
-9. **Fresh checks.** After a learner submits guided practice on a construct, the platform allocates one released independent check on that construct that the learner has never been exposed to, under the existing exposure and variant-family gate (section 15F), within the limits of rule 5. If none exists it records a content gap and allocates nothing. A fresh check keeps every existing rule: it is server-marked, it is evidence only as section 8A.3 and the registered policy already allow, and it never by itself establishes improvement, persistence or resolution. No interval, threshold or label outside the registered policies may be invented for it.
+9. **Fresh checks.** After a learner submits guided practice on a construct, the platform allocates one released independent check on that construct that the learner has never been exposed to, under the existing exposure and variant-family gate (section 15F), within the limits of rule 5. If none exists it records a content gap and allocates nothing. The check takes that skill's place before any new practice, so one loop closes before the next opens. The owner may set a start date: practice finished before it starts no check. A fresh check keeps every existing rule: it is server-marked, it is evidence only as section 8A.3 and the registered policy already allow, and it never by itself establishes improvement, persistence or resolution. No interval, threshold or label outside the registered policies may be invented for it.
 
 **Level.** Targeted tasks carry a construct mapping but no reviewed difficulty level, so this version matches by construct only. No level is inferred from a score, a band range, a course position or a task title. Matching by level needs a reviewed level on each task and its own revision.
 
@@ -2263,6 +2263,18 @@ The owner requested consistent course Bibles and preparation of Lesson 2 after t
 Affected components to review: teacher lesson packs, course inventory, intake/catch-up and planning sheets, future school-scoped lesson library and report handoff. No migration, live release, change to existing attempts/reviews, or capacity claim follows. Lesson 2 content remains a private review draft until its exact-version gates pass.
 
 ---
+
+### 22.35 Revision record — v2.9.2 (2026-12-16)
+
+**Authority.** Owner decision 2026-12-16 (11:10 Asia/Bishkek) that Brains Heist gives fresh checks automatically, and the owner's "Ok" (16:34) to building it next.
+
+**What changed.** Section 15H rule 9 gains two sentences: the check comes before new practice in its skill, and an owner-set start date may limit which practice starts a check. Rule 9 itself was already in 2.9.0; this revision switches it on (stage 2) for the stage-1 scope: learners with a school IELTS seat, Listening and Reading.
+
+**What did not change.** How a check is marked, when it counts as evidence, and every improvement, persistence and resolution rule. The exposure and variant-family gate still decides whether a check may be given.
+
+**Live picture on 2026-12-16 (read-only).** 13 students had 35 practised skill focuses with no check since (practice dated 26 Oct to 30 Nov 2026); for 17 of those focuses, across 10 students, a released unseen check exists. Released checks: 25 Reading, 6 Listening.
+
+**Implementation.** `private.ielts_auto_targeted_run`, `private.ielts_auto_targeted_settings.fresh_checks_from` (migration `20261216110000_ielts_auto_fresh_checks.sql`).
 
 ### 22.34 Revision record — v2.9.1 (2026-12-16)
 
