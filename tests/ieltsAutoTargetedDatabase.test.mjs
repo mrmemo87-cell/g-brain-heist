@@ -52,6 +52,14 @@ insert into private.ielts_learning_deferred_allocations(student_id,status) value
 await db.exec(readFileSync('supabase/migrations/20261216090000_ielts_auto_targeted_practice.sql','utf8'));
 await db.exec(readFileSync('supabase/migrations/20261216100000_ielts_auto_targeted_lesson_order.sql','utf8'));
 await db.exec(readFileSync('supabase/migrations/20261216110000_ielts_auto_fresh_checks.sql','utf8'));
+// Stand-ins for the course and practice-bank set tables the stage 4 (sets) migration reads.
+await db.exec(`create table public.ielts_reading_attempts(id uuid primary key default gen_random_uuid(),user_id uuid,set_id bigint,started_at timestamptz,completed_at timestamptz,answers jsonb);
+create table public.ielts_listening_attempts(like public.ielts_reading_attempts including all);
+create table public.ielts_reading_questions(id bigint primary key,set_id bigint,question_order int,correct_answer jsonb);
+create table public.ielts_listening_questions(like public.ielts_reading_questions including all);
+create table private.ielts_material_construct_maps(material_type text,material_id text,item_key text,node_id uuid,status text,role text);
+create function private.ielts_answer_matches(text,jsonb) returns boolean language sql immutable as $$select lower(btrim(coalesce($1,'')))=lower($2 #>> '{}')$$;`);
+await db.exec(readFileSync('supabase/migrations/20261216120000_ielts_auto_targeted_set_sources.sql','utf8'));
 const src=(student,node,skill,opps,correct,{kind='screener',at='2026-12-01',independent=true,key}={})=>db.query('insert into private.fixture_sources values($1,$2,$3,$4,$5,$6,$7,$8,$9)',[student,node,skill,kind,key??`${kind}:${node}:${at}`,at,opps,correct,independent]);
 const run=async s=>(await db.query('select private.ielts_auto_targeted_run($1) j',[s])).rows[0].j;
 const allocs=async s=>(await db.query("select task_code,origin,status,reason,teacher_id,auto_node_id,auto_basis from private.ielts_learning_allocations where student_id=$1 order by created_at,task_code",[s])).rows;
@@ -267,4 +275,43 @@ test('practice finished before the start date set for fresh checks starts none; 
  await db.exec("update private.ielts_auto_targeted_settings set fresh_checks_from='2026-11-01T00:00:00Z'");
  assert.equal((await run(s)).allocated,1);assert.ok((await allocs(s)).some(x=>x.task_code==='K-CHECK'));
  await db.exec("update private.ielts_auto_targeted_settings set fresh_checks_from=null");
+});
+
+// Stage 4 (sets): first attempts at mapped sets (Diagnostic Bible 2.9.3, 15H rule 3).
+const setNode=id(401),setNode2=id(402);
+await db.query("insert into public.academic_skill_registry_nodes values($1,'Follow a writer''s argument','x.a'),($2,'Recognise a paraphrase','x.rp')",[setNode,setNode2]);
+await db.query(`insert into private.ielts_learning_tasks(code,skill,purpose,questions,title) values('S-ARG-1','reading','guided_practice',$1,'Argument one'),('S-ARG-2','reading','guided_practice',$1,'Argument two'),('S-PARA-1','reading','guided_practice',$2,'Paraphrase one')`,[q(setNode),q(setNode2)]);
+await db.exec(`insert into public.ielts_reading_questions values(1,50,1,'"a"'),(2,50,2,'"b"'),(3,50,3,'"c"'),(4,50,4,'"d"'),(5,50,5,'"e"');
+insert into private.ielts_material_construct_maps values('ielts_reading_set','50','1','${setNode}','approved','primary'),('ielts_reading_set','50','2','${setNode}','approved','primary'),('ielts_reading_set','50','3','${setNode}','approved','primary'),
+ ('ielts_reading_set','50','4','${setNode2}','approved','primary'),('ielts_reading_set','50','5','${setNode2}','approved','supporting');`);
+const learner=async(n,name)=>{const s=id(n);await db.query("insert into public.users(id,school_id,username) values($1,$2,$3)",[s,school,name]);await db.query("insert into public.school_members values($1,$2,'active')",[school,s]);return s;};
+const attempt=(s,answers,{at='2026-12-10',done=true}={})=>db.query("insert into public.ielts_reading_attempts(user_id,set_id,started_at,completed_at,answers) values($1,50,$2,$3,$4)",[s,at,done?at:null,JSON.stringify(answers)]);
+test('set sources stay off until released, except for pilot accounts',async()=>{
+ const s=await learner(40,'SetOff');await attempt(s,{1:'x',2:'x',3:'a'});
+ assert.equal((await run(s)).allocated,0);
+ await db.query("insert into private.ielts_auto_targeted_pilot(student_id) values($1)",[s]);
+ assert.equal((await run(s)).allocated,1);
+ await db.exec("update private.ielts_auto_targeted_settings set set_sources_released_to_all=true");
+});
+test('a low first attempt at a mapped set starts one task, with a plain reason, and only once',async()=>{
+ const s=await learner(41,'SetLow');await attempt(s,{1:'x',2:'x',3:'c',4:'x',5:'x'});
+ assert.equal((await run(s)).allocated,1);const [a]=await allocs(s);
+ assert.equal(a.task_code,'S-ARG-1');assert.equal(a.reason,"Chosen from your Reading practice set: follow a writer's argument.");
+ assert.deepEqual([a.auto_basis.source_kind,a.auto_basis.state.basis,a.auto_basis.sources[0].independent],['set','practice_set_first_attempt',false]);
+ // one answered item on the second focus is one miss: it starts nothing
+ assert.ok(!(await allocs(s)).some(x=>x.task_code==='S-PARA-1'));
+ const {rows:[r]}=await db.query("update private.ielts_learning_allocations set status='submitted' where student_id=$1 returning id",[s]);await db.query("insert into private.ielts_learning_submissions values($1,now(),'[]')",[r.id]);
+ assert.equal((await run(s)).allocated,0,'the same set attempt does not start a second task');
+ assert.equal((await db.query("select count(*)::int n from private.fixture_sources where student=$1",[s])).rows[0].n,0,'nothing is written to the learning record sources');
+});
+test('a good first attempt, a later attempt, an unfinished attempt and blank answers start nothing',async()=>{
+ const good=await learner(42,'SetGood');await attempt(good,{1:'a',2:'b',3:'x'},{at:'2026-12-01'});await attempt(good,{1:'x',2:'x',3:'x'},{at:'2026-12-05'});
+ assert.equal((await run(good)).allocated,0,'only the first attempt is read; the low retake is not');
+ const open=await learner(43,'SetOpen');await attempt(open,{1:'x',2:'x',3:'x'},{done:false});assert.equal((await run(open)).allocated,0);
+ const blank=await learner(44,'SetBlank');await attempt(blank,{1:'x',2:' ',3:''});assert.equal((await run(blank)).allocated,0,'one answered item is one miss');
+});
+test('newer governed evidence on the same focus decides alone',async()=>{
+ const s=await learner(45,'SetNewer');await attempt(s,{1:'x',2:'x',3:'x'},{at:'2026-12-01'});
+ await src(s,setNode,'reading',4,4,{at:'2026-12-08'});
+ assert.equal((await run(s)).allocated,0);
 });
