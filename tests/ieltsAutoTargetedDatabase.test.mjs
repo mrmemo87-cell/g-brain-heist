@@ -10,7 +10,7 @@ create function auth.uid() returns uuid language sql as $$select nullif(current_
 create table public.users(id uuid primary key,school_id uuid,role text default 'student',is_banned boolean default false,eligible boolean default true,username text);
 create table public.school_members(school_id uuid,user_id uuid,status text);
 create table public.academic_skill_registry_nodes(id uuid primary key,name text,code text);
-create table private.ielts_learning_tasks(code text primary key,skill text,purpose text,questions jsonb,content_sha256 text default 'hash',released boolean default true,allowed boolean default true);
+create table private.ielts_learning_tasks(code text primary key,skill text,purpose text,questions jsonb,content_sha256 text default 'hash',released boolean default true,allowed boolean default true,title text default 'Single task');
 create table private.ielts_learning_allocations(id uuid primary key default gen_random_uuid(),school_id uuid not null,student_id uuid not null,task_code text not null references private.ielts_learning_tasks(code),
  source_attempt_id uuid,source_speaking_session_id uuid,reason text not null check(length(trim(reason)) between 10 and 1200),teacher_id uuid not null,request_id uuid not null unique,status text not null default 'assigned',due_at timestamptz,
  created_at timestamptz not null default now(),updated_at timestamptz not null default now(),constraint ielts_learning_one_source check(num_nonnulls(source_attempt_id,source_speaking_session_id)=1));
@@ -50,6 +50,7 @@ await db.exec(`insert into private.ielts_learning_allocations(school_id,student_
  ('${school}','${cap}','R-DETAIL-1','${id(900)}','Teacher gave this task after the check.','${teacher}','${id(904)}','in_progress');
 insert into private.ielts_learning_deferred_allocations(student_id,status) values('${ben}','waiting'),('${ben}','released');`);
 await db.exec(readFileSync('supabase/migrations/20261216090000_ielts_auto_targeted_practice.sql','utf8'));
+await db.exec(readFileSync('supabase/migrations/20261216100000_ielts_auto_targeted_lesson_order.sql','utf8'));
 const src=(student,node,skill,opps,correct,{kind='screener',at='2026-12-01',independent=true,key}={})=>db.query('insert into private.fixture_sources values($1,$2,$3,$4,$5,$6,$7,$8,$9)',[student,node,skill,kind,key??`${kind}:${node}:${at}`,at,opps,correct,independent]);
 const run=async s=>(await db.query('select private.ielts_auto_targeted_run($1) j',[s])).rows[0].j;
 const allocs=async s=>(await db.query("select task_code,origin,status,reason,teacher_id,auto_node_id,auto_basis from private.ielts_learning_allocations where student_id=$1 order by created_at,task_code",[s])).rows;
@@ -163,4 +164,41 @@ test('the record is append-only and closed to ordinary roles',async()=>{
  const grants=(await db.query("select count(*)::int n from information_schema.role_table_grants where table_schema='private' and table_name like 'ielts_auto_targeted%' and grantee in ('anon','authenticated','PUBLIC')")).rows[0].n;assert.equal(grants,0);
  const fns=(await db.query("select has_function_privilege('anon','public.rpc_ielts_auto_targeted_refresh()','execute') a,has_function_privilege('authenticated','private.ielts_auto_targeted_run(uuid)','execute') b,has_function_privilege('authenticated','public.rpc_ielts_auto_targeted_refresh()','execute') c")).rows[0];
  assert.deepEqual(fns,{a:false,b:false,c:true});
+});
+
+// Teaching order (Diagnostic Bible 2.9.1, 15H rule 4), found on the first live run: "Lesson 2 step 2 of 6" was chosen without step 1.
+test('a lesson is given in teaching order: step 1 before step 2, the next step after one already given, and a lone later step rather than nothing',async()=>{
+ const place=async t=>(await db.query("select family,step from private.ielts_targeted_task_place($1,'reading')",[t])).rows[0];
+ assert.deepEqual(await place('Reading Lesson 2 step 2 of 6: Find the right place'),{family:'reading:lesson:2',step:2});
+ assert.deepEqual(await place('Lesson 10 step 1 of 6: Warm up'),{family:'reading:lesson:10',step:1});
+ assert.deepEqual(await place('Vocabulary V2 step 3 of 6: Word families'),{family:'reading:vocab:V2',step:3});
+ assert.deepEqual(await place('Green roofs, step 4: Trap answers'),{family:'reading:series:green roofs',step:4});
+ assert.deepEqual(await place('Noisy classrooms: what does each paragraph do?'),{family:null,step:null});
+ const order=id(201),lone=id(202),s=id(20);
+ await db.query("insert into public.academic_skill_registry_nodes values($1,'Follow a sequence','x.o'),($2,'Track reference','x.t')",[order,lone]);
+ // The step-2 task has the earlier code and more mapped questions, so only the lesson order can put step 1 first.
+ await db.query(`insert into private.ielts_learning_tasks(code,skill,purpose,questions,title) values
+  ('A-STEP2','reading','guided_practice',$1,'Lesson 2 step 2 of 6: Find the right place'),
+  ('B-STEP1','reading','guided_practice',$2,'Lesson 2 step 1 of 6: Read the question first'),
+  ('C-STEP3','reading','guided_practice',$2,'Lesson 2 step 3 of 6: Check the sentence'),
+  ('D-LONE5','reading','guided_practice',$3,'Lesson 7 step 5 of 6: Follow the pronoun')`,
+  [JSON.stringify([1,2,3].map(i=>({id:'q'+i,taxonomy_node_id:order}))),JSON.stringify([{id:'q1',taxonomy_node_id:order}]),JSON.stringify([{id:'q1',taxonomy_node_id:lone}])]);
+ await db.query("insert into public.users(id,school_id,username) values($1,$2,'Order')",[s,school]);await db.query("insert into public.school_members values($1,$2,'active')",[school,s]);
+ await src(s,order,'reading',4,0,{at:'2026-12-09'});await src(s,lone,'reading',2,0,{at:'2026-12-01'});
+ const next=async()=>{await run(s);const rows=await allocs(s);const last=rows.at(-1);await db.query("update private.ielts_learning_allocations set status='submitted' where student_id=$1",[s]);return last.task_code;};
+ assert.equal(await next(),'B-STEP1');assert.equal(await next(),'A-STEP2');assert.equal(await next(),'C-STEP3');
+ assert.equal(await next(),'D-LONE5','the only task for that skill focus is a later step: it is still given, never a gap');
+});
+test('a teacher task withdrawn before it was started can be chosen; one the learner worked on cannot',async()=>{
+ const s=id(21),n=id(203);
+ await db.query("insert into public.academic_skill_registry_nodes values($1,'Compare options','x.c')",[n]);
+ await db.query("insert into private.ielts_learning_tasks(code,skill,purpose,questions,title) values('W-SEEN','listening','guided_practice',$1,'Seen task'),('W-WITHDRAWN','listening','guided_practice',$1,'Withdrawn task')",[q(n)]);
+ await db.query("insert into public.users(id,school_id,username) values($1,$2,'Wd')",[s,school]);await db.query("insert into public.school_members values($1,$2,'active')",[school,s]);
+ await db.exec("alter table private.ielts_learning_allocations disable trigger ielts_targeted_automatic_only");
+ await db.query(`insert into private.ielts_learning_allocations(school_id,student_id,task_code,source_attempt_id,reason,teacher_id,request_id,status,withdrawn_at) values
+  ($1,$2,'W-SEEN',$3,'Teacher gave this task after the check.',$4,gen_random_uuid(),'submitted',null),
+  ($1,$2,'W-WITHDRAWN',$3,'Teacher gave this task after the check.',$4,gen_random_uuid(),'closed',now())`,[school,s,id(960),teacher]);
+ await db.exec("alter table private.ielts_learning_allocations enable trigger ielts_targeted_automatic_only");
+ await src(s,n,'listening',2,0);assert.equal((await run(s)).allocated,1);
+ assert.deepEqual((await allocs(s)).filter(a=>a.origin==='automatic').map(a=>a.task_code),['W-WITHDRAWN']);
 });
