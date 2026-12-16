@@ -1,7 +1,7 @@
 # Brains Heist IELTS Diagnostic Bible
 
 **Status:** LOCKED CANONICAL CONTRACT  
-**Version:** 2.9.0\
+**Version:** 2.9.1\
 **Effective date:** 2026-12-16\
 **Scope:** Every Brains Heist IELTS diagnostic, screener, baseline assessment, band estimate, readiness estimate, result interpretation, weakness/strength conclusion, recommendation, school report, scoring service, AI evaluation prompt, question bank, audio asset, attempt table, RPC, migration, analytics event, and related UI.  
 **Audience:** Human developers, Codex/ChatGPT/Claude/other AI agents, content authors, reviewers, school pilot operators, and future maintainers.
@@ -1761,7 +1761,7 @@ No answer-save, scoring, recommendation automation, numerical threshold, content
 1. **Who.** Every learner with full IELTS access: a school IELTS seat or IELTS Prime. A learner limited to the free first unit receives none.
 2. **What starts an allocation.** Only a construct whose state under the registered learning policy (section 8A.4A, or its successor) is possible difficulty, repeated difficulty, difficulty observed again or a persistent-difficulty candidate. The policy's own minimum applies: at least two opportunities in one source with accuracy at or below 50%. One missed question never starts an allocation. A tested skill is never treated as the weakest skill (section 16.3). No threshold outside the registered policy may be invented for this section.
 3. **Where mistakes are read from.** Server-marked starting checks, paper and computer mocks, and earlier targeted tasks, exactly as the learning record already reads them. A learner's **first, unassisted attempt** at a course or practice-bank Listening or Reading set whose items carry approved primary mappings (section 7.5) may also start an allocation. That attempt is used for choosing practice only: it stays practice, and is never evidence of strength, improvement, resolution or a band (section 8A.3).
-4. **What is allocated.** Only a reviewed, publicly released targeted task of the same skill whose questions are mapped to that construct, that the learner has never been allocated, and that passes every existing allocation gate (release, originality, practice boundary, section 15F). Never a screener and never a mock. An allocation under this rule is **guided practice**; a fresh check is allocated only under rule 9. When no such task exists nothing is allocated and the construct is recorded as a **practice bank gap** (section 7.5). An unrelated task is never substituted.
+4. **What is allocated.** Only a reviewed, publicly released targeted task of the same skill whose questions are mapped to that construct, that the learner has never been allocated, and that passes every existing allocation gate (release, originality, practice boundary, section 15F). Never a screener and never a mock. An allocation under this rule is **guided practice**; a fresh check is allocated only under rule 9. When no such task exists nothing is allocated and the construct is recorded as a **practice bank gap** (section 7.5). An unrelated task is never substituted. **Teaching order (2.9.1):** where several tasks fit, a single task or a lesson's first step comes first, and a later step comes first only when the step before it was already given to the learner; if a later step is the only task that fits, it is still given. The order is read from the published lesson and step in the task title and only orders tasks that already fit. A teacher task withdrawn before it was started was never opened, so it does not count as already given.
 5. **How much.** At most three open automatic allocations per learner and at most one per skill. The next allocation is made after one is submitted. A kept teacher task still in progress does not count towards these limits, but its skill focus is not allocated a second time while it is open. Constructs are served in the order of section 15B.3: persistent candidate, repeated difficulty, difficulty observed again, possible difficulty, and the newest evidence first within each.
 6. **The teacher's role.** No teacher confirmation is needed before an automatic allocation, and teachers do not assign targeted tasks or fresh checks. Teachers see each automatic task marked **Chosen by Brains Heist**, with its construct and the source it came from, and may remove one that has not been started. Teachers still assign course and practice-bank material, which is not targeted practice. A removed construct is not allocated again automatically for 30 days. Teacher review, feedback and every teacher-only decision (persistent, resolved, bands, estimates, sharing) are unchanged.
 7. **What the learner sees.** The task carries **Chosen for you** and a plain reason naming the source and the skill focus, for example "Chosen from your Reading check: matching headings". No taxonomy code, policy name, percentage, band or level appears. The wording never says weak, weakness, failing or behind.
@@ -2263,6 +2263,16 @@ The owner requested consistent course Bibles and preparation of Lesson 2 after t
 Affected components to review: teacher lesson packs, course inventory, intake/catch-up and planning sheets, future school-scoped lesson library and report handoff. No migration, live release, change to existing attempts/reviews, or capacity claim follows. Lesson 2 content remains a private review draft until its exact-version gates pass.
 
 ---
+
+### 22.34 Revision record — v2.9.1 (2026-12-16)
+
+**Authority.** Owner go-ahead on 2026-12-16 (12:39 Asia/Bishkek) to the fix reported after the first live run.
+
+**Why.** The first live run gave the pilot account "Lesson 2 step 2 of 6" without step 1: section 15H matched by construct only, and targeted lessons are written to be done in order. The same run showed that the 225 withdrawn, never-started teacher tasks were being treated as already given, which shrank each student's pool for no reason.
+
+**What changed.** One addition to section 15H rule 4 (teaching order; withdrawn never-started tasks may be chosen). No threshold, evidence, scoring, access or release rule changes. No official IELTS claim is touched.
+
+**Implementation.** `private.ielts_targeted_task_place` and `private.ielts_auto_targeted_run` (migration `20261216100000_ielts_auto_targeted_lesson_order.sql`). Tasks already chosen are not changed.
 
 ### 22.33 Revision record — v2.9.0 (2026-12-16)
 

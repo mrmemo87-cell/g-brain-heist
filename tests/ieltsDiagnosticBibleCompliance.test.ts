@@ -9,12 +9,13 @@ test('IELTS Diagnostic Bible is wired into the repository agent contract', () =>
   const agents = read('AGENTS.md');
   const bible = read('docs/ielts/IELTS_DIAGNOSTIC_BIBLE.md');
 
-  assert.match(bible, /\*\*Version:\*\* 2\.9\.0/i);
+  assert.match(bible, /\*\*Version:\*\* 2\.9\.1/i);
   // v2.9.0 automatic targeted practice: policy states only, guided practice only, feedback never becomes evidence.
   assert.match(bible, /## 15H\. Automatic targeted practice \(policy bh-auto-targeted-v1, provisional\)/);
   assert.match(bible, /One missed question never starts an allocation/);
   assert.match(bible, /nobody else does\*\*: no teacher, school admin or other account can create a targeted allocation/);
   assert.match(bible, /it is never deleted/);
+  assert.match(bible, /a later step comes first only when the step before it was already given to the learner; if a later step is the only task that fits, it is still given/);
   assert.match(bible, /Never a screener and never a mock\. An allocation under this rule is \*\*guided practice\*\*; a fresh check is allocated only under rule 9/);
   assert.match(bible, /At most three open automatic allocations per learner and at most one per skill/);
   assert.match(bible, /the feedback is still not evidence, not a band and not part of the learning record/);
