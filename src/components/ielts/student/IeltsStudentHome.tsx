@@ -162,7 +162,7 @@ export default function IeltsStudentHome() {
                 action={{ label: 'Start →', to: `/ielts/practice/assigned?assignment=${encodeURIComponent(a.id)}` }} />
             ))}
             {newTasks.map((t) => (
-              <IeltsWorkCard key={t.id} index={n++} tone="new" chip="New" kicker={`${skillName(t.skill)} · ${t.origin === 'automatic' ? 'chosen for you' : 'targeted'}`} noteLabel={t.origin === 'automatic' ? 'Why this task' : undefined} skill={t.skill}
+              <IeltsWorkCard key={t.id} index={n++} tone="new" chip="New" kicker={`${skillName(t.skill)} · ${t.purpose === 'independent_check' ? 'fresh check' : t.origin === 'automatic' ? 'chosen for you' : 'targeted'}`} noteLabel={t.origin === 'automatic' ? 'Why this task' : undefined} skill={t.skill}
                 title={ieltsMaterialTitle(t.display_code, t.title)} meta={dueText(t.due_at) || undefined} note={t.reason}
                 action={{ label: 'Start task →', to: '/ielts/practice/targeted/' + t.id }} />
             ))}
@@ -178,7 +178,7 @@ export default function IeltsStudentHome() {
           <div className="isn-cards">
             {goingMocks.map((m) => <SpeakingMockWorkCard key={m.assignment_id} mock={m} index={n++} />)}
             {goingTasks.map((t) => (
-              <IeltsWorkCard key={t.id} index={n++} tone="continue" chip="In progress" kicker={`${skillName(t.skill)} · ${t.origin === 'automatic' ? 'chosen for you' : 'targeted'}`} noteLabel={t.origin === 'automatic' ? 'Why this task' : undefined} skill={t.skill}
+              <IeltsWorkCard key={t.id} index={n++} tone="continue" chip="In progress" kicker={`${skillName(t.skill)} · ${t.purpose === 'independent_check' ? 'fresh check' : t.origin === 'automatic' ? 'chosen for you' : 'targeted'}`} noteLabel={t.origin === 'automatic' ? 'Why this task' : undefined} skill={t.skill}
                 title={ieltsMaterialTitle(t.display_code, t.title)} meta={dueText(t.due_at) || undefined} note={t.reason}
                 action={{ label: 'Continue task →', to: '/ielts/practice/targeted/' + t.id }} />
             ))}

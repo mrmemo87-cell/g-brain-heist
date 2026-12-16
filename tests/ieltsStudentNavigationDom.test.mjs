@@ -157,4 +157,9 @@ test('a task Brains Heist chose is labelled "chosen for you" with its reason und
   assert.match(other.textContent,/Listening · targeted/);assert.match(other.querySelector('details summary').textContent,/Teacher’s note/);
   assert.doesNotMatch(card.textContent,/weak|band|level|%/i);assert.deepEqual(m.errors,[]);
  }finally{m.dom.window.close();}
+ const check={...task,id:'00000000-0000-0000-0000-0000000000a2',title:'Honeybees',skill:'reading',purpose:'independent_check',status:'assigned',reason:'A fresh check after your Reading practice: locate specific detail.'};
+ const c=await mount({tasks:[check],autoIds:[check.id]});try{await c.wait(()=>c.w.document.body.textContent.includes('Honeybees'));
+  const fresh=[...c.w.document.querySelectorAll('.isn-card')].find(x=>x.textContent.includes('Honeybees'));
+  assert.match(fresh.textContent,/Reading · fresh check/);assert.match(fresh.querySelector('details summary').textContent,/Why this task/);
+ }finally{c.dom.window.close();}
 });

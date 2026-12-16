@@ -1,7 +1,7 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.28.2
+**Version:** 1.28.3
 **Effective date:** 2026-12-16\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
@@ -390,6 +390,7 @@ Every rule below applies to both kinds unless it names one. A first sitting read
 ### 13.19 Tasks Brains Heist chose (Diagnostic Bible section 15H) — v1.28.2
 
 - **Student.** A targeted task chosen by the platform uses the ordinary work card. Its kicker reads "Reading · chosen for you" (the skill, then "chosen for you") in place of "guided practice" or "targeted", and its folded note is titled **Why this task** in place of "Teacher's note". The note is the plain reason from the server, for example "Chosen from your Reading starting check: match headings to paragraphs." Nothing else on the card changes, and it sits in the same groups as other targeted work.
+- **Fresh check (1.28.3).** A check the platform gives after practice reads "Reading · fresh check" and its note, still titled **Why this task**, reads for example "A fresh check after your Reading practice: locate specific detail."
 - **Words.** Never weak, weakness, failing, behind, level, band, a percentage, a taxonomy code or a policy name.
 - **Inside the task.** A chosen task has no single source page, so "View the source evidence" and "Why was this set for me? See the evidence" are not shown; the reason is shown instead. A link to a page that does not exist is never drawn.
 - **Empty Targeted tab.** "Short tasks appear here when your results show a skill to practise." Teachers are not named as a source: they no longer assign targeted tasks.
@@ -436,6 +437,10 @@ Owner request after a worst-behaviour test of the Speaking practice mock (2026-1
 ### 14.40 Revision record — 1.27.2 (2026-12-10)
 
 Owner question about one student's progress page (2026-12-09), findings confirmed the same day. Section 13.17 student view: mock sections join the Listening and Reading cards, one paper sitting is one column, and the two counters are reworded (Diagnostic Bible 2.8.4 section 15.1A). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
+### 14.44 Revision record — 1.28.3 (2026-12-16)
+
+Automatic fresh checks (Diagnostic Bible 2.9.2 section 15H rule 9): one line in section 13.19 for how a fresh check is labelled. Presentation only.
 
 ### 14.43 Revision record — 1.28.2 (2026-12-16)
 
