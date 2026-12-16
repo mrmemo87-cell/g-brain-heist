@@ -44,7 +44,7 @@ export function IeltsTargetedGroups({ tasks, waiting: locked = 0 }: { tasks: Lea
     return (
       <div className="it-task isn-empty">
         <span aria-hidden="true">🎯</span>
-        <div><h3>No targeted tasks yet</h3><p>Short tasks appear here when your results show a skill to practise, or when your teacher gives you one. Your saved results are in Journey.</p><Link to="/ielts/journey">Open Journey →</Link></div>
+        <div><h3>No targeted tasks yet</h3><p>Short tasks appear here when your results show a skill to practise. Your saved results are in Journey.</p><Link to="/ielts/journey">Open Journey →</Link></div>
       </div>
     );
   }

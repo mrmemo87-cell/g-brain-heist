@@ -30,13 +30,14 @@ export default function IeltsBatchLearningLoop({ batchId, onPrepare }: { batchId
     : { task: '', material: `${p.material_type}:${p.material_id}`, students: t.students.map(s => s.id), reason: `Practice focus: ${t.name}.` });
   const practiceLine = (t: SharedTarget) => {
     if (!t.practice.length) return <p className="ix-muted">No reviewed practice is mapped to this skill yet (practice bank gap).</p>;
-    // Targeted tasks are written for one skill, so they come first; fresh checks are kept apart so they are not given before practice.
-    const practice = t.practice.filter(p => p.purpose !== 'independent_check').sort((a, b) => Number(b.material_type === 'targeted') - Number(a.material_type === 'targeted'));
-    const checks = t.practice.filter(p => p.purpose === 'independent_check');
+    // Targeted tasks and fresh checks are chosen by Brains Heist for each student (Diagnostic Bible 15H, owner decision
+    // 2026-12-16), so a teacher prepares course and practice-bank material only.
+    const automatic = t.practice.some(p => p.material_type === 'targeted');
+    const practice = t.practice.filter(p => p.material_type !== 'targeted' && p.purpose !== 'independent_check');
     const [first, ...more] = practice;
     return <div className="ix-loop-steps">
-      {first && <div className="ix-loop-step"><span className="ix-loop-label">1 · Practise</span><IeltsButton variant="primary" onClick={() => prepare(t, first)}>Prepare {label(first)}</IeltsButton></div>}
-      {checks.length > 0 && <div className="ix-loop-step"><span className="ix-loop-label">2 · Then a fresh check</span><div className="ix-actions">{checks.map(p => <IeltsButton key={p.material_type + p.material_id} onClick={() => prepare(t, p)}>Prepare {label(p)}</IeltsButton>)}</div><span className="ix-muted">Give after the practice. It only counts if the student has not seen it before.</span></div>}
+      {automatic && <p className="ix-muted" data-auto-targeted="">Brains Heist gives each student a targeted task for this skill from their own results.</p>}
+      {first && <div className="ix-loop-step"><span className="ix-loop-label">{automatic ? 'Extra practice' : '1 · Practise'}</span><IeltsButton variant="primary" onClick={() => prepare(t, first)}>Prepare {label(first)}</IeltsButton></div>}
       {more.length > 0 && <details className="ix-loop-more"><summary>More practice for this skill ({more.length})</summary><div className="ix-actions">{more.map(p => <IeltsButton key={p.material_type + p.material_id} onClick={() => prepare(t, p)}>Prepare {label(p)}</IeltsButton>)}</div></details>}
     </div>;
   };

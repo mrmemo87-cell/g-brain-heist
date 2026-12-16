@@ -15,13 +15,14 @@ create table private.ielts_learning_allocations(id uuid primary key default gen_
  source_attempt_id uuid,source_speaking_session_id uuid,reason text not null check(length(trim(reason)) between 10 and 1200),teacher_id uuid not null,request_id uuid not null unique,status text not null default 'assigned',due_at timestamptz,
  created_at timestamptz not null default now(),updated_at timestamptz not null default now(),constraint ielts_learning_one_source check(num_nonnulls(source_attempt_id,source_speaking_session_id)=1));
 create table private.ielts_learning_submissions(allocation_id uuid,submitted_at timestamptz,outcomes jsonb);
+create table private.ielts_learning_deferred_allocations(id uuid primary key default gen_random_uuid(),student_id uuid,status text,note text,resolved_at timestamptz);
 create table private.fixture_sources(student uuid,node_id uuid,skill text,kind text,source_key text,at timestamptz,opps int,correct int,independent boolean);
 create function private.ielts_student_construct_sources(p uuid) returns table(node_id uuid,skill text,kind text,source_key text,at timestamptz,opps int,correct int,independent boolean) language sql stable as $$select node_id,skill,kind,source_key,at,opps,correct,independent from private.fixture_sources where student=p$$;
 create function private.ielts_speaking_student_eligible(uuid) returns boolean language sql stable as $$select exists(select 1 from public.users where id=$1 and eligible and not is_banned and role='student')$$;
 create function private.ielts_learning_publicly_released(text) returns boolean language sql stable as $$select exists(select 1 from private.ielts_learning_tasks where code=$1 and released)$$;
 create function private.ielts_practice_material_allowed(text,text) returns boolean language sql stable as $$select exists(select 1 from private.ielts_learning_tasks where code=$2 and allowed)$$;
 create function public.can_manage_ielts_practice_school(uuid) returns boolean language sql stable as $$select $1='${school}'::uuid and auth.uid()='${teacher}'::uuid$$;
-create function private.can_access_ielts_learning(p uuid,w boolean default false) returns boolean language sql stable as $$select exists(select 1 from private.ielts_learning_allocations a where a.id=p and (public.can_manage_ielts_practice_school(a.school_id) or (not w and a.student_id=auth.uid())))$$;
+create function private.can_access_ielts_learning(p_id uuid,p_write_teacher boolean default false) returns boolean language sql stable as $$select exists(select 1 from private.ielts_learning_allocations a where a.id=p_id and (public.can_manage_ielts_practice_school(a.school_id) or (not p_write_teacher and a.student_id=auth.uid())))$$;
 -- an existing allocation gate that refuses one task, as the originality or practice-boundary triggers can
 create function private.refuse() returns trigger language plpgsql as $$begin if new.task_code='R-REFUSED' then raise exception 'assessment_material_not_assignable_as_practice'; end if; return new; end $$;
 create trigger gate before insert on private.ielts_learning_allocations for each row execute function private.refuse();`);
@@ -41,8 +42,13 @@ insert into private.ielts_learning_tasks(code,skill,purpose,questions,released,a
  ('R-VIEW-UNRELEASED','reading','guided_practice','${q(N.gapOnly)}',false,true),('R-VIEW-HELD','reading','guided_practice','${q(N.gapOnly)}',true,false),
  ('R-VIEW-CHECK','reading','independent_check','${q(N.gapOnly)}',true,true),('R-REFUSED','reading','guided_practice','${q(N.detail)}',true,true),
  ('W-ANY','writing','guided_practice','${q(N.detail)}',true,true);`);
-// A teacher allocation written before the migration must survive it unchanged.
-await db.exec(`insert into private.ielts_learning_allocations(school_id,student_id,task_code,source_attempt_id,reason,teacher_id,request_id) values('${school}','${ben}','R-HEAD-1','${id(900)}','Teacher gave this task after the check.','${teacher}','${id(901)}');`);
+// Teacher allocations written before the migration: one never started, one half done, one finished; and a waiting queue row.
+await db.exec(`insert into private.ielts_learning_allocations(school_id,student_id,task_code,source_attempt_id,reason,teacher_id,request_id,status) values
+ ('${school}','${ben}','R-HEAD-1','${id(900)}','Teacher gave this task after the check.','${teacher}','${id(901)}','assigned'),
+ ('${school}','${ben}','R-DETAIL-1','${id(900)}','Teacher gave this task after the check.','${teacher}','${id(902)}','in_progress'),
+ ('${school}','${ben}','L-NUM-1','${id(900)}','Teacher gave this task after the check.','${teacher}','${id(903)}','submitted'),
+ ('${school}','${cap}','R-DETAIL-1','${id(900)}','Teacher gave this task after the check.','${teacher}','${id(904)}','in_progress');
+insert into private.ielts_learning_deferred_allocations(student_id,status) values('${ben}','waiting'),('${ben}','released');`);
 await db.exec(readFileSync('supabase/migrations/20261216090000_ielts_auto_targeted_practice.sql','utf8'));
 const src=(student,node,skill,opps,correct,{kind='screener',at='2026-12-01',independent=true,key}={})=>db.query('insert into private.fixture_sources values($1,$2,$3,$4,$5,$6,$7,$8,$9)',[student,node,skill,kind,key??`${kind}:${node}:${at}`,at,opps,correct,independent]);
 const run=async s=>(await db.query('select private.ielts_auto_targeted_run($1) j',[s])).rows[0].j;
@@ -50,11 +56,16 @@ const allocs=async s=>(await db.query("select task_code,origin,status,reason,tea
 const as=async(user,sql,params=[])=>{await db.query("select set_config('request.jwt.claim.sub',$1,false)",[user??'']);try{return await db.query(sql,params);}finally{await db.query("select set_config('request.jwt.claim.sub','',false)");}};
 const events=async(s,kind)=>(await db.query('select * from private.ielts_auto_targeted_events where student_id=$1 and kind=$2 order by created_at',[s,kind])).rows;
 
-test('the migration keeps teacher allocations as they were and still requires a teacher and one source for them',async()=>{
- const [row]=await allocs(ben);assert.deepEqual([row.task_code,row.origin,row.teacher_id],['R-HEAD-1','teacher',teacher]);
- await assert.rejects(db.query("insert into private.ielts_learning_allocations(school_id,student_id,task_code,reason,teacher_id,request_id) values($1,$2,'R-DETAIL-1','Teacher task without a source.',$3,gen_random_uuid())",[school,ben,teacher]),/ielts_learning_one_source/);
- await assert.rejects(db.query("insert into private.ielts_learning_allocations(school_id,student_id,task_code,source_attempt_id,reason,request_id) values($1,$2,'R-DETAIL-1',$3,'A task with no teacher at all.',gen_random_uuid())",[school,ben,id(902)]),/ielts_learning_one_source/);
- await assert.rejects(db.query("insert into private.ielts_learning_allocations(school_id,student_id,task_code,reason,request_id,origin) values($1,$2,'R-DETAIL-1','Automatic with no construct recorded.',gen_random_uuid(),'automatic')",[school,ben]),/ielts_learning_one_source/);
+test('teacher tasks: never-started ones are withdrawn and hidden from the student, work in hand is kept, and no new one can be made',async()=>{
+ const rows=(await db.query("select task_code,status,origin,withdrawn_at is not null w,withdrawn_note,id from private.ielts_learning_allocations where student_id=$1 order by task_code",[ben])).rows;
+ assert.deepEqual(rows.map(r=>[r.task_code,r.status,r.origin,r.w]),[['L-NUM-1','submitted','teacher',false],['R-DETAIL-1','in_progress','teacher',false],['R-HEAD-1','closed','teacher',true]]);
+ assert.match(rows[2].withdrawn_note,/never started/);
+ const can=async(user,id,w=false)=>(await as(user,'select private.can_access_ielts_learning($1,$2) ok',[id,w])).rows[0].ok;
+ assert.equal(await can(ben,rows[2].id),false,'the student no longer sees the withdrawn task');assert.equal(await can(teacher,rows[2].id,true),true,'the school keeps the record');
+ assert.equal(await can(ben,rows[0].id),true);assert.equal(await can(ben,rows[1].id),true);assert.equal(await can(amy,rows[0].id),false);
+ assert.deepEqual((await db.query("select status,note from private.ielts_learning_deferred_allocations order by status")).rows,[{status:'cancelled',note:'automatic_only'},{status:'released',note:null}]);
+ await assert.rejects(db.query("insert into private.ielts_learning_allocations(school_id,student_id,task_code,source_attempt_id,reason,teacher_id,request_id) values($1,$2,'R-HEAD-2',$3,'A teacher tries to assign a task.',$4,gen_random_uuid())",[school,ben,id(905),teacher]),/targeted_practice_is_automatic/);
+ await assert.rejects(db.query("insert into private.ielts_learning_allocations(school_id,student_id,task_code,reason,request_id,origin) values($1,$2,'R-HEAD-2','Automatic with no construct recorded.',gen_random_uuid(),'automatic')",[school,ben]),/ielts_learning_one_source/);
 });
 test('one missed question allocates nothing; a tested skill is not a weak skill',async()=>{
  await src(amy,N.detail,'reading',1,0);await src(amy,N.numbers,'listening',4,4);
@@ -99,12 +110,10 @@ test('a construct with only unreleased, held or check material records one gap a
  const r=await run(ben);assert.deepEqual([r.allocated,r.gaps],[0,1]);await run(ben);
  assert.equal((await events(ben,'gap')).length,1,'recorded once, not on every run');assert.equal((await allocs(ben)).filter(a=>a.origin==='automatic').length,0);
 });
-test('nothing is allocated while three tasks are unstarted, whoever assigned them',async()=>{
- await src(cap,N.headings,'reading',2,0);
- for(const [i,code] of ['R-DETAIL-1','L-NUM-1','L-DATE-1'].entries())await db.query("insert into private.ielts_learning_allocations(school_id,student_id,task_code,source_attempt_id,reason,teacher_id,request_id) values($1,$2,$3,$4,'Teacher gave this task after the check.',$5,gen_random_uuid())",[school,cap,code,id(950+i),teacher]);
- const r=await run(cap);assert.deepEqual([r.allocated,r.reason],[0,'unstarted_cap']);
- await db.query("update private.ielts_learning_allocations set status='in_progress' where student_id=$1 and task_code='L-NUM-1'",[cap]);
- assert.equal((await run(cap)).allocated,1);assert.equal((await run(cap)).reason,'unstarted_cap');
+test('teacher work still in hand does not block a chosen task, but its own skill focus is not doubled',async()=>{
+ await src(cap,N.detail,'reading',2,0,{at:'2026-12-07'});await src(cap,N.headings,'reading',2,0,{at:'2026-12-01'});
+ const r=await run(cap);assert.equal(r.allocated,1);
+ assert.deepEqual((await allocs(cap)).map(a=>[a.task_code,a.origin]),[['R-DETAIL-1','teacher'],['R-HEAD-1','automatic']],'detail is already being practised, so headings is chosen');
 });
 test('a refused task is recorded and nothing is substituted for it in that run',async()=>{
  await db.query("update private.ielts_learning_tasks set allowed=false where code='R-DETAIL-1'");

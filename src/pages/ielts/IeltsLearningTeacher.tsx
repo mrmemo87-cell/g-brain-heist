@@ -23,11 +23,15 @@ import { targetedCatalogue } from "../../../services/ieltsTargetedCatalogue";
 import { DISPLAY_DATE, displayDateLocale } from '../../utils/displayDate';
 export default function IeltsLearningTeacher({
   schoolId,
-  reviewOnly = false,
+  // Teachers no longer assign targeted tasks (Diagnostic Bible 15H, owner decision 2026-12-16): this page is always
+  // the review list. The prop stays so callers do not change; the assign form below is unreachable.
+  reviewOnly: _reviewOnly = true,
 }: {
   schoolId: string;
   reviewOnly?: boolean;
 }) {
+  const reviewOnly = true as boolean;
+  void _reviewOnly;
   const [data, setData] = useState<LearningWorkspace | null>(null),
     [student, setStudent] = useState<ProgrammeStudent | null>(null);
   const [recipients, setRecipients] = useState<ProgrammeStudent[]>([]);
@@ -158,7 +162,7 @@ export default function IeltsLearningTeacher({
       </h2>
       <p>
         {reviewOnly
-          ? "Short tasks you gave individual students. Open saved work to read it and share feedback. These tasks do not create a band estimate or improvement label."
+          ? "Brains Heist chooses short tasks for each student from their own results. Open saved work to read it and share feedback, or remove a task that has not been started. These tasks do not create a band estimate or improvement label."
           : "Review the task, connect the matching screener evidence and explain why it is useful. These tasks do not automatically create a band estimate or improvement label."}
       </p>
       {message && <p role="status">{message}</p>}
@@ -394,15 +398,15 @@ export default function IeltsLearningTeacher({
           <section className="il-card">
             <h3>Assigned work and reviews</h3>
             {data.allocations.filter(
-              (a) => !reviewOnly || a.status === "submitted",
+              (a) => !reviewOnly || a.status === "submitted" || (a.origin === "automatic" && a.status !== "closed"),
             ).length === 0 ? (
               <p>
                 No targeted practice{" "}
-                {reviewOnly ? "ready for review" : "assigned"} yet.
+                {reviewOnly ? "to review or chosen" : "assigned"} yet.
               </p>
             ) : (
               data.allocations
-                .filter((a) => !reviewOnly || a.status === "submitted")
+                .filter((a) => !reviewOnly || a.status === "submitted" || (a.origin === "automatic" && a.status !== "closed"))
                 .sort((x, y) => Number(!!x.reviewed) - Number(!!y.reviewed))
                 .map((a) => (
                   <article key={a.id} className={a.reviewed ? "il-alloc il-alloc--done" : "il-alloc"}>

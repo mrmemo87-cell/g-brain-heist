@@ -8,7 +8,7 @@
 -- next for a construct whose state under bh-learning-policy-v1 is a difficulty state. Released to named pilot accounts
 -- first (private.ielts_auto_targeted_pilot); private.ielts_auto_targeted_settings.released_to_all opens it to everyone.
 
--- 1. Allocation origin. Teacher allocations are unchanged: a teacher and exactly one reviewed source are still required.
+-- 1. Allocation origin. Rows a teacher made keep their shape: a teacher and exactly one reviewed source.
 alter table private.ielts_learning_allocations
   add column if not exists origin text not null default 'teacher',
   add column if not exists auto_node_id uuid,
@@ -86,7 +86,7 @@ security definer
 set search_path to ''
 as $$
 declare
-  v_school uuid; v_open_auto int; v_unstarted int; v_skills text[];
+  v_school uuid; v_open_auto int; v_skills text[];
   v_allocated int := 0; v_gaps int := 0; v_new uuid; v_reason text; v_kind text;
   v_code text; v_hash text; v_ids jsonb := '[]'::jsonb;
   c record;
@@ -102,18 +102,16 @@ begin
     return jsonb_build_object('allocated', 0, 'reason', 'not_eligible');
   end if;
 
-  -- Rule 5: at most three open automatic allocations, one per skill; nothing while three or more tasks are unstarted.
+  -- Rule 5: at most three open automatic allocations, and at most one per skill.
   select count(*) filter (where a.origin = 'automatic' and a.status in ('assigned', 'in_progress')),
-         count(*) filter (where a.status = 'assigned'),
          coalesce(array_agg(distinct t.skill) filter (where a.origin = 'automatic' and a.status in ('assigned', 'in_progress')), '{}')
-    into v_open_auto, v_unstarted, v_skills
+    into v_open_auto, v_skills
   from private.ielts_learning_allocations a join private.ielts_learning_tasks t on t.code = a.task_code
   where a.student_id = p_student;
 
   insert into private.ielts_auto_targeted_runs (student_id, last_run_at) values (p_student, now())
   on conflict (student_id) do update set last_run_at = excluded.last_run_at;
 
-  if v_unstarted >= 3 then return jsonb_build_object('allocated', 0, 'reason', 'unstarted_cap'); end if;
   if v_open_auto >= 3 then return jsonb_build_object('allocated', 0, 'reason', 'open_cap'); end if;
 
   for c in
@@ -147,7 +145,7 @@ begin
     where st.st->>'state' in ('persistent_candidate', 'repeated_difficulty', 'difficulty_observed_again', 'possible_difficulty')
     order by 7, (st.st->>'newest_at')::timestamptz desc, st.node_id
   loop
-    exit when v_open_auto >= 3 or v_unstarted >= 3;
+    exit when v_open_auto >= 3;
     continue when c.skill = any(v_skills);
     -- Rule 6: a construct a teacher removed is not allocated again automatically for 30 days.
     continue when exists(select 1 from private.ielts_auto_targeted_events e
@@ -205,7 +203,7 @@ begin
     insert into private.ielts_auto_targeted_events (student_id, school_id, node_id, kind, allocation_id, task_code, detail)
     values (p_student, v_school, c.node_id, 'allocated', v_new, v_code,
             jsonb_build_object('state', c.st->>'state', 'source_kind', c.source_kind, 'task_content_sha256', v_hash));
-    v_allocated := v_allocated + 1; v_open_auto := v_open_auto + 1; v_unstarted := v_unstarted + 1;
+    v_allocated := v_allocated + 1; v_open_auto := v_open_auto + 1;
     v_skills := v_skills || c.skill; v_ids := v_ids || to_jsonb(v_new);
   end loop;
 
@@ -289,3 +287,53 @@ begin
 end $$;
 revoke all on function public.rpc_ielts_auto_targeted_remove(uuid) from public, anon;
 grant execute on function public.rpc_ielts_auto_targeted_remove(uuid) to authenticated;
+
+-- 7. Automatic only (owner decision 2026-12-16 11:10 Asia/Bishkek): "no more targeted from teachers or anyone else".
+--    Every path that used to create a teacher allocation (single assign, batch assign, release after screeners) now
+--    fails closed here, whatever its caller.
+create or replace function private.ielts_targeted_automatic_only() returns trigger
+language plpgsql set search_path to '' as $$
+begin
+  if new.origin is distinct from 'automatic' then
+    raise exception using errcode = 'P0001', message = 'targeted_practice_is_automatic';
+  end if;
+  return new;
+end $$;
+drop trigger if exists ielts_targeted_automatic_only on private.ielts_learning_allocations;
+create trigger ielts_targeted_automatic_only before insert on private.ielts_learning_allocations
+for each row execute function private.ielts_targeted_automatic_only();
+
+-- 8. Teacher tasks that were never started are withdrawn, not deleted (owner decision 2026-12-16): students no longer
+--    see them, the school keeps the record. Tasks holding student work (submitted or in progress) are untouched.
+alter table private.ielts_learning_allocations
+  add column if not exists withdrawn_at timestamptz,
+  add column if not exists withdrawn_note text;
+
+create or replace function private.can_access_ielts_learning(p_id uuid, p_write_teacher boolean default false)
+returns boolean
+language sql
+stable security definer
+set search_path to ''
+as $$
+ select auth.uid() is not null and exists(select 1 from private.ielts_learning_allocations a
+ join public.users actor on actor.id=auth.uid()
+ where a.id=p_id and not coalesce(actor.is_banned,false)
+ and exists(select 1 from public.school_members m where m.school_id=a.school_id and m.user_id=a.student_id and m.status='active')
+ and private.ielts_speaking_student_eligible(a.student_id)
+ and (public.can_manage_ielts_practice_school(a.school_id)
+ or (not p_write_teacher and a.student_id=auth.uid() and a.withdrawn_at is null)));
+$$;
+
+update private.ielts_learning_allocations
+set status = 'closed', withdrawn_at = now(), updated_at = now(),
+    withdrawn_note = 'Owner decision 2026-12-16: targeted practice is chosen automatically. This teacher task was never started.'
+where origin = 'teacher' and status = 'assigned' and withdrawn_at is null;
+
+do $$
+begin
+  if to_regclass('private.ielts_learning_deferred_allocations') is not null then
+    update private.ielts_learning_deferred_allocations
+    set status = 'cancelled', note = 'automatic_only', resolved_at = now()
+    where status = 'waiting';
+  end if;
+end $$;

@@ -13,7 +13,9 @@ test('IELTS Diagnostic Bible is wired into the repository agent contract', () =>
   // v2.9.0 automatic targeted practice: policy states only, guided practice only, feedback never becomes evidence.
   assert.match(bible, /## 15H\. Automatic targeted practice \(policy bh-auto-targeted-v1, provisional\)/);
   assert.match(bible, /One missed question never starts an allocation/);
-  assert.match(bible, /Never a screener, never a mock, never an independent check: automatic allocations are \*\*guided practice\*\*/);
+  assert.match(bible, /nobody else does\*\*: no teacher, school admin or other account can create a targeted allocation/);
+  assert.match(bible, /it is never deleted/);
+  assert.match(bible, /Never a screener and never a mock\. An allocation under this rule is \*\*guided practice\*\*; a fresh check is allocated only under rule 9/);
   assert.match(bible, /At most three open automatic allocations per learner and at most one per skill/);
   assert.match(bible, /the feedback is still not evidence, not a band and not part of the learning record/);
   assert.match(bible, /No level is inferred from a score, a band range, a course position or a task title/);
