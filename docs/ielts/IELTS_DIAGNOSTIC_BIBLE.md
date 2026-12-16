@@ -2274,6 +2274,8 @@ Affected components to review: teacher lesson packs, course inventory, intake/ca
 
 **Live picture on 2026-12-16 (read-only).** 13 students had 35 practised skill focuses with no check since (practice dated 26 Oct to 30 Nov 2026); for 17 of those focuses, across 10 students, a released unseen check exists. Released checks: 25 Reading, 6 Listening.
 
+**Start date.** Owner decision 2026-12-16 (17:56 Asia/Bishkek): only practice finished from the release of fresh checks counts, so the older practice above starts no check.
+
 **Implementation.** `private.ielts_auto_targeted_run`, `private.ielts_auto_targeted_settings.fresh_checks_from` (migration `20261216110000_ielts_auto_fresh_checks.sql`).
 
 ### 22.34 Revision record — v2.9.1 (2026-12-16)

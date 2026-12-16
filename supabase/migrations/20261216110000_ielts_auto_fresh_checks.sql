@@ -234,3 +234,6 @@ begin
   return jsonb_build_object('allocated', v_allocated, 'gaps', v_gaps, 'allocation_ids', v_ids);
 end $$;
 revoke all on function private.ielts_auto_targeted_run(uuid) from public, anon, authenticated;
+
+-- Owner decision 2026-12-16 (17:56 Asia/Bishkek): only practice finished from the release of fresh checks counts.
+update private.ielts_auto_targeted_settings set fresh_checks_from = now() where fresh_checks_from is null;
