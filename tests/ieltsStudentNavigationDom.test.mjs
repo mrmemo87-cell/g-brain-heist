@@ -163,3 +163,7 @@ test('a task Brains Heist chose is labelled "chosen for you" with its reason und
   assert.match(fresh.textContent,/Reading · fresh check/);assert.match(fresh.querySelector('details summary').textContent,/Why this task/);
  }finally{c.dom.window.close();}
 });
+test('the Targeted page no longer says a teacher picked the tasks',async()=>{
+ const {readFileSync}=await import('node:fs');const page=readFileSync('src/pages/ielts/IeltsLearningPractice.tsx','utf8');
+ assert.match(page,/lead="Short tasks chosen from your own results\./);assert.doesNotMatch(page,/your teacher picked/);
+});

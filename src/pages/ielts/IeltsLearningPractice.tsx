@@ -1010,7 +1010,7 @@ export default function IeltsLearningPractice() {
   }
   if (!allocationId) {
     return (
-      <IeltsStudentShell active="targeted" eyebrow="Chosen for you" title="Targeted practice" lead="Short tasks your teacher picked for you. Start one, continue saved work or read your feedback.">
+      <IeltsStudentShell active="targeted" eyebrow="Chosen for you" title="Targeted practice" lead="Short tasks chosen from your own results. Start one, continue saved work or read your feedback.">
         {/* Speaking practice mocks from a teacher, folded closed (UX Bible 13.14). */}
         <SpeakingMockGroup />
         <div className="il-shell il-shell--student">{inner}</div>
