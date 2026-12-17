@@ -1,7 +1,7 @@
 # Brains Heist IELTS Diagnostic Bible
 
 **Status:** LOCKED CANONICAL CONTRACT  
-**Version:** 2.9.2\
+**Version:** 2.9.3\
 **Effective date:** 2026-12-16\
 **Scope:** Every Brains Heist IELTS diagnostic, screener, baseline assessment, band estimate, readiness estimate, result interpretation, weakness/strength conclusion, recommendation, school report, scoring service, AI evaluation prompt, question bank, audio asset, attempt table, RPC, migration, analytics event, and related UI.  
 **Audience:** Human developers, Codex/ChatGPT/Claude/other AI agents, content authors, reviewers, school pilot operators, and future maintainers.
@@ -1760,7 +1760,7 @@ No answer-save, scoring, recommendation automation, numerical threshold, content
 
 1. **Who.** Every learner with full IELTS access: a school IELTS seat or IELTS Prime. A learner limited to the free first unit receives none.
 2. **What starts an allocation.** Only a construct whose state under the registered learning policy (section 8A.4A, or its successor) is possible difficulty, repeated difficulty, difficulty observed again or a persistent-difficulty candidate. The policy's own minimum applies: at least two opportunities in one source with accuracy at or below 50%. One missed question never starts an allocation. A tested skill is never treated as the weakest skill (section 16.3). No threshold outside the registered policy may be invented for this section.
-3. **Where mistakes are read from.** Server-marked starting checks, paper and computer mocks, and earlier targeted tasks, exactly as the learning record already reads them. A learner's **first, unassisted attempt** at a course or practice-bank Listening or Reading set whose items carry approved primary mappings (section 7.5) may also start an allocation. That attempt is used for choosing practice only: it stays practice, and is never evidence of strength, improvement, resolution or a band (section 8A.3).
+3. **Where mistakes are read from.** Server-marked starting checks, paper and computer mocks, and earlier targeted tasks, exactly as the learning record already reads them. A learner's **first, unassisted attempt** at a course or practice-bank Listening or Reading set whose items carry approved primary mappings (section 7.5) may also start an allocation. That attempt is used for choosing practice only: it stays practice, and is never evidence of strength, improvement, resolution or a band (section 8A.3). **How a set is read (2.9.3):** only the learner's first attempt at that set, only when it was completed, and only answered items; it starts an allocation when two or more answered items on one construct were at or below 50%, the policy's own minimum. A later attempt at the same set and a good result are never read. A set never enters the learning record or a policy state: it can only add a construct after every construct the record already names, it is ignored when the record holds newer evidence on that construct, and one set attempt starts at most one allocation per construct.
 4. **What is allocated.** Only a reviewed, publicly released targeted task of the same skill whose questions are mapped to that construct, that the learner has never been allocated, and that passes every existing allocation gate (release, originality, practice boundary, section 15F). Never a screener and never a mock. An allocation under this rule is **guided practice**; a fresh check is allocated only under rule 9. When no such task exists nothing is allocated and the construct is recorded as a **practice bank gap** (section 7.5). An unrelated task is never substituted. **Teaching order (2.9.1):** where several tasks fit, a single task or a lesson's first step comes first, and a later step comes first only when the step before it was already given to the learner; if a later step is the only task that fits, it is still given. The order is read from the published lesson and step in the task title and only orders tasks that already fit. A teacher task withdrawn before it was started was never opened, so it does not count as already given.
 5. **How much.** At most three open automatic allocations per learner and at most one per skill. The next allocation is made after one is submitted. A kept teacher task still in progress does not count towards these limits, but its skill focus is not allocated a second time while it is open. Constructs are served in the order of section 15B.3: persistent candidate, repeated difficulty, difficulty observed again, possible difficulty, and the newest evidence first within each.
 6. **The teacher's role.** No teacher confirmation is needed before an automatic allocation, and teachers do not assign targeted tasks or fresh checks. Teachers see each automatic task marked **Chosen by Brains Heist**, with its construct and the source it came from, and may remove one that has not been started. Teachers still assign course and practice-bank material, which is not targeted practice. A removed construct is not allocated again automatically for 30 days. Teacher review, feedback and every teacher-only decision (persistent, resolved, bands, estimates, sharing) are unchanged.
@@ -2263,6 +2263,22 @@ The owner requested consistent course Bibles and preparation of Lesson 2 after t
 Affected components to review: teacher lesson packs, course inventory, intake/catch-up and planning sheets, future school-scoped lesson library and report handoff. No migration, live release, change to existing attempts/reviews, or capacity claim follows. Lesson 2 content remains a private review draft until its exact-version gates pass.
 
 ---
+
+### 22.36 Revision record — v2.9.3 (2026-12-16)
+
+**Authority.** Owner decision 2026-12-15 (mistakes read from "All and anywhere"), section 15H rule 3 as approved in 2.9.0, and the owner's "Go next" (2026-12-16 18:30 Asia/Bishkek).
+
+**What changed.** Rule 3 gains the paragraph "How a set is read". This switches on the sets half of stage 4, pilot accounts first; release to all eligible learners is a separate owner decision (`set_sources_released_to_all`).
+
+**What did not change.** `private.ielts_student_construct_sources`, the registered learning policy, every teacher view, report, band and improvement rule. Scoring impact: none.
+
+**Not built, with reasons.** Stage 3 (IELTS Prime learners without a school): on 2026-12-16 no learner without a school held active IELTS Prime, and it needs targeted allocations without a school, which changes an authorization boundary; it waits for the standalone IELTS app. Writing and Speaking from practice feedback: the released bank holds 2 Writing and 2 Speaking tasks, so it would record gaps almost every time.
+
+**Stage 2 note.** Fresh checks (2.9.2) were applied for all eligible learners on the owner's approval of the live change, without a separate pilot step. No fresh check had been given when this record was written.
+
+**Live picture on 2026-12-16 (read-only).** 27 completed first attempts at sets; 13 low skill focuses across 4 students, 2 of them with a school IELTS seat (7 Reading, 6 Listening; 4 Nov to 14 Dec 2026).
+
+**Implementation.** `private.ielts_student_set_first_low`, `private.ielts_auto_targeted_run` (migration `20261216120000_ielts_auto_targeted_set_sources.sql`).
 
 ### 22.35 Revision record — v2.9.2 (2026-12-16)
 
