@@ -292,7 +292,32 @@ const PIECE = { plank: "background:linear-gradient(#d9a066,#b77a44);color:#3b241
   cloud: "background:#fff;color:#2b4a6b;border-radius:40px;box-shadow:0 6px 0 #c9e2f5",
   book: "background:linear-gradient(90deg,#0002 0 10px,#0000 10px),var(--wc,#e2574c);color:#fff;border-radius:6px;box-shadow:0 6px 0 #0003;text-shadow:0 2px 0 #0004",
   leaf: "background:linear-gradient(#ffb24a,#e2862a);color:#4a2a0a;border-radius:30px 4px 30px 4px;box-shadow:0 6px 0 #b4651d" };
-M.build = C => { const Q = C.lines; pips(Q.length); let k = 0; const st = PIECE[C.skin || "plank"]; const WC = [["#3b8fd6", "#2a6aa8"], ["#e2574c", "#b8352b"], ["#3fae5a", "#2d8a44"], ["#f2a23c", "#c47a1a"], ["#a76fe0", "#7f4cc0"]];
+// bookshelf: big standing books, an empty bookcase with outlined slots; hear the line, put the books in order
+M.shelf = C => { const Q = C.lines; pips(Q.length); let k = 0; const WC = [["#3b8fd6", "#24609e"], ["#e2574c", "#a8322a"], ["#3fae5a", "#2a7c3f"], ["#f2a23c", "#b9701a"], ["#a76fe0", "#7443b0"]];
+  const big = w => w.replace(/[\u064B-\u0652\u0670]/g, "").length <= 3;
+  const book = (w, i, x) => `<button class="pk bk" ${x} style="--wc:${WC[i % 5][0]};--wc2:${WC[i % 5][1]};font-size:${big(w) ? 64 : 34}px">${w}<i></i></button>`;
+  area.innerHTML = `<style>.bk{position:relative;min-width:118px;height:176px;padding:0 18px;border-radius:10px 14px 6px 6px;color:#fff;font-weight:800;text-shadow:0 3px 0 #0005;
+      background:linear-gradient(90deg,#0003 0 14px,#fff3 14px 18px,#0000 18px),linear-gradient(var(--wc),var(--wc2));box-shadow:0 8px 0 #0003,inset 0 -18px 0 #0002;border:4px solid #0003;display:grid;place-items:center}
+    .bk i{position:absolute;left:22px;right:12px;top:16px;height:8px;border-radius:4px;background:#fff6}.bk i::after{content:"";position:absolute;left:0;right:0;top:136px;height:8px;border-radius:4px;background:#fff6}
+    .slot{min-width:118px;height:176px;border:4px dashed #8a553088;border-radius:10px 14px 6px 6px;display:grid;place-items:center;color:#8a5530aa;font:800 54px sans-serif;background:#fff6}
+    #pl .bk:nth-child(odd){transform:rotate(-4deg)}#pl .bk:nth-child(even){transform:rotate(3deg)}</style>
+    <div class="abs" style="top:132px;left:50%;transform:translateX(-50%);padding:22px 34px 0;background:linear-gradient(#f6e3c2,#ecd2a6);border:16px solid #8a5530;border-bottom:0;border-radius:18px 18px 0 0;box-shadow:0 10px 0 #0002">
+      <div id="fen" style="display:flex;gap:14px;align-items:flex-end;justify-content:center;min-width:560px;min-height:186px"></div>
+      <div style="height:22px;margin:0 -50px;background:linear-gradient(#a9703d,#7a4a22);border-radius:6px;box-shadow:0 8px 0 #5b3416"></div></div>
+    <div class="abs" style="top:384px;left:50%;transform:translateX(-50%)">${listenBtn("sq")}</div>
+    <div id="pl" class="abs" style="bottom:26px;left:40px;right:40px;display:flex;flex-wrap:wrap;gap:22px 30px;justify-content:center;align-items:flex-end"></div>`;
+  const show = () => { if (k >= Q.length) return finish(); const w = Q[k].split(/\s+/); let got = 0, busy = false;
+    $("#fen").innerHTML = w.map((_, i) => `<div class="slot" id="s${i}">${"١٢٣٤٥٦٧٨٩"[i]}</div>`).join("");
+    let order = shuffle(w.map((_, i) => i)); if (w.length > 1 && order.every((x, i) => x === i)) order.reverse();
+    $("#pl").innerHTML = order.map(i => book(w[i], i, `data-i="${i}"`)).join(""); $("#sq").onclick = () => say(Q[k]);
+    later(() => say(Q[k]), 400); if (k === 0) later(() => hand($$("#pl .pk").find(b => +b.dataset.i === 0)), 1600);
+    $$("#pl .pk").forEach(b => b.onclick = () => { if (busy) return; const i = +b.dataset.i; if (w[i] !== w[got]) return miss(b);
+      fx.nail(); b.style.visibility = "hidden"; const s = $("#s" + got); s.outerHTML = book(w[i], i, `disabled tabindex=-1 id="b${got}"`);
+      $("#b" + got).animate([{ transform: "translateY(-160px) rotate(-12deg)", opacity: 0 }, { transform: "translateY(8px)", opacity: 1, offset: .8 }, { transform: "none" }], { duration: 420, easing: "ease-out" }); got++;
+      if (got === w.length) { busy = true; good($("#fen")); $$("#fen .bk").forEach((x, j) => x.animate([{ transform: "none" }, { transform: "translateY(-18px)" }, { transform: "none" }], { duration: 380, delay: j * 120 }));
+        say(Q[k]); pip(k); k++; after(show, 1700); } }); };
+  show(); };
+M.build = C => { if (C.skin === "book") return M.shelf(C); const Q = C.lines; pips(Q.length); let k = 0; const st = PIECE[C.skin || "plank"]; const WC = [["#3b8fd6", "#2a6aa8"], ["#e2574c", "#b8352b"], ["#3fae5a", "#2d8a44"], ["#f2a23c", "#c47a1a"], ["#a76fe0", "#7f4cc0"]];
   const piece = (w, x, i) => `<button class="pk w" ${x} style="${st};--wc:${WC[i % 5][0]};--wc2:${WC[i % 5][1]};padding:12px 24px;font-size:34px;position:relative">${w}${C.skin === "wagon" ? `<span class="abs" style="bottom:-20px;left:14px;width:22px;height:22px;border-radius:50%;background:#333;border:4px solid #999"></span><span class="abs" style="bottom:-20px;right:14px;width:22px;height:22px;border-radius:50%;background:#333;border:4px solid #999"></span>` : ""}</button>`;
   area.innerHTML = `<div class="abs" style="top:${C.top || 230}px;left:30px;right:30px;height:120px">${C.rail || ""}<div id="fen" class="abs" style="left:${C.padL || 30}px;right:${C.padR || 30}px;top:${C.rowTop || 30}px;display:flex;gap:${C.skin === "wagon" ? 14 : 8}px;justify-content:flex-start;align-items:center"></div></div>
     <div id="pl" class="abs" style="bottom:56px;left:40px;right:40px;display:flex;flex-wrap:wrap;gap:16px 18px;justify-content:center"></div>${C.prop ? `<div class="abs" id="bp" style="left:${C.prop.x}px;top:${C.prop.y}px;width:${C.prop.s}px;height:${C.prop.s}px">${P(C.prop.p)}</div>` : ""}`;
