@@ -111,6 +111,8 @@ function translateTrackedText(language: Language, value: string): TrackedTransla
 function isIeltsScope(root: HTMLElement | null): boolean {
   const params = new URLSearchParams(window.location.search);
   return /^\/ielts(?:\/|$)/i.test(window.location.pathname)
+    // Brains Heist Paper is a separate, English-only tool: the floating game mascot would cover its lists on phones.
+    || /^\/paper(?:\/|$)/i.test(window.location.pathname)
     || params.get('view') === 'ielts'
     || (params.get('view') === 'school_admin' && params.get('adminTab') === 'ielts')
     || Boolean(root?.querySelector('[data-ielts-route], .school-admin-ielts-tab'));

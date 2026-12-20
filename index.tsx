@@ -108,6 +108,7 @@ const IeltsObjectiveResult = lazyRetry(() => import('./src/pages/ielts/IeltsObje
 const IeltsReviewAdminGuard = lazyRetry(() => import('./components/ielts/IeltsReviewAdminGuard'), 'IeltsReviewAdminGuard');
 const IeltsExtraPracticeGuard = lazyRetry(() => import('./src/pages/ielts/IeltsExtraPracticeGuard'), 'IeltsExtraPracticeGuard');
 const BookedDemoPage = lazyRetry(() => import('./src/pages/BookedDemoPage'), 'BookedDemoPage');
+const PaperApp = lazyRetry(() => import('./src/pages/paper/PaperApp'), 'PaperApp');
 const PresentationPage = lazyRetry(() => import('./src/pages/PresentationPage'), 'PresentationPage');
 
 // Returning to a browser/phone tab must not refetch every screen (owner report 2026-10-19); data still loads
@@ -803,6 +804,11 @@ const router = createBrowserRouter([
     path: '/presentation',
     element: <Suspense fallback={<BrainsLoader message="Loading Brains Heist presentation…" />}><PresentationPage /></Suspense>,
   },
+  // Brains Heist Paper: the free, standalone paper quiz tool. Handles its own sign-in and screens.
+  ...['/paper', '/paper/settings', '/paper/class/:id', '/paper/quiz/:id', '/paper/quiz/:id/scan'].map((path) => ({
+    path,
+    element: <Suspense fallback={<BrainsLoader message="Loading Brains Heist Paper…" />}><PaperApp /></Suspense>,
+  })),
   {
     path: '/booked',
     element: <Suspense fallback={<BrainsLoader message="Preparing your school demo…" />}><BookedDemoPage /></Suspense>,
