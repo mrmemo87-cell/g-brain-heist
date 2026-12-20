@@ -71,7 +71,7 @@ export function buildBubbleSheetSvg(
  <path d="${qrPath}" fill="black"/>
  ${sheet.guestId && !sheet.studentId ? text(90, 285, `Booklet ${guestBookletCode(sheet.guestId, sheet.guestNumber!)} · Name: ______________`, 21, 700) : text(90, 300, short(sheet.studentName, 39), 27, 700)}
  ${text(90, 329, `${packet.assignment.className || "Class"} · ${new Date(session.assessedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`, 17)}
- ${columns.map((x) => ["A", "B", "C", "D"].map((letter, i) => text(x - 7 + i * 48, 370, letter, 20, 700)).join("")).join("")}
+ ${columns.slice(0, sheet.questions.length > 20 ? 2 : 1).map((x) => ["A", "B", "C", "D"].map((letter, i) => text(x - 7 + i * 48, 370, letter, 20, 700)).join("")).join("")}
  ${grid}
  <line x1="500" y1="355" x2="500" y2="1180" stroke="#d4d9e0"/>
  <rect x="90" y="1200" width="820" height="105" rx="15" fill="#f2f4f7"/>
