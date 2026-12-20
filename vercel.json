@@ -41,6 +41,10 @@
       "destination": "/ielts-prep.html"
     },
     {
+      "source": "/teacher-pack",
+      "destination": "/teacher-pack.html"
+    },
+    {
       "source": "/about",
       "destination": "/about.html"
     },
