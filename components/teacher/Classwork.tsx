@@ -26,6 +26,8 @@ interface ClassworkProps {
   onCreateDiagnostic: () => void;
   onOpenReport: (assignment: TeacherAssignmentSummary) => void;
   onPrintExport: () => void;
+  /** Opens the scanner that sorts photographed answer sheets by their QR code. */
+  onScanPapers?: () => void;
   /** The existing assignment manager (edit, print papers, record answers, delete), shown in Manage mode. */
   children?: React.ReactNode;
 }
@@ -115,6 +117,7 @@ export default function Classwork(props: ClassworkProps) {
               <button key={value} type="button" aria-pressed={mode === value} onClick={() => onMode(value)}>{label}</button>
             ))}
           </div>
+          {props.onScanPapers ? <button type="button" className="classwork__secondary" onClick={props.onScanPapers} disabled={!props.canCreate || assignments.length === 0}>Scan papers</button> : null}
           <button type="button" className="classwork__secondary" onClick={props.onPrintExport} disabled={assignments.length === 0}>Print or export</button>
           <details className="classwork__create">
             <summary aria-disabled={!props.canCreate}>+ Create</summary>

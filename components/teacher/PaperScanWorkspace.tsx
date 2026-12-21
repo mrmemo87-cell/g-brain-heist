@@ -64,6 +64,9 @@ type Props = {
   flush: React.MutableRefObject<() => Promise<void>>;
   canLeave: React.MutableRefObject<() => boolean>;
   onConfirmed: () => Promise<void>;
+  /** Photos already known to belong to this assignment (sorted by their QR
+   * on the Classwork scanner). They are read into the tray once, on open. */
+  initialPhotos?: File[];
 };
 const errorText = (e: unknown) =>
   e instanceof Error ? e.message : "Could not save. Try again.";
@@ -82,6 +85,7 @@ export default function PaperScanWorkspace({
   flush,
   canLeave,
   onConfirmed,
+  initialPhotos,
 }: Props) {
   const [tab, setTab] = useState<"print" | "scan" | "guests">("print");
   const [guestName, setGuestName] = useState("");
@@ -594,6 +598,15 @@ export default function PaperScanWorkspace({
     updateBatch((items) => [...items, ...additions]);
     void readBatch(additions);
   };
+  const handedOver = useRef(false);
+  useEffect(() => {
+    if (handedOver.current || !initialPhotos?.length || !supported) return;
+    handedOver.current = true;
+    setTab("scan");
+    addPhotos(initialPhotos.slice(0, MAX_SCAN_BATCH));
+    // Runs once: the photos are consumed into the tray.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const confirmBatch = async () => {
     if (busyRef.current || !retainReview()) return;
     busyRef.current = "Confirming reviewed results…";

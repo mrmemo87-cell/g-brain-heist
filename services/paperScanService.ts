@@ -147,6 +147,11 @@ export function issueUnnamedSheets(
     ),
   });
 }
+export type LocatedSheet = import("../src/lib/paperScan/sortPhotos").SortedSheet;
+/** Which of the teacher's assignments a printed sheet belongs to, from its QR
+ * alone. Read-only; another teacher's sheet is refused. */
+export const locateScanSheet = (sheetId: string) =>
+  rpc<LocatedSheet>("rpc_teacher_locate_scan_sheet", { p_sheet_id: sheetId });
 /** Every scanned page of this assignment saved on the server, from any device
  * or print session, newest first. The scan tray lives on one device; this is
  * how checked pages that were never confirmed are found again. */

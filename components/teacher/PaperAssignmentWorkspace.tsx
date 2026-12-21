@@ -26,6 +26,8 @@ const PaperScanWorkspace = lazy(() => import("./PaperScanWorkspace"));
 type Props = {
   assignmentId: string;
   initialMode?: "manual" | "scan";
+  /** Photos sorted to this assignment by the Classwork scanner. */
+  initialPhotos?: File[];
   userId: string;
   schoolName: string;
   schoolLogoUrl?: string | null;
@@ -235,6 +237,7 @@ export default function PaperAssignmentWorkspace(props: Props) {
                   schoolLogoUrl={props.schoolLogoUrl}
                   flush={flush}
                   canLeave={canLeave}
+                  initialPhotos={props.initialPhotos}
                   onConfirmed={async () => {
                     setScanConfirmed(true);
                     props.onRecorded();

@@ -30,6 +30,7 @@ const DiagramBuilder = React.lazy(() => import('./geometry/DiagramBuilder'));
 const QuestionBank = React.lazy(() => import('./teacher/QuestionBank'));
 const QuestionBatchWorkspace = React.lazy(() => import('./teacher/QuestionBatchWorkspace'));
 const PaperAssignmentWorkspace = React.lazy(() => import('./teacher/PaperAssignmentWorkspace'));
+const ScanAnyPapers = React.lazy(() => import('./teacher/ScanAnyPapers'));
 const AssignmentWizard = React.lazy(() => import('./teacher/AssignmentWizard'));
 const DiagnosticComposer = React.lazy(() => import('./teacher/DiagnosticComposer'));
 import DiagnosticIntelligencePanel, { DiagnosticStudentSkillMap } from './teacher/DiagnosticIntelligencePanel';
@@ -656,6 +657,7 @@ const TeacherPortal: React.FC<TeacherPortalProps> = ({ profile, onComplete, onLo
   const [assignmentSuccess, setAssignmentSuccess] = useState<GameService.TeacherAssignmentSuccessSummary | null>(null);
   const [paperWorkspaceMode, setPaperWorkspaceMode] = useState<"manual" | "scan">("manual");
   const [paperAssignment, setPaperAssignment] = useState<TeacherAssignmentSummary | null>(null);
+  const [scanAnyOpen, setScanAnyOpen] = useState(false);
   const [assignmentDelivery, setAssignmentDelivery] = useState<'online' | 'paper' | 'mixed'>('online');
   const [assignmentMode, setAssignmentMode] = useState<'batch' | 'custom'>('batch');
   const [assignmentBatches, setAssignmentBatches] = useState<string[]>([]);
@@ -6404,6 +6406,7 @@ const TeacherPortal: React.FC<TeacherPortalProps> = ({ profile, onComplete, onLo
       onCreateAssignment={openBlankAssignmentForm} onCreateDiagnostic={() => openDiagnosticComposer()}
       onOpenReport={(assignment) => handleOpenReport(assignment)}
       onPrintExport={() => setView('collective-report')}
+      onScanPapers={() => setScanAnyOpen(true)}
     >
       {renderAssignmentManager()}
     </Classwork>
@@ -9639,6 +9642,11 @@ const TeacherPortal: React.FC<TeacherPortalProps> = ({ profile, onComplete, onLo
           </div>
         </div>
       </header>
+      {scanAnyOpen && <React.Suspense fallback={<div role="status" className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/70 text-white">Opening scanner…</div>}>
+        <ScanAnyPapers userId={profile.id} schoolName={resolvedBranding.schoolName} schoolLogoUrl={resolvedBranding.schoolLogoUrl}
+          teacherName={profile.full_name || profile.username || 'Teacher'} onClose={() => setScanAnyOpen(false)}
+          onRecorded={() => { void GameService.get_teacher_assignments().then(setAssignments).catch((error) => console.warn('Assignment refresh failed:', error)); }} />
+      </React.Suspense>}
       {paperAssignment && <React.Suspense fallback={<div role="status" className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/70 text-white">Opening paper workspace…</div>}>
         <PaperAssignmentWorkspace initialMode={paperWorkspaceMode} assignmentId={paperAssignment.id} userId={profile.id} schoolName={resolvedBranding.schoolName}
           schoolLogoUrl={resolvedBranding.schoolLogoUrl} teacherName={profile.full_name || profile.username || 'Teacher'}

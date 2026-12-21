@@ -307,3 +307,28 @@ test("a scheduled assignment past its start time accepts scanned results; a draf
     }
   }
 });
+
+// Scan from the Classwork tab: the QR alone says which assignment and student.
+test("sheet lookup names the assignment and student for its teacher only, and grades nothing", async () => {
+  const f = await setup();
+  try {
+    await f.db.exec(readFileSync("supabase/migrations/20261221060000_scan_sheet_locate.sql", "utf8"));
+    const sheet = (await issue(f)).rows[0].result.sheets[0];
+    const locate = async (id = sheet.id) => (await f.db.query("select rpc_teacher_locate_scan_sheet($1) result", [id])).rows[0].result;
+    const found = await locate();
+    assert.equal(found.sheetId, sheet.id);
+    assert.equal(found.assignmentId, assignment);
+    assert.equal(found.studentName, "Student");
+    assert.equal(found.pageNumber, 1);
+    assert.equal((await f.db.query("select count(*)::int n from student_assignment_results")).rows[0].n, 0);
+    assert.equal((await f.db.query("select count(*)::int n from assignment_scan_attempts")).rows[0].n, 0);
+    await assert.rejects(locate("40000000-0000-0000-0000-0000000000ff"), /SHEET_NOT_FOUND/);
+    await f.db.query("select set_config('request.jwt.claim.sub',$1,false)", [other]);
+    await assert.rejects(locate(), /NOT_AUTHORIZED/);
+    await f.db.query("select set_config('request.jwt.claim.sub','',false)");
+    await assert.rejects(locate(), /NOT_AUTHENTICATED/);
+    await f.db.query("select set_config('request.jwt.claim.sub',$1,false)", [teacher]);
+    await f.db.exec("update assignment_questions set question_snapshot=jsonb_set(question_snapshot,'{question_text}','\"Changed\"'::jsonb)");
+    await assert.rejects(locate(), /PAPER_VERSION_CHANGED/);
+  } finally { await f.db.close(); }
+});
