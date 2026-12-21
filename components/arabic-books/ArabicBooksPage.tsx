@@ -133,7 +133,12 @@ const ArabicBooksPage: React.FC = () => {
     setBusy(path + (downloadName ? ':d' : '')); setError(null);
     const w = downloadName ? null : window.open('', '_blank');
     try {
-      const url = await signedArabicBookUrl(path, downloadName);
+      // phones and tablets get the light image-per-page copy (vector pages crash mobile viewers on zoom); downloads stay print quality
+      const mobile = typeof window !== 'undefined' && (window.matchMedia?.('(pointer: coarse)').matches || /iPhone|iPad|Android/i.test(navigator.userAgent));
+      const viewPath = !downloadName && mobile && path.endsWith('.pdf') ? path.replace(/\.pdf$/, '-m.pdf') : path;
+      let url: string;
+      try { url = await signedArabicBookUrl(viewPath, downloadName); }
+      catch (e) { if (viewPath === path) throw e; url = await signedArabicBookUrl(path, downloadName); }
       if (w) w.location.href = url; else window.location.href = url;
     } catch (e) {
       w?.close();
