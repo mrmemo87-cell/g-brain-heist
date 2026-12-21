@@ -74,7 +74,7 @@ export function buildBubbleSheetSvg(
  ${columns.slice(0, sheet.questions.length > 20 ? 2 : 1).map((x) => ["A", "B", "C", "D"].map((letter, i) => text(x - 7 + i * 48, 370, letter, 20, 700)).join("")).join("")}
  ${grid}
  <line x1="500" y1="355" x2="500" y2="1180" stroke="#d4d9e0"/>
- <rect x="90" y="1200" width="820" height="105" rx="15" fill="#f2f4f7"/>
+ <rect x="90" y="1200" width="820" height="105" rx="15" fill="none" stroke="#9aa3ae" stroke-width="1.5"/>
  <circle cx="125" cy="1240" r="12" fill="#172438"/>
  ${text(160, 1247, "Fill one bubble completely.", 21, 700)}
  ${text(160, 1277, "Use dark pencil or pen. Keep the corner squares clear.", 17)}
