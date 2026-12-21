@@ -63,6 +63,7 @@ const NAV_GROUPS: NavGroup[] = [
       { id: 'applications', label: 'Applications', description: 'School onboarding and requests', icon: 'applications' },
       { id: 'identity-requests', label: 'Identity Requests', description: 'Review identity and account requests', icon: 'identity' },
       { id: 'booked-appointments', label: 'Booked Appointments', description: 'Manage scheduled platform appointments', icon: 'appointments' },
+      { id: 'outside-learners', label: 'Outside learners', description: 'People without a school: give free Prime or a Speaking mock', icon: 'users' },
       { id: 'billing', label: 'Billing', description: 'Programme access and billing controls', icon: 'billing' },
     ],
   },

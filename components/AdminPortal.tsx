@@ -32,6 +32,7 @@ import ClansTab from './admin/tabs/ClansTab';
 import AnalyticsTab from './admin/tabs/AnalyticsTab';
 import DemoVisitorsTab from './admin/tabs/DemoVisitorsTab';
 import SiteVisitorsTab from './admin/tabs/SiteVisitorsTab';
+import OutsideLearnersTab from './admin/tabs/OutsideLearnersTab';
 import PilotsTab from './admin/tabs/PilotsTab';
 import CambridgeTab from './admin/tabs/CambridgeTab';
 import IeltsTab from './admin/tabs/IeltsTab';
@@ -50,10 +51,10 @@ interface AdminPortalProps {
   addToast: (message: string, type: ToastMessage['type']) => void;
 }
 
-type AdminTab = 'dashboard' | 'users' | 'question-bank' | 'schools' | 'applications' | 'identity-requests' | 'booked-appointments' | 'billing' | 'game' | 'clans' | 'analytics' | 'demo-visitors' | 'site-visitors' | 'pilots' | 'cambridge' | 'ielts' | 'arabic-books' | 'system';
+type AdminTab = 'dashboard' | 'users' | 'question-bank' | 'schools' | 'applications' | 'identity-requests' | 'booked-appointments' | 'billing' | 'game' | 'clans' | 'analytics' | 'demo-visitors' | 'site-visitors' | 'outside-learners' | 'pilots' | 'cambridge' | 'ielts' | 'arabic-books' | 'system';
 
 const ADMIN_TABS: AdminTab[] = ['dashboard', 'users', 'schools', 'applications', 'booked-appointments', 'billing', 'game', 'clans', 'analytics', 'cambridge', 'ielts', 'system'];
-const SUPERADMIN_TABS: AdminTab[] = ['dashboard', 'users', 'question-bank', 'schools', 'applications', 'identity-requests', 'booked-appointments', 'billing', 'game', 'clans', 'analytics', 'demo-visitors', 'site-visitors', 'pilots', 'cambridge', 'ielts', 'arabic-books', 'system'];
+const SUPERADMIN_TABS: AdminTab[] = ['dashboard', 'users', 'question-bank', 'schools', 'applications', 'identity-requests', 'booked-appointments', 'billing', 'game', 'clans', 'analytics', 'demo-visitors', 'site-visitors', 'outside-learners', 'pilots', 'cambridge', 'ielts', 'arabic-books', 'system'];
 
 const AdminPortal: React.FC<AdminPortalProps> = ({ profile, onComplete, addToast }) => {
   const PAGE_SIZE = 50;
@@ -1896,6 +1897,7 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ profile, onComplete, addToast
               {tab === 'analytics' && <AnalyticsTab />}
               {tab === 'demo-visitors' && isSuperadmin && <DemoVisitorsTab />}
               {tab === 'site-visitors' && isSuperadmin && <SiteVisitorsTab />}
+              {tab === 'outside-learners' && isSuperadmin && <OutsideLearnersTab />}
               {tab === 'pilots' && isSuperadmin && <PilotsTab />}
               {tab === 'cambridge' && <CambridgeTab />}
               {tab === 'ielts' && <IeltsTab />}

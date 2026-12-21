@@ -1,8 +1,8 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.28.3
-**Effective date:** 2026-12-16\
+**Version:** 1.29.0
+**Effective date:** 2026-12-21\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
 
@@ -346,6 +346,8 @@ Owner request (2026-11-22): teacher pages "are in several areas and not clearly 
 - If the mock check fails, Home and Assignments still show all other work.
 - **All groups folded (1.23.2).** On Assignments and Targeted every group (Speaking practice mock, To do, Feedback ready, Waiting for your teacher, Finished, Closed) starts folded closed with its count in the heading, so the student sees the whole page at a glance. A set opened from Home ("?assignment=") opens the group that holds it. Home is unchanged.
 
+- **Learners without a school (1.29.0).** Home shows one card above the course card while the learner has a mock: state, title, the same detail line and one action. Once finished it reads "Brains Heist will listen to it and share feedback." and once checked "Your feedback is ready." No mock, no card. The mock's own screens say "Brains Heist", never "your teacher", for these learners.
+
 ### 13.15 Mock Writing on screen: rewrite or first sitting (Diagnostic Bible section 12B) — v1.25.0
 
 Every rule below applies to both kinds unless it names one. A first sitting reads **"Mock Test 1 · Writing"** everywhere the student or teacher sees it and never says "rewrite" or "practice"; its scripts are titled "(computer)".
@@ -437,6 +439,10 @@ Owner request after a worst-behaviour test of the Speaking practice mock (2026-1
 ### 14.40 Revision record — 1.27.2 (2026-12-10)
 
 Owner question about one student's progress page (2026-12-09), findings confirmed the same day. Section 13.17 student view: mock sections join the Listening and Reading cards, one paper sitting is one column, and the two counters are reworded (Diagnostic Bible 2.8.4 section 15.1A). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
+### 14.45 Revision record — 1.29.0 (2026-12-21)
+
+Owner request (2026-12-21): an outside learner could not find the Speaking mock. Section 13.14 adds the Home card for learners without a school and the wording they see (Diagnostic Bible 2.10.0 section 10.12).
 
 ### 14.44 Revision record — 1.28.3 (2026-12-16)
 
