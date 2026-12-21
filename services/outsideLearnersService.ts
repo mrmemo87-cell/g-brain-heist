@@ -1,5 +1,6 @@
 import { supabase } from './supabaseClient';
 import type { MockDeskState } from './ieltsSpeakingMockService';
+import type { GiftKind, GiftLang } from '../supabase/functions/_shared/outsideLearnerEmail';
 
 export interface OutsideLearner {
   id: string;
@@ -37,3 +38,6 @@ export const listOutsideLearners = () => rpc<OutsideLearner[]>('rpc_superadmin_o
 export const giveFreePrime = (userId: string, endsAt: string) =>
   rpc<{ ends_at: string }>('rpc_superadmin_give_free_prime', { p_user_id: userId, p_ends_at: endsAt });
 export const endFreePrime = (userId: string) => rpc<{ ended: boolean }>('rpc_superadmin_end_free_prime', { p_user_id: userId });
+/** Emails the learner about the free Prime or mock they have now. Repeating it for the same gift sends nothing. */
+export const emailOutsideLearner = (userId: string, kind: GiftKind, lang: GiftLang, name: string) =>
+  rpc<{ email: 'queued' | 'already_sent' | 'no_confirmed_address' }>('rpc_superadmin_email_outside_learner', { p_user_id: userId, p_kind: kind, p_lang: lang, p_name: name });

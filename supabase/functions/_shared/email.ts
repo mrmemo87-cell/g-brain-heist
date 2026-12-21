@@ -20,6 +20,16 @@ export type BrandedEmail = {
   note?: string | null;
   /** Learner emails only: one-click link that turns these emails off. */
   unsubscribeUrl?: string | null;
+  /** Learner emails only: language of the fixed words around the message. Russian unless given. */
+  lang?: "ru" | "en" | "ar";
+  /** Learner emails only: closing lines, one per row. */
+  signature?: string[];
+};
+
+const LEARNER_WORDS = {
+  ru: { tagline: "Подготовка к IELTS в телефоне", open: "Если кнопка не работает, откройте", footer: "Вы получили это письмо, потому что начали курс Brains Heist IELTS. Brains Heist не связан с British Council, IDP и IELTS." },
+  en: { tagline: "IELTS preparation on your phone", open: "If the button doesn’t work, open", footer: "You received this email because you signed up for Brains Heist IELTS. Brains Heist is not affiliated with the British Council, IDP or IELTS." },
+  ar: { tagline: "التحضير لاختبار IELTS من هاتفك", open: "إذا لم يعمل الزر، افتح", footer: "وصلتك هذه الرسالة لأن لديك حسابًا في Brains Heist IELTS. لا تتبع Brains Heist المجلس الثقافي البريطاني أو IDP أو IELTS." },
 };
 
 /** "learner": Brains Heist IELTS emails to independent learners, in Russian, with an unsubscribe link. */
@@ -143,26 +153,33 @@ export const renderBrandedEmail = (
   const schoolName = cleanText(school.name, 140) || "Your school";
   const isOperations = mode === "platform_operations";
   const isLearner = mode === "learner";
+  const lang = isLearner ? email.lang || "ru" : "en";
+  const words = LEARNER_WORDS[lang];
+  const rtl = lang === "ar";
   const unsubscribeUrl = isLearner ? safeHttpsUrl(email.unsubscribeUrl) : "";
   const details = (email.details || []).filter((item) => cleanText(item.value));
   const detailHtml = details.length
-    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;border:1px solid ${LINE};border-radius:8px;border-collapse:separate;background:#f9fafb">${details.map((item, index) => `<tr><td valign="top" style="padding:12px 16px;${index ? `border-top:1px solid ${LINE};` : ""}width:96px;color:${MUTED};font-size:13px;line-height:1.5">${escapeHtml(item.label)}</td><td valign="top" style="padding:12px 16px 12px 0;${index ? `border-top:1px solid ${LINE};` : ""}color:${INK};font-size:14px;font-weight:600;line-height:1.5">${escapeHtml(item.value)}</td></tr>`).join("")}</table>`
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;border:1px solid ${LINE};border-radius:8px;border-collapse:separate;background:#f9fafb">${details.map((item, index) => `<tr><td valign="top" style="padding:12px 16px;${index ? `border-top:1px solid ${LINE};` : ""}width:96px;color:${MUTED};font-size:13px;line-height:1.5">${escapeHtml(item.label)}</td><td valign="top" style="padding:${rtl ? "12px 0 12px 16px" : "12px 16px 12px 0"};${index ? `border-top:1px solid ${LINE};` : ""}color:${INK};font-size:14px;font-weight:600;line-height:1.5">${escapeHtml(item.value)}</td></tr>`).join("")}</table>`
     : "";
   const actionUrl = safeHttpsUrl(email.action?.url);
   const actionHtml = email.action && actionUrl
-    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 8px"><tr><td style="border-radius:8px;background:${ACCENT}"><a href="${escapeHtml(actionUrl)}" style="display:inline-block;padding:13px 24px;border-radius:8px;background:${ACCENT};color:#ffffff;font-size:15px;font-weight:600;text-decoration:none">${escapeHtml(email.action.label)}</a></td></tr></table><p style="margin:0;color:${MUTED};font-size:12px;line-height:1.5">${isLearner ? "Если кнопка не работает, откройте" : "If the button doesn’t work, open"} <a href="${escapeHtml(actionUrl)}" style="color:${ACCENT};text-decoration:underline">${escapeHtml(actionUrl.replace(/^https:\/\//, ""))}</a></p>`
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 8px"><tr><td style="border-radius:8px;background:${ACCENT}"><a href="${escapeHtml(actionUrl)}" style="display:inline-block;padding:13px 24px;border-radius:8px;background:${ACCENT};color:#ffffff;font-size:15px;font-weight:600;text-decoration:none">${escapeHtml(email.action.label)}</a></td></tr></table><p style="margin:0;color:${MUTED};font-size:12px;line-height:1.5">${isLearner ? words.open : "If the button doesn’t work, open"} <a href="${escapeHtml(actionUrl)}"${rtl ? ' dir="ltr"' : ""} style="color:${ACCENT};text-decoration:underline">${escapeHtml(actionUrl.replace(/^https:\/\//, ""))}</a></p>`
     : "";
   const noteHtml = cleanText(email.note, 1200)
     ? `<p style="margin:20px 0 0;padding-top:16px;border-top:1px solid ${LINE};color:${MUTED};font-size:13px;line-height:1.6">${escapeHtml(email.note)}</p>`
     : "";
+  const closing = isLearner ? (email.signature || []).map((line) => cleanText(line, 120)).filter(Boolean) : [];
+  const closingHtml = closing.length
+    ? `<p style="margin:20px 0 0;color:${INK};font-size:15px;line-height:1.6">${closing.map(escapeHtml).join("<br>")}</p>`
+    : "";
   const productMark = `<img src="${PRODUCT_LOGO_URL}" alt="Brains Heist logo" width="20" height="20" style="display:inline-block;width:20px;height:20px;vertical-align:middle;border-radius:5px;background:#08111f"/>`;
   const brandHeader = isLearner
-    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td valign="middle" style="padding-right:12px"><img src="${PRODUCT_LOGO_URL}" alt="Brains Heist" width="44" height="44" style="display:block;width:44px;height:44px;border-radius:8px;background:#08111f"/></td><td valign="middle"><div style="color:${INK};font-size:16px;font-weight:700">Brains Heist IELTS</div><div style="color:${MUTED};font-size:12px;margin-top:2px">Подготовка к IELTS в телефоне</div></td></tr></table>`
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td valign="middle" style="padding-${rtl ? "left" : "right"}:12px"><img src="${PRODUCT_LOGO_URL}" alt="Brains Heist" width="44" height="44" style="display:block;width:44px;height:44px;border-radius:8px;background:#08111f"/></td><td valign="middle"><div style="color:${INK};font-size:16px;font-weight:700">Brains Heist IELTS</div><div style="color:${MUTED};font-size:12px;margin-top:2px">${words.tagline}</div></td></tr></table>`
     : isOperations
     ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td valign="middle" style="padding-right:12px"><img src="${PRODUCT_LOGO_URL}" alt="Brains Heist logo" width="44" height="44" style="display:block;width:44px;height:44px;border-radius:8px;background:#08111f"/></td><td valign="middle"><div style="color:${INK};font-size:16px;font-weight:700">Brains Heist Operations</div><div style="color:${MUTED};font-size:12px;margin-top:2px">Internal platform notification</div></td></tr></table>`
     : `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td valign="middle" style="padding-right:12px">${schoolMark(school)}</td><td valign="middle"><div style="color:${INK};font-size:16px;font-weight:700;line-height:1.3">${escapeHtml(schoolName)}</div><div style="color:${MUTED};font-size:12px;margin-top:2px">School communication</div></td></tr></table>`;
   const footer = isLearner
-    ? "Вы получили это письмо, потому что начали курс Brains Heist IELTS. Brains Heist не связан с British Council, IDP и IELTS."
+    ? words.footer
     : isOperations
     ? "This Brains Heist operational notification was generated for an authorized platform administrator. Review sensitive details only inside the protected administration workspace."
     : `Sent on behalf of ${schoolName}. Marks, results and feedback are never included in email. Sign in to Brains Heist to see them.`;
@@ -172,7 +189,7 @@ export const renderBrandedEmail = (
     ? `${productMark}&nbsp; <span style="color:${BODY};font-weight:600">Brains Heist</span>`
     : `${productMark}&nbsp; <span style="color:${BODY};font-weight:600">${escapeHtml(schoolName)} <span style="color:${MUTED};font-weight:400">×</span> Brains Heist</span> <span style="color:${MUTED}">· Academic progress platform</span>`;
 
-  const html = `<!doctype html><html lang="${isLearner ? "ru" : "en"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${escapeHtml(email.subject)}</title></head><body style="margin:0;padding:0;background:#f3f4f6;font-family:${FONT};color:${BODY};-webkit-text-size-adjust:100%"><div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapeHtml(email.preview)}</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f3f4f6"><tr><td align="center" style="padding:28px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background:#ffffff;border:1px solid ${LINE};border-radius:12px;border-collapse:separate;overflow:hidden"><tr><td style="height:4px;line-height:4px;font-size:0;background:${ACCENT}">&nbsp;</td></tr><tr><td style="padding:22px 28px;border-bottom:1px solid ${LINE}">${brandHeader}</td></tr><tr><td style="padding:28px 28px 30px"><p style="margin:0 0 10px;color:${ACCENT};font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase">${escapeHtml(email.kicker)}</p><h1 style="margin:0 0 14px;color:${INK};font-size:23px;line-height:1.3;font-weight:700">${escapeHtml(email.headline)}</h1><p style="margin:0 0 24px;color:${BODY};font-size:15px;line-height:1.65">${escapeHtml(email.intro)}</p>${detailHtml}${actionHtml}${noteHtml}</td></tr></table><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px"><tr><td style="padding:18px 8px 0;font-size:12px;line-height:1.6;color:${MUTED}"><p style="margin:0 0 6px">${signature}</p><p style="margin:0">${escapeHtml(footer)}</p>${unsubscribeUrl ? `<p style="margin:6px 0 0"><a href="${escapeHtml(unsubscribeUrl)}" style="color:${MUTED};text-decoration:underline">Отписаться от этих писем</a></p>` : ""}</td></tr></table></td></tr></table></body></html>`;
+  const html = `<!doctype html><html lang="${lang}"${rtl ? ' dir="rtl"' : ""}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${escapeHtml(email.subject)}</title></head><body${rtl ? ' dir="rtl"' : ""} style="margin:0;padding:0;background:#f3f4f6;font-family:${FONT};color:${BODY};-webkit-text-size-adjust:100%"><div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapeHtml(email.preview)}</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f3f4f6"><tr><td align="center" style="padding:28px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background:#ffffff;border:1px solid ${LINE};border-radius:12px;border-collapse:separate;overflow:hidden"><tr><td style="height:4px;line-height:4px;font-size:0;background:${ACCENT}">&nbsp;</td></tr><tr><td style="padding:22px 28px;border-bottom:1px solid ${LINE}">${brandHeader}</td></tr><tr><td style="padding:28px 28px 30px"><p style="margin:0 0 10px;color:${ACCENT};font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase">${escapeHtml(email.kicker)}</p><h1 style="margin:0 0 14px;color:${INK};font-size:23px;line-height:1.3;font-weight:700">${escapeHtml(email.headline)}</h1><p style="margin:0 0 24px;color:${BODY};font-size:15px;line-height:1.65">${escapeHtml(email.intro)}</p>${detailHtml}${actionHtml}${noteHtml}${closingHtml}</td></tr></table><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px"><tr><td style="padding:18px 8px 0;font-size:12px;line-height:1.6;color:${MUTED}"><p style="margin:0 0 6px">${signature}</p><p style="margin:0">${escapeHtml(footer)}</p>${unsubscribeUrl ? `<p style="margin:6px 0 0"><a href="${escapeHtml(unsubscribeUrl)}" style="color:${MUTED};text-decoration:underline">Отписаться от этих писем</a></p>` : ""}</td></tr></table></td></tr></table></body></html>`;
 
   const text = [
     isLearner ? "Brains Heist IELTS" : isOperations ? "Brains Heist Operations" : `${schoolName} × Brains Heist`,
@@ -181,6 +198,7 @@ export const renderBrandedEmail = (
     ...details.map((item) => `${item.label}: ${item.value}`),
     email.action && actionUrl ? `${email.action.label}: ${actionUrl}` : "",
     cleanText(email.note, 1200),
+    closing.join("\n"),
     footer,
     unsubscribeUrl ? `Отписаться: ${unsubscribeUrl}` : "",
   ].filter(Boolean).join("\n\n");

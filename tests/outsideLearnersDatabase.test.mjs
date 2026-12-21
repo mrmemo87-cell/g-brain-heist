@@ -7,7 +7,7 @@ const db = new PGlite(), id = (n) => `00000000-0000-0000-0000-${String(n).padSta
 const owner = id(1), outside = id(2), pupil = id(3), payer = id(4);
 await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create schema private;
 create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
-create table auth.users(id uuid primary key,email text,created_at timestamptz default now(),last_sign_in_at timestamptz);
+create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,created_at timestamptz default now(),last_sign_in_at timestamptz);
 create table users(id uuid primary key,username text,full_name text,role text,school_id uuid,is_banned boolean default false,is_admin boolean default false);
 create table superadmins(user_id uuid);create table school_members(user_id uuid,school_id uuid,status text);
 create function public.is_superadmin(p uuid) returns boolean language sql as $$select exists(select 1 from public.superadmins where user_id=p)$$;
@@ -26,7 +26,10 @@ insert into users values('${owner}','owner',null,'admin',null,false,true),('${ou
 insert into superadmins values('${owner}');insert into school_members values('${pupil}','${id(9)}','active');
 insert into ielts_prime_subscriptions(user_id,plan,status,current_period_end) values('${payer}','monthly','active',now()+interval '20 days');
 insert into ielts_course_units values(1,'main'),(2,'vocabulary');insert into ielts_course_progress values('${outside}',1,now()),('${outside}',2,now());`);
-const sql = readFileSync("supabase/migrations/20261221110000_outside_learners_give_prime_and_mock.sql", "utf8");
+await db.exec(`create table transactional_email_outbox(id uuid primary key default gen_random_uuid(),event_type text,category text,audience text,recipient_user_id uuid,template_key text,payload jsonb,idempotency_key text unique,status text default 'pending');
+create function rpc_claim_ielts_learner_outbox(p_limit integer) returns setof transactional_email_outbox language sql as $$select * from public.transactional_email_outbox q where q.template_key in ('ielts_learner_nudge', 'owner_ielts_manual_payment')$$;
+create function rpc_claim_transactional_email_outbox(p_limit integer) returns setof transactional_email_outbox language sql as $$select * from public.transactional_email_outbox q where q.template_key not in ('ielts_learner_nudge', 'owner_ielts_manual_payment')$$;`);
+const sql = ["20261221110000_outside_learners_give_prime_and_mock", "20261221110200_outside_learner_emails"].map((m) => readFileSync(`supabase/migrations/${m}.sql`, "utf8")).join("\n");
 await db.exec(sql);
 await db.exec(sql); // safe to run twice
 const one = async (q, a = []) => Object.values((await db.query(q, a)).rows[0])[0];
@@ -42,7 +45,7 @@ test("only the owner may list learners or give and end Prime", async () => {
     await assert.rejects(one("select rpc_superadmin_end_free_prime($1)", [payer]), /not_authorized/);
   }
   const acl = (await db.query("select proacl::text a from pg_proc where proname like 'rpc_superadmin_%'")).rows;
-  assert.equal(acl.length, 3);
+  assert.equal(acl.length, 4);
   for (const { a } of acl) { assert.match(a, /authenticated=X/); assert.doesNotMatch(a, /(^|[{,])=X|anon=X/); }
 });
 test("the list holds learners without a school only, with their course progress", async () => {
@@ -80,4 +83,25 @@ test("ending a gift stops it now and never touches paid Prime", async () => {
   assert.equal((await list()).find((r) => r.id === outside).prime_active, false);
   assert.deepEqual(await one("select rpc_superadmin_end_free_prime($1)", [payer]), { ended: false });
   assert.equal((await list()).find((r) => r.id === payer).prime_active, true);
+});
+
+test("an email goes only for something really given, once each, and only through the learner sender", async () => {
+  const mail = (kind, lang = "ar") => one("select rpc_superadmin_email_outside_learner($1,$2,$3,$4)", [outside, kind, lang, " Hana "]);
+  await assert.rejects(mail("prime"), /nothing_to_email/);
+  await assert.rejects(mail("mock"), /nothing_to_email/);
+  await assert.rejects(mail("prime", "xx"), /invalid_email_choice/);
+  await give(outside, 30);
+  assert.deepEqual(await mail("prime"), { email: "no_confirmed_address" });
+  await db.query("update auth.users set email_confirmed_at=now() where id=$1", [outside]);
+  assert.deepEqual(await mail("prime"), { email: "queued" });
+  assert.deepEqual(await mail("prime"), { email: "already_sent" });
+  await db.query("insert into private.ielts_speaking_mock_assignments(id,student_id,package_code) values($1,$2,'b')", [id(50), outside]);
+  assert.deepEqual(await mail("mock"), { email: "queued" });
+  const sent = (await db.query("select * from rpc_claim_ielts_learner_outbox(10) order by template_key")).rows;
+  assert.deepEqual(sent.map((r) => r.template_key), ["ielts_owner_gift_mock", "ielts_owner_gift_prime"]);
+  assert.equal(sent[1].payload.name, "Hana");
+  assert.equal(sent[1].payload.lang, "ar");
+  assert.equal((await db.query("select * from rpc_claim_transactional_email_outbox(10)")).rows.length, 0);
+  await as(outside);
+  await assert.rejects(mail("prime"), /not_authorized/);
 });

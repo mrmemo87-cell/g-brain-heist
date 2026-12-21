@@ -6,6 +6,7 @@ const fake = `const s=()=>window.__s;
 export const listOutsideLearners=async()=>{if(s().fail)throw new Error('We could not reach Brains Heist. Please try again.');return s().rows;};
 export const giveFreePrime=async(id,end)=>{s().calls.push(['prime',id,end]);if(s().refuse)throw new Error('This person already pays for Prime. Nothing was changed.');s().rows=s().rows.map(r=>r.id===id?{...r,prime_active:true,gift_ends_at:end}:r);return {ends_at:end};};
 export const endFreePrime=async(id)=>{s().calls.push(['end',id]);return {ended:true};};
+export const emailOutsideLearner=async(...a)=>{s().calls.push(['email',...a]);if(s().mailFail)throw new Error('x');return {email:'queued'};};
 export const assignMockMix=async(ids)=>{s().calls.push(['mock',...ids]);return s().mix??{assigned:1,by_mock:{},skipped:[]};};
 export const cancelMockAssignment=async(id)=>{s().calls.push(['cancel',id]);return {cancelled:true};};
 export const supabase={auth:{getUser:async()=>({data:{user:null}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})}};
@@ -41,11 +42,18 @@ test("the owner chooses how long, then gives free Prime; nothing is given before
   const days = (new Date(end) - Date.now()) / 864e5;
   assert.ok(days > 85 && days < 95, String(days));
   assert.ok(p.button("Change free Prime"));
+  assert.deepEqual([...p.w.__s.calls[1]], ["email", "a", "prime", "en", "Hana"]);
+  assert.match(p.text(), /The email is on its way/);
 });
 test("one press gives one Speaking mock to that person only", async () => {
   const p = await mount("tab", { rows: [person(), person({ id: "b", name: "Omar", username: "omar" })] });
   await p.wait(() => p.button("Give Speaking mock"));
   p.button("Give Speaking mock").click();
+  await p.wait(() => p.button("Give the mock"));
+  assert.match(p.w.document.querySelector("[data-email-preview]").textContent, /Hello Hana, thank you/);
+  p.w.document.querySelector("input[type=checkbox]").click();
+  await p.wait(() => !p.w.document.querySelector("[data-email-preview]"));
+  p.button("Give the mock").click();
   await p.wait(() => /Hana has a new Speaking mock/.test(p.text()));
   assert.deepEqual(p.w.__s.calls.map((c) => [...c]), [["mock", "a"]]);
 });
@@ -70,4 +78,13 @@ test("Home shows the mock a learner was given, and nothing when there is none", 
   const none = await mount("home", { home: { available: true, mocks: [] } });
   await new Promise((r) => setTimeout(r, 60));
   assert.equal(none.text(), "");
+});
+test("a username is never used as a name, and a failed email never hides that the gift was saved", async () => {
+  const p = await mount("tab", { mailFail: true, rows: [person({ name: "hana", username: "hana" })] });
+  await p.wait(() => p.button("Give Speaking mock"));
+  p.button("Give Speaking mock").click();
+  await p.wait(() => p.button("Give the mock and email"));
+  assert.match(p.w.document.querySelector("[data-email-preview]").textContent, /Hello, thank you/);
+  p.button("Give the mock and email").click();
+  await p.wait(() => /new Speaking mock on their Home page\. The email could not be sent/.test(p.text()));
 });
