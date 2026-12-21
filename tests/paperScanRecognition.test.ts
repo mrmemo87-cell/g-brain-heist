@@ -124,3 +124,31 @@ test("a rotated phone frame retains all four solid corner squares", async () => 
   const result = normalizeScanPhoto({ width: frame.width, height: frame.height, data: ctx.getImageData(0, 0, frame.width, frame.height).data });
   checkRows(result.image);
 });
+
+// Reported 21 Dec 2026: jsQR could not find a sharp code in a whole classroom
+// photo although a crop of the same photo read at once. The fixture is that
+// photo in grey with the name, school text and logo painted out.
+test("a QR that the whole-frame search misses is found in a window of the photo", async () => {
+  const picture = await loadImage(readFileSync("tests/fixtures/paperScanHalftoneFooter.jpg"));
+  const canvas = createCanvas(picture.width, picture.height), ctx = canvas.getContext("2d");
+  ctx.drawImage(picture, 0, 0);
+  const photo: Raster = { width: canvas.width, height: canvas.height, data: ctx.getImageData(0, 0, canvas.width, canvas.height).data };
+  const decoded = decodeSheetQr(photo);
+  assert.equal(decoded.sheetId, "b1dd5680-ffc3-4cb4-9a5a-fe7c6c0a594f");
+  // Corners are reported in whole-photo coordinates: the code is top-right.
+  assert.ok(decoded.corners.every((p) => p.x > photo.width * 0.6 && p.y < photo.height * 0.3));
+  const normalized = normalizeScanPhoto(photo);
+  const rows = readBubbles(normalized.image, questions.slice(0, 32));
+  const expected = "CADBCABDDBCAD?BAACBDBADCDBCACABD";
+  expected.split("").forEach((letter, row) => {
+    const read = rows[String(row)];
+    if (letter === "?") assert.equal(read.state, "multiple", "the crossed-out row is flagged for the teacher");
+    else { assert.equal(read.state, "clear", `row ${row + 1}`); assert.equal("ABCD"[read.choice!], letter, `row ${row + 1}`); }
+  });
+});
+
+test("new answer sheets print the footer box as an outline, not a halftone fill", () => {
+  const svg = buildBubbleSheetSvg(sheet, session, packet, "Fixture school");
+  assert.match(svg, /<rect x="90" y="1200" width="820" height="105" rx="15" fill="none"/);
+  assert.doesNotMatch(svg, /fill="#f2f4f7"/);
+});

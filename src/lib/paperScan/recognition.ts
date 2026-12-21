@@ -37,16 +37,53 @@ function contrast(image: Raster): Raster {
 /** Retry QR decoding at a quieter resolution and with contrast normalization.
  * Coordinates are always converted back to the untouched original photograph.
  */
+/** A region of the photo, copied out at full resolution. */
+function crop(image: Raster, x: number, y: number, width: number, height: number): Raster {
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let row = 0; row < height; row++) {
+    const from = ((y + row) * image.width + x) * 4;
+    data.set(image.data.subarray(from, from + width * 4), row * width * 4);
+  }
+  return { width, height, data };
+}
+
 export function decodeSheetQr(image: Raster) {
   const reducedWidth = Math.round(image.width * Math.min(1, 1400 / Math.max(image.width, image.height)));
-  const candidates = [() => image, () => resize(image, reducedWidth), () => contrast(image)];
+  // Each candidate is a raster plus where it sits in the photo: its scale and
+  // the offset of its top-left corner.
+  type Candidate = { raster: Raster; scale: number; x: number; y: number };
+  const whole = (raster: Raster): Candidate => ({ raster, scale: image.width / raster.width, x: 0, y: 0 });
+  // jsQR searches the whole frame for three finder patterns and can settle on
+  // the wrong ones when the page has other strong texture: on a real photo
+  // (21 Dec 2026) it missed a sharp code that a crop of the same photo read at
+  // once. So after the whole-frame attempts the photo is searched in
+  // overlapping windows. A window is 30% of the longer side and steps by
+  // half of itself, so a code up to 15% of that side lies wholly inside one.
+  const regions = (): [number, number, number, number][] => {
+    const w = image.width, h = image.height;
+    const size = Math.min(w, h, Math.round(Math.max(w, h) * 0.3)), step = Math.round(size / 2);
+    const starts = (length: number) => {
+      const out: number[] = [];
+      for (let at = 0; at + size < length; at += step) out.push(at);
+      out.push(length - size);
+      return out;
+    };
+    const out: [number, number, number, number][] = [];
+    for (const y of starts(h)) for (const x of starts(w)) out.push([x, y, size, size]);
+    return out;
+  };
+  const candidates: (() => Candidate)[] = [
+    () => whole(image),
+    () => whole(resize(image, reducedWidth)),
+    () => whole(contrast(image)),
+    ...regions().map(([x, y, w, h]) => () => ({ raster: crop(image, x, y, w, h), scale: 1, x, y })),
+  ];
   for (const candidate of candidates) {
-    const raster = candidate();
+    const { raster, scale, x, y } = candidate();
     const qr = jsQR(raster.data, raster.width, raster.height, { inversionAttempts: "attemptBoth" });
     if (!qr) continue;
     const sheetId = parseSheetToken(qr.data);
-    const sx = image.width / raster.width, sy = image.height / raster.height;
-    const point = (p: Point) => ({ x: p.x * sx, y: p.y * sy });
+    const point = (p: Point) => ({ x: x + p.x * scale, y: y + p.y * scale });
     return { sheetId, version: qr.version, corners: [
       point(qr.location.topLeftCorner), point(qr.location.topRightCorner),
       point(qr.location.bottomRightCorner), point(qr.location.bottomLeftCorner),
