@@ -46,6 +46,10 @@ const errorText = (error: unknown) =>
 
 export default function PaperAssignmentWorkspace(props: Props) {
   const [packet, setPacket] = useState<PaperWorkspace | null>(null);
+  // Photos sorted to this assignment by the Classwork scanner go into the
+  // tray once. Confirming a result reloads the class and remounts the scan
+  // screen; without this they were read again and shown as an error.
+  const handedPhotos = useRef(props.initialPhotos);
   const [error, setError] = useState("");
   const [selected, setSelected] = useState("");
   const [search, setSearch] = useState("");
@@ -237,7 +241,8 @@ export default function PaperAssignmentWorkspace(props: Props) {
                   schoolLogoUrl={props.schoolLogoUrl}
                   flush={flush}
                   canLeave={canLeave}
-                  initialPhotos={props.initialPhotos}
+                  initialPhotos={handedPhotos.current}
+                  onInitialPhotosTaken={() => { handedPhotos.current = undefined; }}
                   onConfirmed={async () => {
                     setScanConfirmed(true);
                     props.onRecorded();
