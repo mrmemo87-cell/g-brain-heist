@@ -50,3 +50,14 @@ begin
     execute replace(d, old_text, '''owner_ielts_manual_payment'', ''ielts_owner_gift_prime'', ''ielts_owner_gift_mock'')');
   end loop;
 end $$;
+
+-- The minute schedule calls the learner sender only when one of its templates is waiting, so it must know these too.
+do $$
+declare j record; old_text constant text := '''owner_ielts_manual_payment'')';
+begin
+  if to_regclass('cron.job') is null then return; end if;
+  select jobid, command into j from cron.job where jobname = 'ielts-learner-email-dispatcher';
+  if not found or position('ielts_owner_gift_prime' in j.command) > 0 then return; end if;
+  if position(old_text in j.command) = 0 then raise exception 'learner_email_schedule_changed'; end if;
+  perform cron.alter_job(j.jobid, command => replace(j.command, old_text, '''owner_ielts_manual_payment'', ''ielts_owner_gift_prime'', ''ielts_owner_gift_mock'')'));
+end $$;

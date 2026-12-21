@@ -30,6 +30,9 @@ await db.exec(`create table transactional_email_outbox(id uuid primary key defau
 create function rpc_claim_ielts_learner_outbox(p_limit integer) returns setof transactional_email_outbox language sql as $$select * from public.transactional_email_outbox q where q.template_key in ('ielts_learner_nudge', 'owner_ielts_manual_payment')$$;
 create function rpc_claim_transactional_email_outbox(p_limit integer) returns setof transactional_email_outbox language sql as $$select * from public.transactional_email_outbox q where q.template_key not in ('ielts_learner_nudge', 'owner_ielts_manual_payment')$$;`);
 const sql = ["20261221110000_outside_learners_give_prime_and_mock", "20261221110200_outside_learner_emails"].map((m) => readFileSync(`supabase/migrations/${m}.sql`, "utf8")).join("\n");
+await db.exec(`create schema cron;create table cron.job(jobid bigint,jobname text,command text);
+create function cron.alter_job(job_id bigint,command text) returns void language sql as $$update cron.job set command=$2 where jobid=$1$$;
+insert into cron.job values(7,'ielts-learner-email-dispatcher','select 1 where q.template_key in (''ielts_learner_nudge'', ''owner_ielts_manual_payment'')')`);
 await db.exec(sql);
 await db.exec(sql); // safe to run twice
 const one = async (q, a = []) => Object.values((await db.query(q, a)).rows[0])[0];
@@ -102,6 +105,7 @@ test("an email goes only for something really given, once each, and only through
   assert.equal(sent[1].payload.name, "Hana");
   assert.equal(sent[1].payload.lang, "ar");
   assert.equal((await db.query("select * from rpc_claim_transactional_email_outbox(10)")).rows.length, 0);
+  assert.match(await one("select command from cron.job where jobid=7"), /'owner_ielts_manual_payment', 'ielts_owner_gift_prime', 'ielts_owner_gift_mock'\)$/);
   await as(outside);
   await assert.rejects(mail("prime"), /not_authorized/);
 });
