@@ -32,6 +32,13 @@ test("Classwork offers Scan papers, which sorts by QR and hands photos to the no
   // The scanner itself never confirms or grades.
   assert.doesNotMatch(scanner, /confirmScan|reviewScan|saveScan/);
   assert.match(workspace, /addPhotos\(initialPhotos\.slice\(0, MAX_SCAN_BATCH\)\)/);
+  // Reported 21 Dec 2026: confirming remounts the scan screen, and the same
+  // photos were read again ("already has a completed result"). They are
+  // handed over once per opened assignment.
+  const host = readFileSync("components/teacher/PaperAssignmentWorkspace.tsx", "utf8");
+  assert.match(host, /const handedPhotos = useRef\(props\.initialPhotos\)/);
+  assert.match(host, /onInitialPhotosTaken=\{\(\) => \{ handedPhotos\.current = undefined; \}\}/);
+  assert.match(workspace, /onInitialPhotosTaken\?\.\(\);\s*addPhotos/);
   assert.match(migration, /private\.scan_session\(v_sheet\.session_id\)/);
   assert.match(migration, /revoke all on function public\.rpc_teacher_locate_scan_sheet\(uuid\) from public, anon/);
 });

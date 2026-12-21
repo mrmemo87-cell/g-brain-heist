@@ -67,6 +67,7 @@ type Props = {
   /** Photos already known to belong to this assignment (sorted by their QR
    * on the Classwork scanner). They are read into the tray once, on open. */
   initialPhotos?: File[];
+  onInitialPhotosTaken?: () => void;
 };
 const errorText = (e: unknown) =>
   e instanceof Error ? e.message : "Could not save. Try again.";
@@ -86,6 +87,7 @@ export default function PaperScanWorkspace({
   canLeave,
   onConfirmed,
   initialPhotos,
+  onInitialPhotosTaken,
 }: Props) {
   const [tab, setTab] = useState<"print" | "scan" | "guests">("print");
   const [guestName, setGuestName] = useState("");
@@ -603,6 +605,7 @@ export default function PaperScanWorkspace({
     if (handedOver.current || !initialPhotos?.length || !supported) return;
     handedOver.current = true;
     setTab("scan");
+    onInitialPhotosTaken?.();
     addPhotos(initialPhotos.slice(0, MAX_SCAN_BATCH));
     // Runs once: the photos are consumed into the tray.
     // eslint-disable-next-line react-hooks/exhaustive-deps
