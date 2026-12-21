@@ -25,7 +25,11 @@ test("Classwork offers Scan papers, which sorts by QR and hands photos to the no
   const scanner = readFileSync("components/teacher/ScanAnyPapers.tsx", "utf8");
   const workspace = readFileSync("components/teacher/PaperScanWorkspace.tsx", "utf8");
   const migration = readFileSync("supabase/migrations/20261221060000_scan_sheet_locate.sql", "utf8");
-  assert.match(classwork, /onScanPapers[\s\S]*>Scan papers</);
+  assert.match(classwork, /className="classwork__scan" onClick=\{props\.onScanPapers\}[\s\S]*>Scan papers</);
+  assert.match(classwork, /className="classwork__print" onClick=\{props\.onPrintExport\}[\s\S]*>Print or export</);
+  // The motion is decoration: it never runs for people who ask for less motion.
+  const css = readFileSync("components/teacher/Classwork.css", "utf8");
+  assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*classwork-sweep[\s\S]*classwork-feed/);
   assert.match(portal, /onScanPapers=\{\(\) => setScanAnyOpen\(true\)\}/);
   assert.match(scanner, /locateScanSheet\(photo\.sheetId\)/);
   assert.match(scanner, /initialMode="scan" initialPhotos=\{open\.files\}/);

@@ -117,8 +117,25 @@ export default function Classwork(props: ClassworkProps) {
               <button key={value} type="button" aria-pressed={mode === value} onClick={() => onMode(value)}>{label}</button>
             ))}
           </div>
-          {props.onScanPapers ? <button type="button" className="classwork__secondary" onClick={props.onScanPapers} disabled={!props.canCreate || assignments.length === 0}>Scan papers</button> : null}
-          <button type="button" className="classwork__secondary" onClick={props.onPrintExport} disabled={assignments.length === 0}>Print or export</button>
+          <div className="classwork__paper">
+            {props.onScanPapers ? (
+              <button type="button" className="classwork__scan" onClick={props.onScanPapers} disabled={!props.canCreate || assignments.length === 0}>
+                <svg aria-hidden="true" width="24" height="24" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 12V6a2 2 0 0 1 2-2h6M28 4h6a2 2 0 0 1 2 2v6M36 28v6a2 2 0 0 1-2 2h-6M12 36H6a2 2 0 0 1-2-2v-6" />
+                  <path className="classwork__scanline" d="M10 20h20" />
+                </svg>
+                <span>Scan papers</span>
+              </button>
+            ) : null}
+            <button type="button" className="classwork__print" onClick={props.onPrintExport} disabled={assignments.length === 0}>
+              <svg aria-hidden="true" width="24" height="24" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="5" y="14" width="30" height="13" rx="3" />
+                <path d="M11 14V6h18v8" />
+                <path className="classwork__sheet" d="M12 24h16v11H12z" />
+              </svg>
+              <span>Print or export</span>
+            </button>
+          </div>
           <details className="classwork__create">
             <summary aria-disabled={!props.canCreate}>+ Create</summary>
             <div>
