@@ -12,8 +12,28 @@
 .classwork__modes button { min-height:40px; padding:0 14px; border:0; border-radius:9px; background:transparent; color:#475569; font-size:13px; white-space:nowrap; }
 .classwork__modes button[aria-pressed=true] { background:#fff; color:#1d4ed8; font-weight:700; box-shadow:0 1px 4px #0f172a12; }
 .classwork__secondary { min-height:44px; padding:0 16px; border:1px solid #cbd5e1; border-radius:12px; background:#fff; color:#334155; font-size:13px; font-weight:600; }
+/* Scan and print: the two paper actions, each with its own colour and a small
+   motion that plays once when the tab opens and again on hover or focus. */
+.classwork__paper { display:flex; gap:10px; }
+.classwork .classwork__scan, .classwork .classwork__print { display:flex; align-items:center; justify-content:center; gap:9px; min-height:48px; padding:0 16px; border-radius:14px; font-size:14px; font-weight:700; white-space:nowrap; }
+.classwork__scan { border:0; background:#2a4fd0; color:#fff; }
+.classwork__scan:hover:not(:disabled) { background:#2443b3; }
+.classwork__print { border:1.5px solid #f0c9a8; background:#fff4ea; color:#7a3a0c; }
+.classwork__print:hover:not(:disabled) { background:#ffe9d6; }
+.classwork__print svg { color:#b4530f; }
+.classwork__scan:disabled, .classwork__print:disabled { opacity:.5; }
+.classwork__scanline { stroke:#ffd45c; }
+.classwork__sheet { fill:#fff; }
+@keyframes classwork-sweep { 0%,100% { transform:translateY(0); } 25% { transform:translateY(-9px); } 75% { transform:translateY(9px); } }
+@keyframes classwork-feed { from { transform:translateY(-6px); } to { transform:translateY(0); } }
+@media (prefers-reduced-motion: no-preference) {
+  .classwork__scanline { animation:classwork-sweep 1.6s ease-in-out 2; }
+  .classwork__sheet { animation:classwork-feed .9s ease-out 1; }
+  .classwork__scan:is(:hover,:focus-visible):not(:disabled) .classwork__scanline { animation:classwork-sweep 1.6s ease-in-out infinite; }
+  .classwork__print:is(:hover,:focus-visible):not(:disabled) .classwork__sheet { animation:classwork-feed .9s ease-out infinite alternate; }
+}
 .classwork__create { position:relative; }
-.classwork__create summary { list-style:none; display:flex; align-items:center; min-height:44px; padding:0 18px; border-radius:12px; background:#2563eb; color:#fff; font-size:14px; font-weight:700; cursor:pointer; }
+.classwork__create summary { list-style:none; display:flex; align-items:center; min-height:44px; padding:0 18px; border-radius:12px; background:#172438; color:#fff; font-size:14px; font-weight:700; cursor:pointer; }
 .classwork__create summary::-webkit-details-marker { display:none; }
 .classwork__create summary[aria-disabled=true] { opacity:.45; }
 .classwork__create > div { position:absolute; top:calc(100% + 8px); right:0; z-index:20; width:260px; max-width:calc(100vw - 48px); padding:6px; border:1px solid #e2e8f0; border-radius:14px; background:#fff; box-shadow:0 12px 30px #0f172a20; }
@@ -98,5 +118,7 @@
   .classwork__modes { width:100%; }
   .classwork__modes button { flex:1; padding:0 8px; }
   .classwork__actions { width:100%; }
+  .classwork__paper { order:-1; width:100%; }
+  .classwork .classwork__scan, .classwork .classwork__print { flex:1; min-height:52px; font-size:15px; }
   .classwork__legend { display:none; }
 }
