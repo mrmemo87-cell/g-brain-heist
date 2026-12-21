@@ -5,6 +5,7 @@ import { gsap } from 'gsap';
 import type { IeltsDashboardSummary, IeltsSkill, IeltsSkillProgress } from '../../../services/ieltsDashboardService';
 import IeltsSchoolLearnerLinks from './IeltsSchoolLearnerLinks';
 import IeltsScreenerHub from './IeltsScreenerHub';
+import IeltsHomeSpeakingMock from './student/IeltsHomeSpeakingMock';
 import { IeltsPlanChip, IeltsPrimeGem } from './IeltsMotion';
 
 type SkillCardModel = {
@@ -128,6 +129,7 @@ const IeltsPrimeDashboard: React.FC<Props> = ({ summary, lapsedPrime, taskTotal,
           </div>
         </section>
 
+        <IeltsHomeSpeakingMock />
         <IeltsScreenerHub />
         {showSchoolLinks && <IeltsSchoolLearnerLinks onNavigate={onNavigate} />}
 

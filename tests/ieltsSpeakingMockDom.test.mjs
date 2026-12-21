@@ -100,6 +100,8 @@ window.mount=()=>createRoot(document.getElementById('root')).render(React.create
     setup(b) {
       b.onLoad({ filter: /\.css$/ }, () => ({ contents: "", loader: "js" }));
       b.onResolve({ filter: /ieltsSpeakingMockService$/ }, () => ({ path: "fake-mock", namespace: "fake" }));
+      b.onResolve({ filter: /ieltsAudience$/ }, () => ({ path: "fake-audience", namespace: "fake" }));
+      b.onLoad({ filter: /fake-audience/, namespace: "fake" }, () => ({ contents: "export const useIeltsAudience=()=>window.__audience??'school';", loader: "js" }));
       b.onResolve({ filter: /supabaseClient$/ }, () => ({ path: "fake-supabase", namespace: "fake" }));
       b.onLoad({ filter: /fake-mock/, namespace: "fake" }, () => ({ contents: fake, loader: "js" }));
       b.onLoad({ filter: /fake-supabase/, namespace: "fake" }, () => ({ contents: "export const supabase={auth:{getUser:async()=>({data:{user:{id:'u1'}}})}};", loader: "js" }));
@@ -127,6 +129,7 @@ async function mount(path, state) {
     pause() { this.state = "paused"; w.__paused = (w.__paused || 0) + 1; } resume() { this.state = "recording"; }
     stop() { this.state = "inactive"; setTimeout(() => this.onstop?.(), 1); }
   };
+  w.__audience = state.audience;
   w.eval(bundle.outputFiles[0].text);
   w.mount();
   const text = () => w.document.body.textContent;
@@ -264,4 +267,13 @@ test("checks, then each question plays once, records by itself, allows one repla
     assert.match(m.text(), /Hear the question again/, "the next question has its own single replay");
     assert.doesNotMatch(m.text(), /great|excellent|well done|good job|band|score/i);
   } finally { m.dom.window.close(); }
+});
+
+test("a learner without a school is never told to wait for a teacher", async () => {
+  const done = await mount(`/ielts/speaking-mock/${id(300)}`, { audience: "independent", home: home({ mocks: [{ ...home().mocks[0], session_id: id(400), state: "finished" }] }), sitting: sitting({ status: "submitted" }) });
+  try {
+    await done.wait(() => done.text().includes("Done"));
+    assert.match(done.text(), /Brains Heist will check them/);
+    assert.doesNotMatch(done.text(), /teacher/i);
+  } finally { done.dom.window.close(); }
 });

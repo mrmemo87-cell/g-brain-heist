@@ -1,8 +1,8 @@
 # Brains Heist IELTS Diagnostic Bible
 
 **Status:** LOCKED CANONICAL CONTRACT  
-**Version:** 2.9.3\
-**Effective date:** 2026-12-16\
+**Version:** 2.10.0\
+**Effective date:** 2026-12-21\
 **Scope:** Every Brains Heist IELTS diagnostic, screener, baseline assessment, band estimate, readiness estimate, result interpretation, weakness/strength conclusion, recommendation, school report, scoring service, AI evaluation prompt, question bank, audio asset, attempt table, RPC, migration, analytics event, and related UI.  
 **Audience:** Human developers, Codex/ChatGPT/Claude/other AI agents, content authors, reviewers, school pilot operators, and future maintainers.
 
@@ -1068,6 +1068,10 @@ but not silently as a complete IELTS Writing band.
 - Before starting, the student is told to find a quiet place, passes a sound check and a microphone check (hears their own recording back), and is told when the place is too noisy. The mock cannot start until the microphone check passes.
 - One clear action per screen, visible timers and a clear recording state (sections 14 and 15A). It must work on phones and home computers as well as school laptops (section 15A.8).
 - Nobody supervises the sitting. Help, notes or repeated attempts cannot be ruled out, so the result is recorded as **unsupervised practice**.
+
+**Learners without a school (2.10.0)**
+- The platform owner may give this mock to a learner without a school, one at a time. The owner is then the named human reviewer, so section 10.6's rule against waiting for a teacher who does not exist is kept: a mock is never given automatically or by the learner, because nobody would have agreed to review it.
+- Screens for these learners say **Brains Heist will check it**, never "your teacher", and the recording agreement (mock-recording-outside-v1) names the Brains Heist teacher and team instead of a school. Every other rule of this section applies unchanged: labels, recording consent, no AI feedback, no band until the reviewer shares it, and never evidence, a screener or a starting point. The voice-improvement question is not shown, because no school holds a parents' agreement.
 
 **Recording and recovery**
 - Each answer is saved on the device as it is recorded and sent to the server as soon as possible; sending never blocks the test. A closed tab or lost connection loses nothing already recorded, and the student continues at the next question. An interrupted answer is kept and marked interrupted; it is never silently re-recorded.
@@ -2263,6 +2267,14 @@ The owner requested consistent course Bibles and preparation of Lesson 2 after t
 Affected components to review: teacher lesson packs, course inventory, intake/catch-up and planning sheets, future school-scoped lesson library and report handoff. No migration, live release, change to existing attempts/reviews, or capacity claim follows. Lesson 2 content remains a private review draft until its exact-version gates pass.
 
 ---
+
+### 22.37 Revision record — v2.10.0 (2026-12-21)
+
+**Authority.** Owner request (2026-12-21, Asia/Bishkek): a place to see learners from outside a school, with buttons to give them a Speaking mock and free IELTS Prime himself.
+
+**What changed.** Section 10.12 gains "Learners without a school". The server already allowed the owner to assign and review these mocks; the rule now says so and fixes the wording these learners see.
+
+**What did not change.** Scoring, bands, evidence, consent and the review pipeline. Free Prime is access only and has no effect on any result. Scoring impact: none.
 
 ### 22.36 Revision record — v2.9.3 (2026-12-16)
 

@@ -36,6 +36,7 @@ import {
   voiceVerdict,
 } from "../../lib/speakingMockFlow";
 import { IeltsButton, IeltsNotice } from "../../components/ielts/IeltsUi";
+import { useIeltsAudience } from "../../lib/ieltsAudience";
 import "../../styles/ielts-speaking-mock.css";
 
 type Screen =
@@ -49,6 +50,9 @@ const newId = () => crypto.randomUUID();
 export default function IeltsSpeakingMock() {
   const { assignmentId } = useParams();
   const navigate = useNavigate();
+  // A learner without a school has no teacher: Brains Heist reviews their mock (Diagnostic Bible 2.10.0, 10.12).
+  const noTeacher = useIeltsAudience() === "independent";
+  const reviewer = noTeacher ? "Brains Heist" : "Your teacher";
   const [screen, setScreen] = useState<Screen>("loading");
   const [home, setHome] = useState<MockHome | null>(null);
   const [sitting, setSitting] = useState<MockSitting | null>(null);
@@ -185,7 +189,7 @@ export default function IeltsSpeakingMock() {
       setScreen("audio");
     } catch (e) {
       setMessage(e instanceof MockError && e.code === "speaking_mock_assignment_cancelled"
-        ? "Your teacher has cancelled this mock." : "We could not start the mock. Check your connection and try again.");
+        ? "This mock was cancelled." : "We could not start the mock. Check your connection and try again.");
     } finally {
       setBusy(false);
     }
@@ -472,10 +476,10 @@ export default function IeltsSpeakingMock() {
     const mocks = home?.mocks ?? [];
     return shell(<>
       <h1 id="sm-title">Speaking practice mocks</h1>
-      {mocks.length === 0 ? <p>Your teacher has not given you a Speaking practice mock yet.</p> :
+      {mocks.length === 0 ? <p>{noTeacher ? "You do not have a Speaking practice mock yet." : "Your teacher has not given you a Speaking practice mock yet."}</p> :
         <ul className="sm-list">{mocks.map((m) => (
           <li key={m.assignment_id}>
-            <span><strong>{m.title}</strong><br /><span className="sm-meta">{m.state === "ready" ? "Ready to start" : m.state === "in_progress" ? "Started — you can continue" : m.state === "finished" ? "Finished — your teacher will check it" : "Checked by your teacher"}</span></span>
+            <span><strong>{m.title}</strong><br /><span className="sm-meta">{m.state === "ready" ? "Ready to start" : m.state === "in_progress" ? "Started — you can continue" : m.state === "finished" ? `Finished — ${noTeacher ? "Brains Heist" : "your teacher"} will check it` : noTeacher ? "Checked" : "Checked by your teacher"}</span></span>
             {(m.state === "ready" || m.state === "in_progress") && <IeltsButton variant="primary" onClick={() => navigate(`/ielts/speaking-mock/${m.assignment_id}`)}>{m.state === "ready" ? "Start" : "Continue"}</IeltsButton>}
             {m.state === "reviewed" && m.session_id && <IeltsButton onClick={() => navigate(`/ielts/speaking-pilot/${m.session_id}`)}>See feedback</IeltsButton>}
           </li>))}</ul>}
@@ -489,7 +493,7 @@ export default function IeltsSpeakingMock() {
       <li>Find a <strong>quiet place</strong> where nobody will talk to you.</li>
       <li>Use <strong>headphones</strong> if you can.</li>
       <li>A recorded examiner asks the questions. Each question plays <strong>once</strong>.</li>
-      <li>Your answers are recorded. Your teacher will listen and give you feedback later.</li>
+      <li>Your answers are recorded. {reviewer} will listen and give you feedback later.</li>
     </ul>
     <IeltsButton variant="primary" className="sm-main" onClick={() => setScreen("consent")}>Next</IeltsButton>
   </>);
@@ -555,14 +559,14 @@ export default function IeltsSpeakingMock() {
 
   if (screen === "done") return shell(<>
     <h1 id="sm-title">Done</h1>
-    <p className="sm-big">Your answers are saved. Your teacher will check them and share feedback with you.</p>
+    <p className="sm-big">Your answers are saved. {reviewer} will check them and share feedback with you.</p>
     <IeltsButton variant="primary" className="sm-main" onClick={() => navigate("/ielts/journey")}>Back to my journey</IeltsButton>
   </>);
 
   if (screen === "unsent") return shell(<>
     <h1 id="sm-title">One more step</h1>
     <p className="sm-big">We have your answers, but the last step has not finished yet. Press Try again.</p>
-    <p className="sm-meta">If it still does not work, tell your teacher. They can finish it from their side.</p>
+    <p className="sm-meta">If it still does not work, {noTeacher ? "write to support@brainsheist.com. We can finish it from our side." : "tell your teacher. They can finish it from their side."}</p>
     <IeltsButton variant="primary" className="sm-main" onClick={() => sitting && void saveAndFinish(sitting, true)}>Try again</IeltsButton>
   </>);
 

@@ -20,7 +20,7 @@ create function private.teacher_current_teaching_roster(uuid,uuid) returns table
 create function private.teacher_current_teaching_groups(uuid,uuid) returns table(id uuid) language sql as $$select null::uuid where false$$;
 insert into users values('${student}','Synthetic Gulzada fixture','student','${school}',false),('${owner}','Owner','admin',null,false);`);
 for (const m of ["20261007112613_ielts_speaking_interview_pilot", "20261007125521_ielts_speaking_eligible_release", "20261008065539_ielts_speaking_school_seat_access",
-  "20261121154500_ielts_speaking_recorded_mock", "20261121180000_ielts_speaking_mock_teacher_views", "20261121190000_ielts_speaking_mock_b_content", "20261121190100_ielts_speaking_mocks_c_to_g_content", "20261122010000_ielts_speaking_mock_mix", "20261122100000_ielts_speaking_mock_overview"])
+  "20261121154500_ielts_speaking_recorded_mock", "20261121180000_ielts_speaking_mock_teacher_views", "20261121190000_ielts_speaking_mock_b_content", "20261121190100_ielts_speaking_mocks_c_to_g_content", "20261122010000_ielts_speaking_mock_mix", "20261122100000_ielts_speaking_mock_overview", "20261221110100_ielts_speaking_mock_outside_wording"])
   await db.exec(readFileSync(`supabase/migrations/${m}.sql`, "utf8"));
 const one = async (sql, a = []) => Object.values((await db.query(sql, a)).rows[0])[0];
 
@@ -121,4 +121,22 @@ test("the Speaking desk overview shows each reviewable student's current mock an
   await db.query("select set_config('request.jwt.claim.sub','',false)");
   await assert.rejects(one("select rpc_ielts_speaking_mock_overview($1)", [school]), /not_authorized/);
   await db.query("select set_config('request.jwt.claim.sub',$1,false)", [owner]);
+});
+
+test("the owner gives a learner without a school a mock; the learner agrees to wording with no school teacher in it", async () => {
+  const out = "00000000-0000-0000-0000-000000000299";
+  await db.exec(`insert into users values('${out}','Synthetic outside learner','student',null,false)`);
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [owner]);
+  assert.equal((await mix([out])).assigned, 1);
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [out]);
+  const home = await one("select rpc_ielts_speaking_mock_home()");
+  assert.equal(home.recording_wording.version, "mock-recording-outside-v1");
+  assert.doesNotMatch(home.recording_wording.body, /your teacher|school/);
+  assert.equal(home.voice_wording, null);
+  const session = "00000000-0000-0000-0000-000000000777";
+  const start = (v) => one("select rpc_ielts_start_speaking_mock($1,$2,true,$3,null,null)", [home.mocks[0].assignment_id, session, v]);
+  await start(home.recording_wording.version);
+  assert.equal(await one("select wording_version from private.ielts_speaking_consent_records where session_id=$1 and kind='recording'", [session]), "mock-recording-outside-v1");
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [kids[0]]);
+  assert.equal((await one("select rpc_ielts_speaking_mock_home()")).recording_wording.version, "mock-recording-v1");
 });

@@ -12,6 +12,7 @@ import {
   serverSupabaseKey,
   type BrandedEmail,
 } from "../_shared/email.ts";
+import { outsideLearnerEmail } from "../_shared/outsideLearnerEmail.ts";
 
 // Sends the IELTS learner emails (Russian follow-ups after the free unit, local-payment decisions) and the owner's
 // "confirm this transfer" alert. It claims only these templates, so the school email dispatcher is never affected.
@@ -76,6 +77,10 @@ const learnerTemplate = (row: Claimed): BrandedEmail => {
   const hi = name ? `${name}, ` : "";
   const course = appRoute("/ielts/course");
   const prime = appRoute("/ielts/prime");
+  if (row.template_key === "ielts_owner_gift_prime" || row.template_key === "ielts_owner_gift_mock") {
+    const gift = outsideLearnerEmail(row.template_key === "ielts_owner_gift_prime" ? "prime" : "mock", { name, lang: p.lang, endsAt: cleanText(p.ends_at, 80) });
+    return { ...gift, action: { label: gift.action.label, url: appRoute(gift.action.path) } };
+  }
   if (row.template_key === "ielts_manual_payment_approved") {
     return {
       subject: "IELTS Prime активирован 🔥",

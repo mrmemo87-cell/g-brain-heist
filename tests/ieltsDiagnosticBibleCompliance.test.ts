@@ -9,7 +9,7 @@ test('IELTS Diagnostic Bible is wired into the repository agent contract', () =>
   const agents = read('AGENTS.md');
   const bible = read('docs/ielts/IELTS_DIAGNOSTIC_BIBLE.md');
 
-  assert.match(bible, /\*\*Version:\*\* 2\.9\.3/i);
+  assert.match(bible, /\*\*Version:\*\* 2\.10\.0/i);
   // v2.9.0 automatic targeted practice: policy states only, guided practice only, feedback never becomes evidence.
   assert.match(bible, /## 15H\. Automatic targeted practice \(policy bh-auto-targeted-v1, provisional\)/);
   assert.match(bible, /One missed question never starts an allocation/);
