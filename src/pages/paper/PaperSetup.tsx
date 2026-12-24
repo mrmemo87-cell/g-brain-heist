@@ -1,12 +1,13 @@
 import React, { useState } from "react";
-import { paperErrorMessage, savePaperProfile, uploadPaperLogo, type PaperProfile } from "../../../services/paperQuizService";
+import { deletePaperAccount, paperErrorMessage, savePaperProfile, uploadPaperLogo, type PaperProfile } from "../../../services/paperQuizService";
 
-export default function PaperSetup({ initial, first, email, onSaved, onCancel }: {
+export default function PaperSetup({ initial, first, email, onSaved, onCancel, onDeleted }: {
   initial: PaperProfile;
   first?: boolean;
   email: string;
   onSaved: (profile: PaperProfile) => void;
   onCancel?: () => void;
+  onDeleted?: (accountDeleted: boolean) => void;
 }) {
   const [teacherName, setTeacherName] = useState(initial.teacherName);
   const [schoolName, setSchoolName] = useState(initial.schoolName);
@@ -31,7 +32,8 @@ export default function PaperSetup({ initial, first, email, onSaved, onCancel }:
   };
 
   return (
-    <form className="pp-card pp-narrow" onSubmit={save} noValidate>
+    <div className="pp-stack pp-narrow">
+    <form className="pp-card" onSubmit={save} noValidate>
       <h1>{first ? "Set up once" : "Your details"}</h1>
       <p className="pp-muted">{first ? "These go on every answer sheet and report. You can change them later." : `Signed in as ${email}.`}</p>
       <label htmlFor="pp-teacher">Your name</label>
@@ -60,5 +62,34 @@ export default function PaperSetup({ initial, first, email, onSaved, onCancel }:
         {onCancel && <button type="button" className="pp-btn" onClick={onCancel}>Cancel</button>}
       </div>
     </form>
+    {onDeleted && <DeleteAccount onDeleted={onDeleted} />}
+    </div>
+  );
+}
+
+function DeleteAccount({ onDeleted }: { onDeleted: (accountDeleted: boolean) => void }) {
+  const [open, setOpen] = useState(false);
+  const [word, setWord] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const ready = word.trim().toUpperCase() === "DELETE";
+  if (!open) return <button type="button" className="pp-danger" onClick={() => setOpen(true)}>Delete my account</button>;
+  return (
+    <section className="pp-card pp-delete" aria-labelledby="pp-delete-title">
+      <h2 id="pp-delete-title">Delete my account</h2>
+      <p>This deletes your details, every class and student name, every quiz and all marks, straight away. <b>It cannot be undone.</b> Sheets you have already printed will no longer scan.</p>
+      <p className="pp-muted pp-small">Print or save any class report you still need first.</p>
+      <label htmlFor="pp-delete-word">Type DELETE to confirm</label>
+      <input id="pp-delete-word" value={word} autoComplete="off" autoCapitalize="characters" onChange={(e) => setWord(e.target.value)} />
+      {error && <p className="pp-error" role="alert">{error}</p>}
+      <div className="pp-actions">
+        <button type="button" className="pp-btn pp-btn-danger" disabled={!ready || busy} onClick={async () => {
+          setBusy(true); setError("");
+          try { onDeleted((await deletePaperAccount()).accountDeleted); }
+          catch (e) { setError(e instanceof Error && !/PAPER_/.test(e.message) ? e.message : paperErrorMessage(e, "Your account could not be deleted. Check your connection and try again.")); setBusy(false); }
+        }}>{busy ? "Deleting…" : "Delete everything"}</button>
+        <button type="button" className="pp-btn" disabled={busy} onClick={() => { setOpen(false); setWord(""); setError(""); }}>Keep my account</button>
+      </div>
+    </section>
   );
 }

@@ -146,3 +146,9 @@
   .pp-marks li .pp-inline { grid-column: 1 / -1; justify-self: start; padding-left: 0; }
   .pp-print-options .pp-btn { width: 100%; }
 }
+
+/* Delete account (settings) */
+.pp-btn-danger { background: var(--pp-err); border-color: var(--pp-err); color: #fff; }
+.pp-btn-danger:hover:not(:disabled) { background: #991b1b; }
+.pp-delete { border-color: #f1b5b5; }
+.pp-delete input { max-width: 14rem; }
