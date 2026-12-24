@@ -137,6 +137,8 @@
 .pp-or::before, .pp-or::after { content: ''; flex: 1; border-top: 1px solid var(--pp-line); }
 .pp-auth .pp-btn-primary { width: 100%; margin-top: 1rem; }
 
+.pp-blanks { margin-top: 10px; }
+.pp-blanks summary { cursor: pointer; font-weight: 600; padding: 12px 0; }
 @media (max-width: 560px) {
   .pp-main { padding: 0.75rem; }
   .pp-card { padding: 1rem; }

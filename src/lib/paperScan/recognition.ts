@@ -47,7 +47,14 @@ function crop(image: Raster, x: number, y: number, width: number, height: number
   return { width, height, data };
 }
 
-export function decodeSheetQr(image: Raster) {
+/** How long the QR search may run before the photo is refused (milliseconds).
+ * A readable photo is decoded in about a second. Without a limit an unreadable
+ * one kept searching for 15 to 40 seconds before saying so.
+ */
+export const QR_SEARCH_BUDGET_MS = 4000;
+
+export function decodeSheetQr(image: Raster, budgetMs: number = QR_SEARCH_BUDGET_MS) {
+  const started = Date.now();
   const reducedWidth = Math.round(image.width * Math.min(1, 1400 / Math.max(image.width, image.height)));
   // Each candidate is a raster plus where it sits in the photo: its scale and
   // the offset of its top-left corner.
@@ -72,24 +79,40 @@ export function decodeSheetQr(image: Raster) {
     for (const y of starts(h)) for (const x of starts(w)) out.push([x, y, size, size]);
     return out;
   };
-  const candidates: (() => Candidate)[] = [
-    () => whole(image),
-    () => whole(resize(image, reducedWidth)),
-    () => whole(contrast(image)),
-    ...regions().map(([x, y, w, h]) => () => ({ raster: crop(image, x, y, w, h), scale: 1, x, y })),
+  // Whole-frame attempts also try an inverted code, as before. Windows are a
+  // rescue for a printed (dark on light) code, so they skip the inverted pass
+  // and twice as many fit in the time allowed.
+  type Attempt = { make: () => Candidate; invert: boolean };
+  const candidates: Attempt[] = [
+    { make: () => whole(image), invert: true },
+    { make: () => whole(resize(image, reducedWidth)), invert: true },
+    { make: () => whole(contrast(image)), invert: true },
+    ...regions().map(([x, y, w, h]) => ({ make: (): Candidate => ({ raster: crop(image, x, y, w, h), scale: 1, x, y }), invert: false })),
   ];
-  for (const candidate of candidates) {
-    const { raster, scale, x, y } = candidate();
-    const qr = jsQR(raster.data, raster.width, raster.height, { inversionAttempts: "attemptBoth" });
+  // A window can land on print that only looks like a code and decode nonsense.
+  // That is not proof the sheet is foreign: keep looking, and report it only
+  // if nothing better turns up.
+  let foreign: unknown;
+  for (const [index, candidate] of candidates.entries()) {
+    // The first whole-frame attempt always runs, however slow the device.
+    if (index > 0 && Date.now() - started > budgetMs) break;
+    const { raster, scale, x, y } = candidate.make();
+    const qr = jsQR(raster.data, raster.width, raster.height, { inversionAttempts: candidate.invert ? "attemptBoth" : "dontInvert" });
     if (!qr) continue;
-    const sheetId = parseSheetToken(qr.data);
+    let sheetId: string;
+    try { sheetId = parseSheetToken(qr.data); } catch (error) {
+      // A code read from the whole photo is trusted: it is some other QR.
+      if (candidate.invert) throw error;
+      foreign ??= error; continue;
+    }
     const point = (p: Point) => ({ x: x + p.x * scale, y: y + p.y * scale });
     return { sheetId, version: qr.version, corners: [
       point(qr.location.topLeftCorner), point(qr.location.topRightCorner),
       point(qr.location.bottomRightCorner), point(qr.location.bottomLeftCorner),
     ] };
   }
-  throw new Error("The QR code could not be read. Keep it visible and avoid glare.");
+  if (foreign) throw foreign;
+  throw new Error("The QR code could not be read. Hold the phone flat above the sheet, keep the whole page in the photo and avoid glare.");
 }
 
 /** Canonical-pixel distance the decoded QR may land from its printed spot.

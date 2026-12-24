@@ -151,6 +151,9 @@ export default function PaperScanView({ quizId, nav }: { quizId: string; nav: Pa
   );
 }
 
+/** Rows read as empty. They are saved as read, and shown so a missed faint mark can be put right. */
+export const readAsBlank = (row: DetectedRow) => row.state === "blank";
+
 function ScanCard({ item, quiz, onSave }: { item: ScanItem; quiz: PaperQuiz; onSave: (answers: PaperAnswer[]) => void }) {
   const [answers, setAnswers] = useState<PaperAnswer[]>(item.answers ?? []);
   useEffect(() => { if (item.answers) setAnswers(item.answers); }, [item.answers]);
@@ -159,7 +162,25 @@ function ScanCard({ item, quiz, onSave }: { item: ScanItem; quiz: PaperQuiz; onS
   if (item.state === "error") return <section className="pp-card pp-scan is-error"><b>{item.fileName}</b><p className="pp-error">{item.message}</p></section>;
 
   const sc = scoreAnswers(quiz.questions, answers);
-  const flagged = (item.detected ?? []).map((row, i) => ({ row, i })).filter(({ row }) => needsCheck(row));
+  const rows = (item.detected ?? []).map((row, i) => ({ row, i }));
+  const flagged = rows.filter(({ row }) => needsCheck(row));
+  const blanks = rows.filter(({ row }) => readAsBlank(row));
+  const changed = item.state === "saved" && answers.some((a, i) => a !== (item.answers?.[i] ?? null));
+  const rowLine = ({ row, i }: { row: DetectedRow; i: number }) => (
+    <li key={i}>
+      <span className="pp-qnum">Q{i + 1}</span>
+      {item.previews?.[i] && <img src={item.previews[i]} alt={`Photo of question ${i + 1} bubbles`} />}
+      <span className="pp-row-actions">
+        {quiz.questions[i].options.map((_, k) => (
+          <button key={k} type="button" aria-pressed={answers[i] === k} className={`pp-bubble${answers[i] === k ? " is-on" : ""}`}
+            onClick={() => setAnswers(answers.map((a, j) => (j === i ? k : a)))}>{LETTERS[k]}</button>
+        ))}
+        <button type="button" aria-pressed={answers[i] === null} className={`pp-bubble pp-blank${answers[i] === null ? " is-on" : ""}`}
+          onClick={() => setAnswers(answers.map((a, j) => (j === i ? null : a)))}>Blank</button>
+      </span>
+      {needsCheck(row) && <span className="pp-small pp-muted">{row.state === "multiple" ? "More than one bubble filled" : "Faint mark"}</span>}
+    </li>
+  );
   return (
     <section className={`pp-card pp-scan${item.state === "saved" ? " is-saved" : ""}`}>
       <div className="pp-title-row">
@@ -171,27 +192,19 @@ function ScanCard({ item, quiz, onSave }: { item: ScanItem; quiz: PaperQuiz; onS
       {item.state === "check" && (
         <>
           <p className="pp-note">{flagged.length ? `Check ${flagged.length} question${flagged.length === 1 ? "" : "s"} the camera was not sure about, then save.` : "Ready to save."}</p>
-          <ol className="pp-check">
-            {flagged.map(({ row, i }) => (
-              <li key={i}>
-                <span className="pp-qnum">Q{i + 1}</span>
-                {item.previews?.[i] && <img src={item.previews[i]} alt={`Photo of question ${i + 1} bubbles`} />}
-                <span className="pp-row-actions">
-                  {quiz.questions[i].options.map((_, k) => (
-                    <button key={k} type="button" aria-pressed={answers[i] === k} className={`pp-bubble${answers[i] === k ? " is-on" : ""}`}
-                      onClick={() => setAnswers(answers.map((a, j) => (j === i ? k : a)))}>{LETTERS[k]}</button>
-                  ))}
-                  <button type="button" aria-pressed={answers[i] === null} className={`pp-bubble pp-blank${answers[i] === null ? " is-on" : ""}`}
-                    onClick={() => setAnswers(answers.map((a, j) => (j === i ? null : a)))}>Blank</button>
-                </span>
-                <span className="pp-small pp-muted">{row.state === "multiple" ? "More than one bubble filled" : "Faint mark"}</span>
-              </li>
-            ))}
-          </ol>
-          {item.message && <p className="pp-error">{item.message}</p>}
-          <button type="button" className="pp-btn pp-btn-primary" onClick={() => onSave(answers)}>Save marks</button>
+          <ol className="pp-check">{flagged.map(rowLine)}</ol>
         </>
       )}
+      {(item.state === "check" || item.state === "saved") && blanks.length > 0 && (
+        <details className="pp-blanks" open={blanks.length <= 6}>
+          <summary>Read as blank: {blanks.map(({ i }) => `Q${i + 1}`).join(", ")}</summary>
+          <p className="pp-small pp-muted">If the photo shows an answer the camera missed, tap its letter.</p>
+          <ol className="pp-check">{blanks.map(rowLine)}</ol>
+        </details>
+      )}
+      {item.message && item.state !== "saving" && <p className="pp-error">{item.message}</p>}
+      {item.state === "check" && <button type="button" className="pp-btn pp-btn-primary" onClick={() => onSave(answers)}>Save marks</button>}
+      {changed && <button type="button" className="pp-btn pp-btn-primary" onClick={() => onSave(answers)}>Save correction</button>}
     </section>
   );
 }

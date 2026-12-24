@@ -335,3 +335,35 @@ test("a folded page whose top half sits half a row lower reads every row", () =>
     assert.equal(rows[String(row)].choice, choice, `row ${row + 1}`);
   });
 });
+// Found by the 24 Dec 2026 stress test: soft pencil on a grey photocopy filled no
+// pixel past the coverage threshold, so the row was saved as blank without review.
+test("faint pencil on a grey photocopy is sent for review instead of being read as blank", () => {
+  const image = raster();
+  const paper = 215;
+  image.data.fill(paper);
+  for (let i = 3; i < image.data.length; i += 4) image.data[i] = 255;
+  const questions = [0, 1, 2].map((row) => ({ questionId: `q${row}`, orderIndex: row + 1, options: ["A", "B", "C", "D"] }));
+  const paint = (cx: number, cy: number, radius: number, inner: number, value: number) => {
+    for (let y = -radius; y <= radius; y++)
+      for (let x = -radius; x <= radius; x++) {
+        const d = x * x + y * y;
+        if (d > radius * radius || d < inner * inner) continue;
+        const at = ((cy + y) * image.width + cx + x) * 4;
+        image.data[at] = image.data[at + 1] = image.data[at + 2] = value;
+      }
+  };
+  questions.forEach((q, row) => q.options.forEach((_, choice) => {
+    const p = bubblePosition(row, choice);
+    paint(p.x, p.y, 13, 11, 130); // printed outline, grey on a photocopy
+  }));
+  // Row 0: soft pencil in C, only 25 levels darker than the paper. Row 1: empty.
+  // Row 2: a soft shadow that greys every bubble alike.
+  const faint = bubblePosition(0, 2);
+  paint(faint.x, faint.y, 10, 0, paper - 25);
+  [0, 1, 2, 3].forEach((choice) => { const p = bubblePosition(2, choice); paint(p.x, p.y, 10, 0, paper - 18); });
+  const read = readBubbles(image, questions);
+  assert.equal(read["q0"].state, "uncertain", JSON.stringify(read["q0"]));
+  assert.equal(read["q0"].choice, null);
+  assert.equal(read["q1"].state, "blank", JSON.stringify(read["q1"]));
+  assert.equal(read["q2"].state, "blank", JSON.stringify(read["q2"]));
+});
