@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { deletePaperAccount, paperErrorMessage, savePaperProfile, uploadPaperLogo, type PaperProfile } from "../../../services/paperQuizService";
+import { deletePaperAccount, paperErrorMessage, savePaperProfile, uploadPaperLogo, type PaperProfile, type PaperSize } from "../../../services/paperQuizService";
 
 export default function PaperSetup({ initial, first, email, onSaved, onCancel, onDeleted }: {
   initial: PaperProfile;
@@ -12,6 +12,7 @@ export default function PaperSetup({ initial, first, email, onSaved, onCancel, o
   const [teacherName, setTeacherName] = useState(initial.teacherName);
   const [schoolName, setSchoolName] = useState(initial.schoolName);
   const [logoUrl, setLogoUrl] = useState<string | null>(initial.logoUrl);
+  const [paperSize, setPaperSize] = useState<PaperSize>(initial.paperSize);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
@@ -21,7 +22,7 @@ export default function PaperSetup({ initial, first, email, onSaved, onCancel, o
     if (!teacherName.trim()) { setError("Enter your name as students know it, for example Mr. Sobbi."); return; }
     setBusy(true); setError("");
     try {
-      const profile = { teacherName: teacherName.trim(), schoolName: schoolName.trim(), logoUrl };
+      const profile = { teacherName: teacherName.trim(), schoolName: schoolName.trim(), logoUrl, paperSize };
       await savePaperProfile(profile);
       onSaved(profile);
     } catch (e) {
@@ -56,6 +57,11 @@ export default function PaperSetup({ initial, first, email, onSaved, onCancel, o
           {logoUrl && <button type="button" className="pp-inline" onClick={() => setLogoUrl(null)}>Remove logo</button>}
         </div>
       </div>
+      <label htmlFor="pp-paper-size">Paper in your printer</label>
+      <select id="pp-paper-size" value={paperSize} onChange={(e) => setPaperSize(e.target.value === "letter" ? "letter" : "a4")}>
+        <option value="a4">A4 (210 × 297 mm)</option>
+        <option value="letter">US Letter (8.5 × 11 in)</option>
+      </select>
       {error && <p className="pp-error" role="alert">{error}</p>}
       <div className="pp-actions">
         <button type="submit" className="pp-btn pp-btn-primary" disabled={busy || uploading}>{busy ? "Saving…" : first ? "Continue" : "Save"}</button>

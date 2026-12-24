@@ -152,3 +152,9 @@
 .pp-btn-danger:hover:not(:disabled) { background: #991b1b; }
 .pp-delete { border-color: #f1b5b5; }
 .pp-delete input { max-width: 14rem; }
+
+/* Quiz editor: typed questions or answer key only */
+.pp-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--pp-line, #d6e1f0); border-radius: 10px; overflow: hidden; margin: 0.4rem 0 0.9rem; }
+.pp-seg button { min-height: 44px; padding: 0 1rem; border: 0; background: #fff; font: inherit; color: inherit; cursor: pointer; }
+.pp-seg button + button { border-left: 1px solid var(--pp-line, #d6e1f0); }
+.pp-seg button.is-on { background: var(--pp-accent); color: var(--pp-accent-ink); font-weight: 600; }

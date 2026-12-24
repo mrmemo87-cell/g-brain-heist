@@ -3,7 +3,7 @@
 // still the version the typing started from.
 import type { PaperQuestion } from "../../services/paperQuizService";
 
-export interface PaperDraft { title: string; questions: PaperQuestion[] }
+export interface PaperDraft { title: string; questions: PaperQuestion[]; keyOnly?: boolean }
 export interface StashedDraft extends PaperDraft { base: string; at: number }
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
@@ -14,7 +14,7 @@ const store = (given?: Store): Store | null => {
 };
 
 export function stashPaperDraft(quizId: string, base: string, draft: PaperDraft, given?: Store, now = Date.now()): void {
-  try { store(given)?.setItem(key(quizId), JSON.stringify({ base, at: now, title: draft.title, questions: draft.questions } satisfies StashedDraft)); } catch { /* storage full or blocked: the timed save still runs */ }
+  try { store(given)?.setItem(key(quizId), JSON.stringify({ base, at: now, title: draft.title, questions: draft.questions, keyOnly: draft.keyOnly === true } satisfies StashedDraft)); } catch { /* storage full or blocked: the timed save still runs */ }
 }
 
 export function clearPaperDraft(quizId: string, given?: Store): void {
@@ -40,8 +40,8 @@ export function restorablePaperDraft(quizId: string, saved: PaperDraft & { updat
   let stash: Partial<StashedDraft>;
   try { stash = JSON.parse(raw) as Partial<StashedDraft>; } catch { clearPaperDraft(quizId, given); return null; }
   const ok = typeof stash.title === "string" && Array.isArray(stash.questions) && stash.questions.length > 0 && stash.questions.every(isQuestion) && stash.base === saved.updatedAt;
-  const draft = ok ? { title: stash.title as string, questions: stash.questions as PaperQuestion[] } : null;
-  const same = draft && JSON.stringify(draft) === JSON.stringify({ title: saved.title, questions: saved.questions });
+  const draft = ok ? { title: stash.title as string, questions: stash.questions as PaperQuestion[], keyOnly: stash.keyOnly === true } : null;
+  const same = draft && JSON.stringify(draft) === JSON.stringify({ title: saved.title, questions: saved.questions, keyOnly: saved.keyOnly === true });
   const reshaped = draft && printed && (draft.questions.length !== saved.questions.length || draft.questions.some((q, i) => q.options.length !== saved.questions[i].options.length));
   if (!draft || same || reshaped) { clearPaperDraft(quizId, given); return null; }
   return draft;

@@ -19,6 +19,7 @@ import {
   savePaperQuiz,
   savePaperResult,
   scoreAnswers,
+  shapeAnswerKey,
   tidyQuestion,
   type PaperAnswer,
   type PaperClass,
@@ -32,10 +33,25 @@ import { openPaperPrintWindow, openPaperReportWindow, renderPaperPrint, renderPa
 import { clearPaperDraft, restorablePaperDraft, stashPaperDraft } from "../../lib/paperDraftStash";
 import type { PaperNav } from "./PaperApp";
 
+type Draft = { title: string; questions: PaperQuestion[]; keyOnly: boolean };
+/** What would be saved for this draft: used to tell whether anything is unsaved. */
+const tidyDraft = (d: Draft): Draft => ({ title: d.title, questions: d.questions.map(tidyQuestion), keyOnly: d.keyOnly });
+const savedDraft = (q: PaperQuiz): Draft => ({ title: q.title, questions: q.questions, keyOnly: q.keyOnly });
+const openDraft = (q: PaperQuiz): Draft => ({ title: q.title, questions: q.questions.length ? q.questions : [blankQuestion([])], keyOnly: q.keyOnly });
+const same = (a: Draft, b: Draft) => JSON.stringify(a) === JSON.stringify(b);
+/** Turns typed questions into answer-key rows: wording is kept, empty choices become their letter. */
+const asAnswerKey = (questions: PaperQuestion[]): PaperQuestion[] => questions.map((q) => {
+  if (!q.options.some((o) => o.trim())) return { ...q, options: [...LETTERS] };
+  const t = tidyQuestion(q);
+  return { ...t, text: q.text, options: t.options.map((o, k) => o || LETTERS[k]) };
+});
+
 export default function PaperQuizView({ quizId, profile, nav }: { quizId: string; profile: PaperProfile; nav: PaperNav }) {
   const [quiz, setQuiz] = useState<PaperQuiz | null | undefined>(undefined);
-  const [draft, setDraft] = useState<{ title: string; questions: PaperQuestion[] }>({ title: "", questions: [] });
+  const [draft, setDraft] = useState<Draft>({ title: "", questions: [], keyOnly: false });
   const [cls, setCls] = useState<PaperClass | null>(null);
+  const [classes, setClasses] = useState<PaperClass[]>([]);
+  const [copyTo, setCopyTo] = useState("");
   const [students, setStudents] = useState<PaperStudent[]>([]);
   const [results, setResults] = useState<PaperResult[]>([]);
   const [printed, setPrinted] = useState(false);
@@ -44,7 +60,7 @@ export default function PaperQuizView({ quizId, profile, nav }: { quizId: string
   const [error, setError] = useState("");
   const [manual, setManual] = useState<PaperStudent | null>(null);
   // Set when unsaved typing was brought back: holds the saved version, so it can be put back.
-  const [restored, setRestored] = useState<{ title: string; questions: PaperQuestion[] } | null>(null);
+  const [restored, setRestored] = useState<Draft | null>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const live = useRef({ quiz, draft, dirty: false });
   const saveNow = useRef<() => void>(() => undefined);
@@ -55,23 +71,24 @@ export default function PaperQuizView({ quizId, profile, nav }: { quizId: string
       const q = await getPaperQuiz(quizId);
       setQuiz(q);
       if (!q) return;
-      setDraft({ title: q.title, questions: q.questions.length ? q.questions : [blankQuestion([])] });
-      const [classes, st, rs, sh] = await Promise.all([listPaperClasses(), listPaperStudents(q.classId), listPaperResults(q.id), listPaperSheets(q.id)]);
-      setCls(classes.find((c) => c.id === q.classId) ?? null);
+      setDraft(openDraft(q));
+      const [all, st, rs, sh] = await Promise.all([listPaperClasses(), listPaperStudents(q.classId), listPaperResults(q.id), listPaperSheets(q.id)]);
+      setCls(all.find((c) => c.id === q.classId) ?? null);
+      setClasses(all); setCopyTo(all.find((c) => c.id !== q.classId)?.id ?? "");
       setStudents(st); setResults(rs); setPrinted(sh.length > 0);
       // Typing from last time that never reached the server (closed tab, no connection).
       const kept = restorablePaperDraft(q.id, q, sh.length > 0);
-      if (kept) { setDraft(kept); setRestored({ title: q.title, questions: q.questions.length ? q.questions : [blankQuestion([])] }); }
+      if (kept) { setDraft({ ...kept, keyOnly: kept.keyOnly === true }); setRestored(openDraft(q)); }
     })().catch((e) => setError(paperErrorMessage(e)));
     return () => clearTimeout(saveTimer.current);
   }, [quizId]);
 
-  const dirty = useMemo(() => !!quiz && JSON.stringify({ title: quiz.title, questions: quiz.questions }) !== JSON.stringify({ title: draft.title, questions: draft.questions.map(tidyQuestion) }), [quiz, draft]);
+  const dirty = useMemo(() => !!quiz && !same(savedDraft(quiz), tidyDraft(draft)), [quiz, draft]);
 
   // Save a few seconds after typing stops. Until that save lands, a copy stays on this device.
   useEffect(() => {
     if (!quiz || !dirty) return;
-    stashPaperDraft(quiz.id, quiz.updatedAt, { title: draft.title, questions: draft.questions.map(tidyQuestion) });
+    stashPaperDraft(quiz.id, quiz.updatedAt, tidyDraft(draft));
     clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => { void save(); }, 2500);
     return () => clearTimeout(saveTimer.current);
@@ -82,13 +99,13 @@ export default function PaperQuizView({ quizId, profile, nav }: { quizId: string
     if (!quiz) return null;
     setSaving("saving"); setError("");
     try {
-      const saved = await savePaperQuiz({ id: quiz.id, title: draft.title, questions: draft.questions.map(tidyQuestion) });
+      const saved = await savePaperQuiz({ id: quiz.id, ...tidyDraft(draft) });
       setQuiz(saved);
       setSaving("saved");
       // Typing that arrived while this save was on its way is still unsaved: keep its copy.
       const now = live.current.draft;
-      if (JSON.stringify({ title: saved.title, questions: saved.questions }) === JSON.stringify({ title: now.title, questions: now.questions.map(tidyQuestion) })) clearPaperDraft(saved.id);
-      else stashPaperDraft(saved.id, saved.updatedAt, { title: now.title, questions: now.questions.map(tidyQuestion) });
+      if (same(savedDraft(saved), tidyDraft(now))) clearPaperDraft(saved.id);
+      else stashPaperDraft(saved.id, saved.updatedAt, tidyDraft(now));
       return saved;
     } catch (e) {
       setSaving("idle");
@@ -119,8 +136,7 @@ export default function PaperQuizView({ quizId, profile, nav }: { quizId: string
       window.removeEventListener("beforeunload", onClose);
       const { quiz: q, draft: d, dirty: unsaved } = live.current;
       if (!q || !unsaved || deleted.current) return;
-      const questions = d.questions.map(tidyQuestion);
-      savePaperQuiz({ id: q.id, title: d.title, questions }).then(() => clearPaperDraft(q.id)).catch(() => undefined);
+      savePaperQuiz({ id: q.id, ...tidyDraft(d) }).then(() => clearPaperDraft(q.id)).catch(() => undefined);
     };
   }, []);
 
@@ -129,7 +145,9 @@ export default function PaperQuizView({ quizId, profile, nav }: { quizId: string
 
   const active = students.filter((s) => !s.removedAt);
   const resultBy = new Map(results.map((r) => [r.studentId, r]));
-  const problems = quizProblems({ title: draft.title, questions: draft.questions.map(tidyQuestion) });
+  const problems = quizProblems(tidyDraft(draft));
+  const keyChoices = Math.max(PAPER_MIN_OPTIONS, ...draft.questions.map((q) => q.options.length));
+  const others = classes.filter((c) => c.id !== quiz.classId);
   const locked = printed;
 
   const setQ = (i: number, patch: Partial<PaperQuestion>) =>
@@ -185,6 +203,45 @@ export default function PaperQuizView({ quizId, profile, nav }: { quizId: string
         {restored && <p className="pp-note" role="status">Your last changes had not been saved, so they were brought back from this device. Check them: they save by themselves. <button type="button" className="pp-inline" onClick={() => { setDraft(restored); setRestored(null); }}>Put the saved version back</button></p>}
         {locked && <p className="pp-note">Sheets are printed, so the number of questions and choices is fixed. You can still fix wording and correct answers: marks update by themselves. To change more, <button type="button" className="pp-inline" onClick={async () => { const copy = await duplicatePaperQuiz(quiz); nav.go({ name: "quiz", id: copy.id }); }}>make a copy</button>.</p>}
 
+        <div className="pp-seg" role="group" aria-label="How the questions are given">
+          <button type="button" aria-pressed={!draft.keyOnly} className={draft.keyOnly ? "" : "is-on"} onClick={() => setDraft({ ...draft, keyOnly: false })}>Type the questions here</button>
+          <button type="button" aria-pressed={draft.keyOnly} className={draft.keyOnly ? "is-on" : ""} onClick={() => setDraft({ ...draft, keyOnly: true, questions: locked ? draft.questions : asAnswerKey(draft.questions) })}>Answer key only</button>
+        </div>
+
+        {draft.keyOnly ? (
+          <>
+            <p className="pp-muted">For a question paper you already have. Set how many questions it has, then tap the correct letter for each one.</p>
+            <div className="pp-inline-form">
+              <label htmlFor="pp-key-count">Questions</label>
+              <select id="pp-key-count" disabled={locked} value={draft.questions.length} onChange={(e) => {
+                const n = Number(e.target.value);
+                const lost = draft.questions.slice(n).filter((q) => q.correct !== null || q.text.trim()).length;
+                const last = draft.questions.length;
+                if (lost && !window.confirm(n + 1 === last ? `Question ${last} and its answer will be removed. Continue?` : `Questions ${n + 1} to ${last} and their answers will be removed. Continue?`)) return;
+                setDraft({ ...draft, questions: shapeAnswerKey(draft.questions, n, keyChoices) });
+              }}>
+                {Array.from({ length: PAPER_MAX_QUESTIONS }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}
+              </select>
+              <label htmlFor="pp-key-choices">Choices</label>
+              <select id="pp-key-choices" disabled={locked} value={keyChoices} onChange={(e) => setDraft({ ...draft, questions: shapeAnswerKey(draft.questions, draft.questions.length, Number(e.target.value)) })}>
+                {[2, 3, 4].map((n) => <option key={n} value={n}>{n} (A to {LETTERS[n - 1]})</option>)}
+              </select>
+            </div>
+            <ol className="pp-answer-grid" aria-label="Answer key">
+              {draft.questions.map((q, i) => (
+                <li key={q.id}>
+                  <span className="pp-qnum">{i + 1}</span>
+                  {q.options.map((_, k) => (
+                    <button key={k} type="button" aria-pressed={q.correct === k} aria-label={`Question ${i + 1}: ${LETTERS[k]} is correct`}
+                      className={`pp-bubble${q.correct === k ? " is-on is-right" : ""}`} onClick={() => setQ(i, { correct: k })}>{LETTERS[k]}</button>
+                  ))}
+                </li>
+              ))}
+            </ol>
+            <p className="pp-muted pp-small">{draft.questions.filter((q) => q.correct !== null).length} of {draft.questions.length} answers set. Up to {PAPER_MAX_QUESTIONS} questions.</p>
+          </>
+        ) : (
+        <>
         <ol className="pp-questions">
           {draft.questions.map((q, i) => (
             <li key={q.id} className="pp-question">
@@ -224,6 +281,8 @@ export default function PaperQuizView({ quizId, profile, nav }: { quizId: string
           <button type="button" className="pp-btn" onClick={() => setDraft({ ...draft, questions: [...draft.questions, blankQuestion(draft.questions)] })}>+ Add question</button>
         )}
         <p className="pp-muted pp-small">Up to {PAPER_MAX_QUESTIONS} questions, 2 to 4 choices each. Empty extra choices are left off the sheet.</p>
+        </>
+        )}
       </section>
 
       <section className="pp-card">
@@ -234,10 +293,17 @@ export default function PaperQuizView({ quizId, profile, nav }: { quizId: string
           <p className="pp-muted">Every student in {cls?.name} gets a sheet with their name and a QR code. Reprinting gives the same sheets.</p>
         )}
         <div className="pp-print-options">
-          <button type="button" className="pp-btn pp-btn-primary" disabled={busy || problems.length > 0} onClick={() => void print("booklets")}>Questions + answer sheet for each student</button>
-          <button type="button" className="pp-btn" disabled={busy || problems.length > 0} onClick={() => void print("sheets")}>Answer sheets only</button>
-          <button type="button" className="pp-btn" disabled={busy || problems.length > 0} onClick={() => void print("questions")}>Question papers only</button>
+          {draft.keyOnly ? (
+            <button type="button" className="pp-btn pp-btn-primary" disabled={busy || problems.length > 0} onClick={() => void print("sheets")}>Answer sheet for each student</button>
+          ) : (
+            <>
+              <button type="button" className="pp-btn pp-btn-primary" disabled={busy || problems.length > 0} onClick={() => void print("booklets")}>Questions + answer sheet for each student</button>
+              <button type="button" className="pp-btn" disabled={busy || problems.length > 0} onClick={() => void print("sheets")}>Answer sheets only</button>
+              <button type="button" className="pp-btn" disabled={busy || problems.length > 0} onClick={() => void print("questions")}>Question papers only</button>
+            </>
+          )}
         </div>
+        <p className="pp-muted pp-small">{draft.keyOnly ? "Hand these out with your own question paper. " : ""}Prints on {profile.paperSize === "letter" ? "US Letter" : "A4"} paper. <button type="button" className="pp-inline" onClick={() => nav.go({ name: "settings" })}>Change paper size</button></p>
       </section>
 
       <section className="pp-card">
@@ -265,6 +331,26 @@ export default function PaperQuizView({ quizId, profile, nav }: { quizId: string
           })}
         </ul>
       </section>
+
+      {others.length > 0 && (
+        <section className="pp-card">
+          <h2>Use with another class</h2>
+          <p className="pp-muted">Makes a copy of this quiz for that class, with its own answer sheets and marks. This quiz is not changed.</p>
+          <div className="pp-inline-form">
+            <label htmlFor="pp-copy-class" className="pp-sr">Class to copy this quiz to</label>
+            <select id="pp-copy-class" value={copyTo} onChange={(e) => setCopyTo(e.target.value)}>
+              {others.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+            <button type="button" className="pp-btn" disabled={busy || !copyTo} onClick={async () => {
+              setBusy(true); setError("");
+              try {
+                const copy = await duplicatePaperQuiz({ ...tidyDraft(draft), classId: quiz.classId }, copyTo);
+                nav.go({ name: "quiz", id: copy.id });
+              } catch (e) { setError(paperErrorMessage(e, "The quiz could not be copied. Check your connection and try again.")); setBusy(false); }
+            }}>Copy to this class</button>
+          </div>
+        </section>
+      )}
 
       {manual && (
         <ManualMarks quiz={quiz} student={manual} initial={resultBy.get(manual.id)?.answers}

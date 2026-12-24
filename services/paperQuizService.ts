@@ -12,6 +12,13 @@ export interface PaperProfile {
   teacherName: string;
   schoolName: string;
   logoUrl: string | null;
+  /** The paper in the teacher's printer. Sheets on either size are read by the same scanner. */
+  paperSize: PaperSize;
+}
+export type PaperSize = "a4" | "letter";
+/** US Letter is the usual paper in North America and parts of Latin America and the Philippines; A4 everywhere else. */
+export function guessPaperSize(language: string | undefined | null): PaperSize {
+  return /-(US|CA|MX|PH|CL|CO|VE|PR|GT|CR|PA|DO|SV|HN|NI)\b/i.test(language ?? "") ? "letter" : "a4";
 }
 export interface PaperClass {
   id: string;
@@ -36,6 +43,8 @@ export interface PaperQuiz {
   classId: string;
   title: string;
   questions: PaperQuestion[];
+  /** The teacher has their own question paper: only the answer key is kept here. */
+  keyOnly: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -108,15 +117,35 @@ export function blankQuestion(existing: readonly PaperQuestion[]): PaperQuestion
   return { id: newQuestionId(existing), text: "", options: ["", "", "", ""], correct: null };
 }
 
+/** A row of an answer-key-only quiz: no wording, the choices are just the letters on the sheet. */
+export function keyQuestion(existing: readonly PaperQuestion[], choices: number): PaperQuestion {
+  return { id: newQuestionId(existing), text: "", options: LETTERS.slice(0, Math.min(PAPER_MAX_OPTIONS, Math.max(PAPER_MIN_OPTIONS, choices))), correct: null };
+}
+
+/**
+ * Reshapes an answer key to `count` questions of `choices` choices each. Wording already typed is
+ * kept, empty choices become their letter, and a marked answer that no longer exists is cleared.
+ */
+export function shapeAnswerKey(questions: readonly PaperQuestion[], count: number, choices: number): PaperQuestion[] {
+  const n = Math.min(PAPER_MAX_QUESTIONS, Math.max(1, Math.round(count)));
+  const c = Math.min(PAPER_MAX_OPTIONS, Math.max(PAPER_MIN_OPTIONS, Math.round(choices)));
+  const out: PaperQuestion[] = questions.slice(0, n).map((q) => {
+    const options = Array.from({ length: c }, (_, k) => q.options[k]?.trim() || LETTERS[k]);
+    return { ...q, options, correct: q.correct !== null && q.correct < c ? q.correct : null };
+  });
+  while (out.length < n) out.push(keyQuestion(out, c));
+  return out;
+}
+
 /** Problems that must be fixed before sheets are printed. Empty list = ready. */
-export function quizProblems(quiz: Pick<PaperQuiz, "title" | "questions">): string[] {
+export function quizProblems(quiz: Pick<PaperQuiz, "title" | "questions"> & { keyOnly?: boolean }): string[] {
   const problems: string[] = [];
   if (!quiz.title.trim()) problems.push("Give the quiz a name.");
   if (quiz.questions.length === 0) problems.push("Add at least one question.");
   if (quiz.questions.length > PAPER_MAX_QUESTIONS) problems.push(`A quiz can have up to ${PAPER_MAX_QUESTIONS} questions.`);
   quiz.questions.forEach((q, i) => {
     const label = `Question ${i + 1}`;
-    if (!q.text.trim()) problems.push(`${label} has no question text.`);
+    if (!quiz.keyOnly && !q.text.trim()) problems.push(`${label} has no question text.`);
     if (q.options.length < PAPER_MIN_OPTIONS || q.options.length > PAPER_MAX_OPTIONS) problems.push(`${label} needs 2 to 4 choices.`);
     if (q.options.some((o) => !o.trim())) problems.push(`${label} has an empty choice.`);
     if (q.correct === null || q.correct < 0 || q.correct >= q.options.length) problems.push(`${label} has no correct answer marked.`);
@@ -188,7 +217,8 @@ export function questionStats(questions: readonly PaperQuestion[], results: read
 interface ClassRow { id: string; name: string; created_at: string }
 interface StudentRow { id: string; class_id: string; full_name: string; sort_order: number | null; removed_at: string | null }
 interface QuestionRow { id?: unknown; text?: unknown; options?: unknown; correct?: unknown }
-interface QuizRow { id: string; class_id: string; title: string; questions: unknown; created_at: string; updated_at: string }
+interface QuizRow { id: string; class_id: string; title: string; questions: unknown; key_only: boolean | null; created_at: string; updated_at: string }
+const QUIZ_COLUMNS = "id,class_id,title,questions,key_only,created_at,updated_at";
 interface SheetRow { id: string; quiz_id: string; student_id: string; layout: unknown }
 interface ResultRow { quiz_id: string; student_id: string; answers: unknown; source: string; scanned_at: string }
 
@@ -215,6 +245,7 @@ const toQuiz = (r: QuizRow): PaperQuiz => ({
   classId: r.class_id,
   title: r.title,
   questions: Array.isArray(r.questions) ? (r.questions as QuestionRow[]).map(toQuestion) : [],
+  keyOnly: r.key_only === true,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -238,10 +269,10 @@ export async function currentPaperUserId(): Promise<string | null> {
 }
 
 export async function getPaperProfile(): Promise<PaperProfile | null> {
-  const { data, error } = await supabase.from("paper_profiles").select("teacher_name,school_name,logo_url").maybeSingle();
+  const { data, error } = await supabase.from("paper_profiles").select("teacher_name,school_name,logo_url,paper_size").maybeSingle();
   fail(error, "Your details could not load. Refresh and try again.");
-  const row = data as { teacher_name: string; school_name: string; logo_url: string | null } | null;
-  return row ? { teacherName: row.teacher_name, schoolName: row.school_name, logoUrl: row.logo_url } : null;
+  const row = data as { teacher_name: string; school_name: string; logo_url: string | null; paper_size: string | null } | null;
+  return row ? { teacherName: row.teacher_name, schoolName: row.school_name, logoUrl: row.logo_url, paperSize: row.paper_size === "letter" ? "letter" : "a4" } : null;
 }
 
 export async function savePaperProfile(profile: PaperProfile): Promise<void> {
@@ -252,6 +283,7 @@ export async function savePaperProfile(profile: PaperProfile): Promise<void> {
     teacher_name: profile.teacherName.trim().slice(0, 80),
     school_name: profile.schoolName.trim().slice(0, 120),
     logo_url: profile.logoUrl,
+    paper_size: profile.paperSize === "letter" ? "letter" : "a4",
   });
   fail(error);
 }
@@ -367,7 +399,7 @@ export async function restorePaperStudent(id: string): Promise<void> {
 }
 
 export async function listPaperQuizzes(classId?: string): Promise<PaperQuiz[]> {
-  let query = supabase.from("paper_quizzes").select("id,class_id,title,questions,created_at,updated_at").order("updated_at", { ascending: false });
+  let query = supabase.from("paper_quizzes").select(QUIZ_COLUMNS).order("updated_at", { ascending: false });
   if (classId) query = query.eq("class_id", classId);
   const { data, error } = await query;
   fail(error, "Your quizzes could not load. Refresh and try again.");
@@ -375,23 +407,23 @@ export async function listPaperQuizzes(classId?: string): Promise<PaperQuiz[]> {
 }
 
 export async function getPaperQuiz(id: string): Promise<PaperQuiz | null> {
-  const { data, error } = await supabase.from("paper_quizzes").select("id,class_id,title,questions,created_at,updated_at").eq("id", id).maybeSingle();
+  const { data, error } = await supabase.from("paper_quizzes").select(QUIZ_COLUMNS).eq("id", id).maybeSingle();
   fail(error, "This quiz could not load. Refresh and try again.");
   return data ? toQuiz(data as QuizRow) : null;
 }
 
-export async function createPaperQuiz(classId: string, title: string, questions: PaperQuestion[] = []): Promise<PaperQuiz> {
+export async function createPaperQuiz(classId: string, title: string, questions: PaperQuestion[] = [], keyOnly = false): Promise<PaperQuiz> {
   const { data, error } = await supabase.from("paper_quizzes")
-    .insert({ class_id: classId, title: title.trim().slice(0, 120) || "New quiz", questions })
-    .select("id,class_id,title,questions,created_at,updated_at").single();
+    .insert({ class_id: classId, title: title.trim().slice(0, 120) || "New quiz", questions, key_only: keyOnly })
+    .select(QUIZ_COLUMNS).single();
   fail(error);
   return toQuiz(data as QuizRow);
 }
 
-export async function savePaperQuiz(quiz: Pick<PaperQuiz, "id" | "title" | "questions">): Promise<PaperQuiz> {
+export async function savePaperQuiz(quiz: Pick<PaperQuiz, "id" | "title" | "questions"> & { keyOnly?: boolean }): Promise<PaperQuiz> {
   const { data, error } = await supabase.from("paper_quizzes")
-    .update({ title: quiz.title.trim().slice(0, 120) || "Untitled quiz", questions: quiz.questions })
-    .eq("id", quiz.id).select("id,class_id,title,questions,created_at,updated_at").single();
+    .update({ title: quiz.title.trim().slice(0, 120) || "Untitled quiz", questions: quiz.questions, ...(quiz.keyOnly === undefined ? {} : { key_only: quiz.keyOnly }) })
+    .eq("id", quiz.id).select(QUIZ_COLUMNS).single();
   fail(error);
   return toQuiz(data as QuizRow);
 }
@@ -401,8 +433,10 @@ export async function deletePaperQuiz(id: string): Promise<void> {
   fail(error);
 }
 
-export async function duplicatePaperQuiz(quiz: PaperQuiz, classId = quiz.classId): Promise<PaperQuiz> {
-  return createPaperQuiz(classId, `${quiz.title} (copy)`.slice(0, 120), quiz.questions);
+/** A fresh, unprinted copy: in the same class it is named "(copy)", for another class it keeps its name. */
+export async function duplicatePaperQuiz(quiz: Pick<PaperQuiz, "title" | "questions" | "keyOnly" | "classId">, classId = quiz.classId): Promise<PaperQuiz> {
+  const title = classId === quiz.classId ? `${quiz.title} (copy)`.slice(0, 120) : quiz.title;
+  return createPaperQuiz(classId, title, quiz.questions, quiz.keyOnly);
 }
 
 export async function listPaperSheets(quizId: string): Promise<PaperSheet[]> {

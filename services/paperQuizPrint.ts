@@ -111,6 +111,7 @@ export function renderPaperPrint(
     mode === "booklets",
     mode === "questions" ? Math.max(1, Math.min(200, input.questionCopies ?? students.length)) : 0,
     DEFAULT_BOOKLET_PRINT_SETTINGS,
+    profile.paperSize,
   );
 }
 
@@ -138,6 +139,8 @@ tr.flag td{background:#fff4e5}.tag{display:inline-block;font-size:8pt;font-weigh
 footer.r{margin-top:6mm;font-size:8.5pt;color:#94a3b8}
 @media print{@page{size:A4;margin:0}body{background:#fff}.bar{display:none}.page{margin:0;box-shadow:none;page-break-after:always}}
 `;
+
+const REPORT_LETTER_CSS = `.page{width:215.9mm;min-height:279.4mm}@media print{@page{size:Letter;margin:0}}`;
 
 export function renderPaperReport(
   win: Window,
@@ -171,7 +174,7 @@ export function renderPaperReport(
       .map((count, i) => ({ count, i }))
       .filter((c) => c.i !== q.correct && c.count > 0)
       .sort((a, b) => b.count - a.count)[0];
-    return `<tr class="${st.reteach ? "flag" : ""}"><td class="n">${st.index + 1}</td><td>${escape(q.text.length > 70 ? q.text.slice(0, 69) + "…" : q.text)}${st.reteach ? ` <span class="tag">Reteach</span>` : ""}</td><td class="n">${q.correct !== null ? LETTERS[q.correct] : "–"}</td><td class="bar-cell"><div class="meter"><i style="width:${st.percentCorrect}%"></i></div></td><td class="n">${st.percentCorrect}%</td><td class="n">${wrongPick ? `${LETTERS[wrongPick.i]} (${wrongPick.count})` : ""}</td></tr>`;
+    return `<tr class="${st.reteach ? "flag" : ""}"><td class="n">${st.index + 1}</td><td>${escape(q.text.length > 70 ? q.text.slice(0, 69) + "…" : q.text || `Question ${st.index + 1}`)}${st.reteach ? ` <span class="tag">Reteach</span>` : ""}</td><td class="n">${q.correct !== null ? LETTERS[q.correct] : "–"}</td><td class="bar-cell"><div class="meter"><i style="width:${st.percentCorrect}%"></i></div></td><td class="n">${st.percentCorrect}%</td><td class="n">${wrongPick ? `${LETTERS[wrongPick.i]} (${wrongPick.count})` : ""}</td></tr>`;
   }).join("");
 
   const classPage = `<section class="page">${head}
@@ -194,7 +197,7 @@ export function renderPaperReport(
     : "";
 
   win.document.open();
-  win.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escape(quiz.title)} · Report</title><style>${REPORT_CSS}</style></head><body><div class="bar"><button id="print">Print / Save PDF</button><span>${marked.length} of ${listed.length} sheets marked</span></div>${classPage}${slips}</body></html>`);
+  win.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escape(quiz.title)} · Report</title><style>${REPORT_CSS}${profile.paperSize === "letter" ? REPORT_LETTER_CSS : ""}</style></head><body><div class="bar"><button id="print">Print / Save PDF</button><span>${marked.length} of ${listed.length} sheets marked</span></div>${classPage}${slips}</body></html>`);
   win.document.close();
   win.document.getElementById("print")?.addEventListener("click", () => win.print());
 }

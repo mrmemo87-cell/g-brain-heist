@@ -5,7 +5,7 @@ import { useNavigate } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
 import { arrivedFromPasswordReset, supabase } from "../../../services/supabaseClient";
 import { startOAuthSignIn } from "../../../services/oauthSignIn";
-import { getPaperProfile, type PaperProfile } from "../../../services/paperQuizService";
+import { getPaperProfile, guessPaperSize, type PaperProfile } from "../../../services/paperQuizService";
 import PaperSetup from "./PaperSetup";
 import PaperHome from "./PaperHome";
 import PaperClassView from "./PaperClassView";
@@ -104,7 +104,7 @@ export default function PaperApp() {
   if (!profile) {
     return (
       <PaperShell>
-        <PaperSetup first email={session.user.email ?? ""} initial={{ teacherName: String(session.user.user_metadata?.["full_name"] ?? ""), schoolName: "", logoUrl: null }}
+        <PaperSetup first email={session.user.email ?? ""} initial={{ teacherName: String(session.user.user_metadata?.["full_name"] ?? ""), schoolName: "", logoUrl: null, paperSize: guessPaperSize(navigator.language) }}
           onSaved={(p) => { setProfile(p); go({ name: "home" }); }} />
       </PaperShell>
     );
