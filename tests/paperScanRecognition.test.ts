@@ -152,3 +152,20 @@ test("new answer sheets print the footer box as an outline, not a halftone fill"
   assert.match(svg, /<rect x="90" y="1200" width="820" height="105" rx="15" fill="none"/);
   assert.doesNotMatch(svg, /fill="#f2f4f7"/);
 });
+test("an unreadable photo is refused within the time limit instead of searching every window", () => {
+  // Textured noise with no code: every decoding attempt fails.
+  const width = 1800, height = 2400, data = new Uint8ClampedArray(width * height * 4);
+  let seed = 7;
+  for (let i = 0; i < data.length; i += 4) {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    data[i] = data[i + 1] = data[i + 2] = 120 + (seed % 100); data[i + 3] = 255;
+  }
+  const started = Date.now();
+  assert.throws(() => decodeSheetQr({ width, height, data }, 0), /QR code could not be read/);
+  const whole = Date.now() - started;
+  // With no time allowed only the first whole-photo attempt runs. The full
+  // search (three whole-photo attempts and 24 windows) takes several times longer.
+  const again = Date.now();
+  assert.throws(() => decodeSheetQr({ width, height, data }, 1), /QR code could not be read/);
+  assert.ok(Date.now() - again < whole * 3 + 500, "the search stopped at the limit");
+});

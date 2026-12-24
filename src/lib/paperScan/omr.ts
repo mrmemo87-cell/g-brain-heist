@@ -318,6 +318,33 @@ export function bubbleCoverage(image: Raster, p: Point): number {
       }
   return marked / count;
 }
+/** A "blank" row with one bubble this much greyer than paper, and this far
+ * ahead of the next bubble, is sent for review. Simulated sheets (24 Dec 2026):
+ * empty rows led by at most 0.010, missed faint marks by at least 0.135.
+ */
+export const FAINT_SHADE = 0.06;
+export const FAINT_LEAD = 0.05;
+/** How much darker a bubble's inside is than the paper around it, from 0 to 1.
+ * Coverage counts pixels that are clearly dark, so soft pencil on a pale or
+ * photocopied page can score zero. The average shade still shows it.
+ */
+export function bubbleShade(image: Raster, p: Point): number {
+  const background: number[] = [];
+  for (let y = -18; y <= 18; y++)
+    for (let x = -18; x <= 18; x++)
+      if (x * x + y * y >= 225 && x * x + y * y <= 324)
+        background.push(luminance(image.data, ((p.y + y) * image.width + p.x + x) * 4));
+  background.sort((a, b) => a - b);
+  const paper = background[Math.floor(background.length * 0.75)];
+  let total = 0, count = 0;
+  for (let y = -7; y <= 7; y++)
+    for (let x = -7; x <= 7; x++)
+      if (x * x + y * y <= 49) {
+        count++;
+        total += luminance(image.data, ((p.y + y) * image.width + p.x + x) * 4);
+      }
+  return paper > 0 ? Math.max(0, (paper - total / count) / paper) : 0;
+}
 export function classifyBubbles(coverage: number[]): DetectedRow {
   if (
     coverage.length < 2 ||
@@ -472,8 +499,21 @@ export function readBubbles(
   )
     throw new Error("Unsupported sheet layout.");
   const centres = registeredBubbleCentres(image, questions);
-  return Object.fromEntries(questions.map((q, row) => [q.questionId,
-    classifyBubbles(centres[row].map((p) => bubbleCoverage(image, p)))]));
+  return Object.fromEntries(questions.map((q, row) => {
+    const detected = classifyBubbles(centres[row].map((p) => bubbleCoverage(image, p)));
+    // A row that looks blank is only accepted as blank when no bubble is
+    // noticeably greyer than the others in its row. Soft pencil on a pale or
+    // photocopied page fills no pixel past the coverage threshold, yet it
+    // shades one bubble; that row goes to the teacher instead of being saved
+    // as blank. Blur and shadow darken every bubble in a row alike, so the
+    // lead over the next bubble is what counts.
+    if (detected.state === "blank") {
+      const shade = centres[row].map((p) => bubbleShade(image, p)).sort((a, b) => b - a);
+      if (shade[0] >= FAINT_SHADE && shade[0] - shade[1] >= FAINT_LEAD)
+        return [q.questionId, { ...detected, state: "uncertain" as const }];
+    }
+    return [q.questionId, detected];
+  }));
 }
 
 
