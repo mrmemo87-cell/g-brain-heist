@@ -286,6 +286,32 @@ export async function uploadPaperLogo(file: File): Promise<string> {
   }
 }
 
+/**
+ * Deletes everything Paper holds for this teacher. The sign-in itself goes too when it was used for
+ * nothing else in Brains Heist; `accountDeleted` says which happened.
+ */
+export async function deletePaperAccount(): Promise<{ accountDeleted: boolean }> {
+  const userId = await currentPaperUserId();
+  if (!userId) throw new Error("Sign in again to delete your account.");
+  // Logo files first, while the sign-in can still reach them. A failure here must not block the deletion.
+  try {
+    const bucket = supabase.storage.from("paper-logos");
+    const { data: files } = await bucket.list(userId, { limit: 100 });
+    if (files?.length) await bucket.remove(files.map((f) => `${userId}/${f.name}`));
+  } catch { /* the account deletion below still runs */ }
+  const { data, error } = await supabase.rpc("paper_delete_account");
+  fail(error, "Your account could not be deleted. Check your connection and try again.");
+  const accountDeleted = (data as { account_deleted?: boolean } | null)?.account_deleted === true;
+  try {
+    for (let i = window.localStorage.length - 1; i >= 0; i -= 1) {
+      const k = window.localStorage.key(i);
+      if (k?.startsWith("bh-paper-draft:")) window.localStorage.removeItem(k);
+    }
+  } catch { /* storage blocked: nothing kept there */ }
+  if (accountDeleted) await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+  return { accountDeleted };
+}
+
 export async function listPaperClasses(): Promise<PaperClass[]> {
   const { data, error } = await supabase.from("paper_classes").select("id,name,created_at").is("archived_at", null).order("created_at");
   fail(error, "Your classes could not load. Refresh and try again.");

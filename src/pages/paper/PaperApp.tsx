@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
-import { supabase } from "../../../services/supabaseClient";
+import { arrivedFromPasswordReset, supabase } from "../../../services/supabaseClient";
 import { startOAuthSignIn } from "../../../services/oauthSignIn";
 import { getPaperProfile, type PaperProfile } from "../../../services/paperQuizService";
 import PaperSetup from "./PaperSetup";
@@ -46,6 +46,11 @@ export interface PaperNav {
   go: (route: PaperRoute) => void;
 }
 
+const RESET_FLAG = "bh-paper-reset";
+const readFlag = (key: string): boolean => { try { return window.sessionStorage.getItem(key) === "1"; } catch { return false; } };
+const writeFlag = (key: string, on: boolean) => { try { if (on) window.sessionStorage.setItem(key, "1"); else window.sessionStorage.removeItem(key); } catch { /* storage blocked */ } };
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
 export default function PaperApp() {
   const navigate = useNavigate();
   // The app's router announces every path change; follow it (and Back/Forward) here.
@@ -62,13 +67,24 @@ export default function PaperApp() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [profile, setProfile] = useState<PaperProfile | null | undefined>(undefined);
   const [loadError, setLoadError] = useState("");
+  // A "reset your password" email link lands here signed in: the new password is chosen first.
+  const [resetting, setResetting] = useState(() => arrivedFromPasswordReset || readFlag(RESET_FLAG));
+  const [gone, setGone] = useState<"account" | "paper" | null>(null);
+  const endReset = useCallback(() => { writeFlag(RESET_FLAG, false); setResetting(false); }, []);
 
   useEffect(() => {
     document.title = "Brains Heist Paper · free paper quizzes marked by your phone";
+    if (arrivedFromPasswordReset) writeFlag(RESET_FLAG, true);
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
+    const { data } = supabase.auth.onAuthStateChange((event, next) => {
+      if (event === "PASSWORD_RECOVERY") { writeFlag(RESET_FLAG, true); setResetting(true); }
+      setSession(next);
+    });
     return () => data.subscription.unsubscribe();
   }, []);
+
+  // A reset link that did not sign anyone in (expired, or opened twice) must not ask for a new password later.
+  useEffect(() => { if (session === null && resetting) endReset(); }, [session, resetting, endReset]);
 
   const userId = session?.user.id;
   useEffect(() => {
@@ -79,8 +95,10 @@ export default function PaperApp() {
     return () => { live = false; };
   }, [userId]);
 
+  if (gone) return <PaperShell><PaperGoodbye kind={gone} onBack={() => { setGone(null); setProfile(null); }} /></PaperShell>;
   if (session === undefined) return <PaperShell><p className="pp-muted">Loading…</p></PaperShell>;
   if (!session) return <PaperSignIn />;
+  if (resetting) return <PaperShell><PaperNewPassword email={session.user.email ?? ""} onDone={endReset} /></PaperShell>;
   if (loadError) return <PaperShell><div className="pp-card"><p className="pp-error">{loadError}</p><button className="pp-btn" onClick={() => window.location.reload()}>Try again</button></div></PaperShell>;
   if (profile === undefined) return <PaperShell><p className="pp-muted">Loading…</p></PaperShell>;
   if (!profile) {
@@ -96,7 +114,8 @@ export default function PaperApp() {
   return (
     <PaperShell profile={profile} nav={nav}>
       {route.name === "home" && <PaperHome nav={nav} />}
-      {route.name === "settings" && <PaperSetup email={session.user.email ?? ""} initial={profile} onSaved={(p) => { setProfile(p); go({ name: "home" }); }} onCancel={() => go({ name: "home" })} />}
+      {route.name === "settings" && <PaperSetup email={session.user.email ?? ""} initial={profile} onSaved={(p) => { setProfile(p); go({ name: "home" }); }} onCancel={() => go({ name: "home" })}
+        onDeleted={(accountDeleted) => { setGone(accountDeleted ? "account" : "paper"); go({ name: "home" }); }} />}
       {route.name === "class" && <PaperClassView key={route.id} classId={route.id} nav={nav} />}
       {route.name === "quiz" && <PaperQuizView key={route.id} quizId={route.id} profile={profile} nav={nav} />}
       {route.name === "scan" && <PaperScanView key={route.id} quizId={route.id} nav={nav} />}
@@ -122,42 +141,123 @@ function PaperShell({ children, profile, nav }: { children: React.ReactNode; pro
         )}
       </header>
       <main className="pp-main">{children}</main>
-      <footer className="pp-foot">Free forever · Made by a teacher · <a href="/privacy.html">Privacy</a> · <a href="mailto:support@brainsheist.com">support@brainsheist.com</a></footer>
+      <footer className="pp-foot">Free forever · Made by a teacher · <a href="/privacy.html#paper">Privacy</a> · <a href="mailto:support@brainsheist.com">support@brainsheist.com</a></footer>
+    </div>
+  );
+}
+
+const ALREADY = "This email already has a Brains Heist account. Sign in with its password, or tap Forgot password.";
+
+function PaperNewPassword({ email, onDone }: { email: string; onDone: () => void }) {
+  const [password, setPassword] = useState("");
+  const [again, setAgain] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (password.length < 8) { setError("Use a password of at least 8 characters."); return; }
+    if (password !== again) { setError("The two passwords are not the same."); return; }
+    setBusy(true); setError("");
+    const { error: e } = await supabase.auth.updateUser({ password });
+    if (e) {
+      setError(/different from the old/i.test(e.message) ? "That is your current password. Choose a different one." : /session|expired|jwt/i.test(e.message) ? "This link has expired. Sign out and ask for a new one." : "The password could not be saved. Check your connection and try again.");
+      setBusy(false);
+      return;
+    }
+    onDone();
+  };
+  return (
+    <form className="pp-card pp-narrow" onSubmit={submit} noValidate>
+      <h1>Choose a new password</h1>
+      <p className="pp-muted">For {email}.</p>
+      <label htmlFor="pp-new-password">New password</label>
+      <input id="pp-new-password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+      <label htmlFor="pp-new-password-again">New password again</label>
+      <input id="pp-new-password-again" type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} />
+      {error && <p className="pp-error" role="alert">{error}</p>}
+      <div className="pp-actions">
+        <button type="submit" className="pp-btn pp-btn-primary" disabled={busy}>{busy ? "Saving…" : "Save password"}</button>
+        <button type="button" className="pp-btn" disabled={busy} onClick={onDone}>Not now</button>
+      </div>
+    </form>
+  );
+}
+
+function PaperGoodbye({ kind, onBack }: { kind: "account" | "paper"; onBack: () => void }) {
+  return (
+    <div className="pp-card pp-narrow" role="status">
+      <h1>{kind === "account" ? "Your account is deleted" : "Your Paper data is deleted"}</h1>
+      {kind === "account"
+        ? <p>Your details, classes, student names, quizzes and marks are gone, and so is your sign-in. Thank you for trying Brains Heist Paper.</p>
+        : <>
+            <p>Your Paper details, classes, student names, quizzes and marks are gone.</p>
+            <p>This sign-in is also used elsewhere in Brains Heist (a school, IELTS or game account), so the sign-in itself was kept. To delete that too, see <a href="/delete-account.html">Delete your Brains Heist account</a>.</p>
+          </>}
+      <div className="pp-actions"><button type="button" className="pp-btn" onClick={onBack}>{kind === "account" ? "Back to the start" : "Start Paper again"}</button></div>
     </div>
   );
 }
 
 function PaperSignIn() {
-  const [mode, setMode] = useState<"signin" | "signup">("signup");
+  // An email link that is too old comes back with an error in the address instead of a sign-in.
+  const [linkExpired] = useState(() => /error_code=otp_expired|error=access_denied/.test(window.location.hash));
+  const [mode, setMode] = useState<"signin" | "signup" | "forgot">(linkExpired ? "forgot" : "signup");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(linkExpired ? "That email link has expired or was already used. Ask for a new one below." : "");
   const back = `${window.location.origin}/paper`;
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError(""); setMessage("");
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) { setError("Enter a valid email address."); return; }
-    if (password.length < 8) { setError("Use a password of at least 8 characters."); return; }
+    if (!EMAIL.test(email.trim())) { setError("Enter a valid email address."); return; }
+    if (mode === "forgot") { await sendReset(); return; }
+    if (password.length < 8 && mode === "signup") { setError("Use a password of at least 8 characters."); return; }
+    if (!password) { setError("Enter your password."); return; }
     setBusy(true);
     try {
       if (mode === "signup") {
         const { data, error: e } = await supabase.auth.signUp({ email: email.trim().toLowerCase(), password, options: { emailRedirectTo: back } });
         if (e) throw e;
-        if (!data.session) setMessage("Check your email and tap the link to finish signing up. It brings you back here.");
+        // An email that already has an account comes back with no sign-in method and no email is sent.
+        if (!data.session && data.user && (data.user.identities?.length ?? 0) === 0) {
+          setMode("signin"); setPassword("");
+          setError(ALREADY);
+        } else if (!data.session) setMessage("Check your email and tap the link to finish signing up. It brings you back here.");
       } else {
         const { error: e } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
         if (e) throw e;
       }
     } catch (e) {
       const text = e instanceof Error ? e.message : String(e);
-      setError(/invalid login/i.test(text) ? "That email and password do not match." : /registered|exists/i.test(text) ? "This email already has an account. Sign in instead." : text);
+      const exists = /registered|exists/i.test(text);
+      if (exists) { setMode("signin"); setPassword(""); }
+      setError(/invalid login/i.test(text) ? "That email and password do not match. If you signed up with Google, use Continue with Google."
+        : exists ? ALREADY
+        : /not confirmed/i.test(text) ? "Finish signing up first: open the email we sent you and tap the link."
+        : /rate limit|too many|only request this after/i.test(text) ? "Too many tries. Wait a minute, then try again."
+        : text);
     } finally {
       setBusy(false);
     }
   };
+
+  const sendReset = async () => {
+    setBusy(true);
+    try {
+      const { error: e } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: back });
+      if (e) throw e;
+      setMessage("If this email has an account, a link to choose a new password is on its way. Open it on this device. Check the spam folder too.");
+    } catch (e) {
+      const text = e instanceof Error ? e.message : String(e);
+      setError(/rate limit|too many|only request this after/i.test(text) ? "A link was sent a moment ago. Wait a minute before asking for another." : "The email could not be sent. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const switchTo = (next: "signin" | "signup" | "forgot") => { setMode(next); setError(""); setMessage(""); };
 
   return (
     <PaperShell>
@@ -175,25 +275,34 @@ function PaperSignIn() {
           </ol>
         </div>
         <div className="pp-card pp-auth">
-          <h2>{mode === "signup" ? "Create your free account" : "Sign in"}</h2>
-          <button type="button" className="pp-btn pp-btn-google" disabled={busy}
-            onClick={async () => { setError(""); const { error: e } = await startOAuthSignIn("google", { redirectTo: back }); if (e) setError(e.message); }}>
-            Continue with Google
-          </button>
-          <div className="pp-or"><span>or with email</span></div>
+          <h2>{mode === "signup" ? "Create your free account" : mode === "forgot" ? "Choose a new password" : "Sign in"}</h2>
+          {mode === "forgot" ? <p className="pp-muted">Enter your email and we will send you a link to choose a new password.</p> : (
+            <>
+              <button type="button" className="pp-btn pp-btn-google" disabled={busy}
+                onClick={async () => { setError(""); const { error: e } = await startOAuthSignIn("google", { redirectTo: back }); if (e) setError(e.message); }}>
+                Continue with Google
+              </button>
+              <div className="pp-or"><span>or with email</span></div>
+            </>
+          )}
           <form onSubmit={submit} noValidate>
             <label htmlFor="pp-email">Email</label>
             <input id="pp-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-            <label htmlFor="pp-password">Password</label>
-            <input id="pp-password" type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
-            <button type="submit" className="pp-btn pp-btn-primary" disabled={busy}>{busy ? "Please wait…" : mode === "signup" ? "Create account" : "Sign in"}</button>
+            {mode !== "forgot" && (
+              <>
+                <label htmlFor="pp-password">Password</label>
+                <input id="pp-password" type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
+              </>
+            )}
+            <button type="submit" className="pp-btn pp-btn-primary" disabled={busy}>{busy ? "Please wait…" : mode === "signup" ? "Create account" : mode === "forgot" ? "Email me a link" : "Sign in"}</button>
           </form>
+          {mode === "signin" && <p className="pp-small"><button type="button" className="pp-inline" onClick={() => switchTo("forgot")}>Forgot password?</button></p>}
           {error && <p className="pp-error" role="alert">{error}</p>}
           {message && <p className="pp-ok" role="status">{message}</p>}
           <p className="pp-muted pp-small">
-            {mode === "signup" ? "Already have an account? " : "New here? "}
-            <button type="button" className="pp-inline" onClick={() => { setMode(mode === "signup" ? "signin" : "signup"); setError(""); setMessage(""); }}>
-              {mode === "signup" ? "Sign in" : "Create a free account"}
+            {mode === "signup" ? "Already have an account? " : mode === "forgot" ? "Remembered it? " : "New here? "}
+            <button type="button" className="pp-inline" onClick={() => switchTo(mode === "signin" ? "signup" : "signin")}>
+              {mode === "signin" ? "Create a free account" : "Sign in"}
             </button>
           </p>
         </div>

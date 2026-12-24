@@ -29,6 +29,7 @@ import {
   type PaperStudent,
 } from "../../../services/paperQuizService";
 import { openPaperPrintWindow, openPaperReportWindow, renderPaperPrint, renderPaperReport, type PaperPrintMode } from "../../../services/paperQuizPrint";
+import { clearPaperDraft, restorablePaperDraft, stashPaperDraft } from "../../lib/paperDraftStash";
 import type { PaperNav } from "./PaperApp";
 
 export default function PaperQuizView({ quizId, profile, nav }: { quizId: string; profile: PaperProfile; nav: PaperNav }) {
@@ -42,7 +43,12 @@ export default function PaperQuizView({ quizId, profile, nav }: { quizId: string
   const [saving, setSaving] = useState<"idle" | "saving" | "saved">("idle");
   const [error, setError] = useState("");
   const [manual, setManual] = useState<PaperStudent | null>(null);
+  // Set when unsaved typing was brought back: holds the saved version, so it can be put back.
+  const [restored, setRestored] = useState<{ title: string; questions: PaperQuestion[] } | null>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const live = useRef({ quiz, draft, dirty: false });
+  const saveNow = useRef<() => void>(() => undefined);
+  const deleted = useRef(false);
 
   useEffect(() => {
     (async () => {
@@ -53,15 +59,19 @@ export default function PaperQuizView({ quizId, profile, nav }: { quizId: string
       const [classes, st, rs, sh] = await Promise.all([listPaperClasses(), listPaperStudents(q.classId), listPaperResults(q.id), listPaperSheets(q.id)]);
       setCls(classes.find((c) => c.id === q.classId) ?? null);
       setStudents(st); setResults(rs); setPrinted(sh.length > 0);
+      // Typing from last time that never reached the server (closed tab, no connection).
+      const kept = restorablePaperDraft(q.id, q, sh.length > 0);
+      if (kept) { setDraft(kept); setRestored({ title: q.title, questions: q.questions.length ? q.questions : [blankQuestion([])] }); }
     })().catch((e) => setError(paperErrorMessage(e)));
     return () => clearTimeout(saveTimer.current);
   }, [quizId]);
 
   const dirty = useMemo(() => !!quiz && JSON.stringify({ title: quiz.title, questions: quiz.questions }) !== JSON.stringify({ title: draft.title, questions: draft.questions.map(tidyQuestion) }), [quiz, draft]);
 
-  // Save a few seconds after typing stops, so nothing is lost if the tab closes.
+  // Save a few seconds after typing stops. Until that save lands, a copy stays on this device.
   useEffect(() => {
     if (!quiz || !dirty) return;
+    stashPaperDraft(quiz.id, quiz.updatedAt, { title: draft.title, questions: draft.questions.map(tidyQuestion) });
     clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => { void save(); }, 2500);
     return () => clearTimeout(saveTimer.current);
@@ -75,13 +85,44 @@ export default function PaperQuizView({ quizId, profile, nav }: { quizId: string
       const saved = await savePaperQuiz({ id: quiz.id, title: draft.title, questions: draft.questions.map(tidyQuestion) });
       setQuiz(saved);
       setSaving("saved");
+      // Typing that arrived while this save was on its way is still unsaved: keep its copy.
+      const now = live.current.draft;
+      if (JSON.stringify({ title: saved.title, questions: saved.questions }) === JSON.stringify({ title: now.title, questions: now.questions.map(tidyQuestion) })) clearPaperDraft(saved.id);
+      else stashPaperDraft(saved.id, saved.updatedAt, { title: now.title, questions: now.questions.map(tidyQuestion) });
       return saved;
     } catch (e) {
       setSaving("idle");
-      setError(paperErrorMessage(e));
+      setError(paperErrorMessage(e, "Your changes did not save. They are kept on this device: check your connection and they will save when you type again or reopen this quiz."));
       return null;
     }
   };
+
+  // Leaving must not lose typing: save when the screen closes or the phone switches apps, and ask
+  // before a tab with unsaved changes is closed.
+  live.current = { quiz, draft, dirty };
+  saveNow.current = () => { if (quiz && dirty) { clearTimeout(saveTimer.current); void save(); } };
+  useEffect(() => {
+    const onHidden = () => { if (document.visibilityState === "hidden") saveNow.current(); };
+    const onPageHide = () => saveNow.current();
+    const onClose = (event: BeforeUnloadEvent) => {
+      if (!live.current.dirty) return;
+      saveNow.current();
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    document.addEventListener("visibilitychange", onHidden);
+    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("beforeunload", onClose);
+    return () => {
+      document.removeEventListener("visibilitychange", onHidden);
+      window.removeEventListener("pagehide", onPageHide);
+      window.removeEventListener("beforeunload", onClose);
+      const { quiz: q, draft: d, dirty: unsaved } = live.current;
+      if (!q || !unsaved || deleted.current) return;
+      const questions = d.questions.map(tidyQuestion);
+      savePaperQuiz({ id: q.id, title: d.title, questions }).then(() => clearPaperDraft(q.id)).catch(() => undefined);
+    };
+  }, []);
 
   if (quiz === undefined) return error ? <p className="pp-error">{error}</p> : <p className="pp-muted">Loading…</p>;
   if (!quiz) return <div className="pp-card"><p>This quiz was not found.</p><button className="pp-btn" onClick={() => nav.go({ name: "home" })}>Back</button></div>;
@@ -141,6 +182,7 @@ export default function PaperQuizView({ quizId, profile, nav }: { quizId: string
           <input id="pp-quiz-title" className="pp-title-input" value={draft.title} maxLength={120} placeholder="Quiz name" onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
           <span className="pp-muted pp-small" role="status">{saving === "saving" ? "Saving…" : dirty ? "Unsaved changes" : saving === "saved" ? "Saved" : ""}</span>
         </div>
+        {restored && <p className="pp-note" role="status">Your last changes had not been saved, so they were brought back from this device. Check them: they save by themselves. <button type="button" className="pp-inline" onClick={() => { setDraft(restored); setRestored(null); }}>Put the saved version back</button></p>}
         {locked && <p className="pp-note">Sheets are printed, so the number of questions and choices is fixed. You can still fix wording and correct answers: marks update by themselves. To change more, <button type="button" className="pp-inline" onClick={async () => { const copy = await duplicatePaperQuiz(quiz); nav.go({ name: "quiz", id: copy.id }); }}>make a copy</button>.</p>}
 
         <ol className="pp-questions">
@@ -234,7 +276,7 @@ export default function PaperQuizView({ quizId, profile, nav }: { quizId: string
       {error && <p className="pp-error" role="alert">{error}</p>}
       <button type="button" className="pp-danger" disabled={busy} onClick={() => {
         if (window.confirm(`Delete "${quiz.title}" and all its marks? This cannot be undone.`))
-          void (async () => { try { await deletePaperQuiz(quiz.id); nav.go(cls ? { name: "class", id: cls.id } : { name: "home" }); } catch (e) { setError(paperErrorMessage(e)); } })();
+          void (async () => { try { await deletePaperQuiz(quiz.id); deleted.current = true; clearPaperDraft(quiz.id); nav.go(cls ? { name: "class", id: cls.id } : { name: "home" }); } catch (e) { setError(paperErrorMessage(e)); } })();
       }}>Delete this quiz</button>
     </div>
   );

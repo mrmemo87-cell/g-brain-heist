@@ -32,6 +32,12 @@ const browserAuthStorage = (() => {
   try { return typeof window !== 'undefined' ? window.localStorage : undefined; }
   catch { return undefined; } // Let the SDK fall back when browser storage is blocked.
 })();
+// True when this page load came from a "reset your password" email link. Read here, before the
+// client below consumes the link details from the address bar.
+export const arrivedFromPasswordReset: boolean = (() => {
+  try { return typeof window !== 'undefined' && /(^#|&)type=recovery(&|$)/.test(window.location.hash); }
+  catch { return false; }
+})();
 export const supabase: SupabaseClient = createClient(supabaseUrl || 'https://placeholder.supabase.co', supabaseAnonKey || 'placeholder', {
   auth: {
     autoRefreshToken: true,
