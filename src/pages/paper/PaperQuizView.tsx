@@ -29,7 +29,7 @@ import {
   type PaperResult,
   type PaperStudent,
 } from "../../../services/paperQuizService";
-import { openPaperPrintWindow, openPaperReportWindow, renderPaperPrint, renderPaperReport, type PaperPrintMode } from "../../../services/paperQuizPrint";
+import { closePaperPrint, openPaperPrintWindow, openPaperReportWindow, renderPaperPrint, renderPaperReport, type PaperPrintMode } from "../../../services/paperQuizPrint";
 import { clearPaperDraft, restorablePaperDraft, stashPaperDraft } from "../../lib/paperDraftStash";
 import type { PaperNav } from "./PaperApp";
 
@@ -168,12 +168,12 @@ export default function PaperQuizView({ quizId, profile, nav }: { quizId: string
     setBusy(true); setError("");
     try {
       const saved = dirty ? await save() : quiz;
-      if (!saved) { win.close(); return; }
+      if (!saved) { closePaperPrint(win); return; }
       const sheets = mode === "questions" ? [] : await ensurePaperSheets(saved.id, active.map((s) => s.id));
       if (sheets.length) setPrinted(true);
-      renderPaperPrint(win, { mode, profile, cls, quiz: saved, students: active, sheets, questionCopies: active.length || 30 });
+      await renderPaperPrint(win, { mode, profile, cls, quiz: saved, students: active, sheets, questionCopies: active.length || 30 });
     } catch (e) {
-      win.close();
+      closePaperPrint(win);
       setError(paperErrorMessage(e, "The sheets could not be prepared. Try again."));
     } finally {
       setBusy(false);
@@ -184,7 +184,11 @@ export default function PaperQuizView({ quizId, profile, nav }: { quizId: string
     if (!cls) return;
     let win: Window;
     try { win = openPaperReportWindow(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); return; }
-    renderPaperReport(win, { profile, cls, quiz, students, results, slips });
+    setError("");
+    renderPaperReport(win, { profile, cls, quiz, students, results, slips }).catch((e) => {
+      closePaperPrint(win);
+      setError(e instanceof Error && e.message ? e.message : "The report could not be prepared. Try again.");
+    });
   };
 
   const markedCount = active.filter((s) => resultBy.has(s.id)).length;

@@ -2,6 +2,8 @@
 // layout and print engine unchanged, so the same in-browser scanner reads them.
 
 import { LAYOUT, type ScanSession, type ScanSheet } from "../src/lib/paperScan/layout";
+import { isNativeApp } from "../src/lib/nativePlatform";
+import { closePrintFrame, isPrintFrame, openPrintFrame, printFromFrame } from "../src/native/paperPrint";
 import { DEFAULT_BOOKLET_PRINT_SETTINGS } from "../src/lib/paperScan/printBooklets";
 import { escapeSchoolDocumentHtml as escape } from "../src/lib/schoolDocument";
 import type { PaperWorkspace } from "./assignmentPaperService";
@@ -74,10 +76,23 @@ function packetFor(quiz: PaperQuiz, cls: PaperClass): PaperWorkspace {
 
 export type PaperPrintMode = "booklets" | "sheets" | "questions";
 
-/** Opens the print window first (before any await) so pop-up blockers allow it. */
+/**
+ * Opens the print window first (before any await) so pop-up blockers allow it. Inside the app there
+ * are no pop-ups: the pages are laid out in a hidden frame and sent to the phone's print screen.
+ */
 export function openPaperPrintWindow(): Window {
-  return openSheetPrintWindow();
+  return isNativeApp() ? openPrintFrame() : openSheetPrintWindow();
 }
+
+/** Gives up on a print window or frame that will not be used. */
+export function closePaperPrint(win: Window): void {
+  if (isPrintFrame(win)) closePrintFrame(win);
+  else win.close();
+}
+
+/** In the app: wait for the pages, then open the phone's print screen. On the website: nothing to do. */
+const sendToPhonePrinter = (win: Window, name: string, paper: PaperProfile["paperSize"]): Promise<void> =>
+  isPrintFrame(win) ? printFromFrame(win, name, paper) : Promise.resolve();
 
 export function renderPaperPrint(
   win: Window,
@@ -90,7 +105,7 @@ export function renderPaperPrint(
     sheets: PaperSheet[];
     questionCopies?: number;
   },
-): void {
+): Promise<void> {
   const { mode, profile, cls, quiz, students, sheets } = input;
   const byStudent = new Map(sheets.map((s) => [s.studentId, s]));
   const session: ScanSession = {
@@ -113,6 +128,7 @@ export function renderPaperPrint(
     DEFAULT_BOOKLET_PRINT_SETTINGS,
     profile.paperSize,
   );
+  return sendToPhonePrinter(win, `${quiz.title} ${cls.name}`, profile.paperSize);
 }
 
 // ---------------------------------------------------------------------------------------
@@ -145,7 +161,7 @@ const REPORT_LETTER_CSS = `.page{width:215.9mm;min-height:279.4mm}@media print{@
 export function renderPaperReport(
   win: Window,
   input: { profile: PaperProfile; cls: PaperClass; quiz: PaperQuiz; students: PaperStudent[]; results: PaperResult[]; slips: boolean },
-): void {
+): Promise<void> {
   const { profile, cls, quiz, students, results } = input;
   const resultBy = new Map(results.map((r) => [r.studentId, r]));
   const listed = students.filter((s) => !s.removedAt || resultBy.has(s.id));
@@ -200,9 +216,11 @@ export function renderPaperReport(
   win.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escape(quiz.title)} · Report</title><style>${REPORT_CSS}${profile.paperSize === "letter" ? REPORT_LETTER_CSS : ""}</style></head><body><div class="bar"><button id="print">Print / Save PDF</button><span>${marked.length} of ${listed.length} sheets marked</span></div>${classPage}${slips}</body></html>`);
   win.document.close();
   win.document.getElementById("print")?.addEventListener("click", () => win.print());
+  return sendToPhonePrinter(win, `${quiz.title} ${cls.name} report`, profile.paperSize);
 }
 
 export function openPaperReportWindow(): Window {
+  if (isNativeApp()) return openPrintFrame();
   const win = window.open("", "_blank");
   if (!win) throw new Error("Allow pop-ups to open the report.");
   win.document.write('<!doctype html><title>Preparing report</title><p style="font:18px Arial;padding:32px">Preparing your report…</p>');

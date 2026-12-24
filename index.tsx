@@ -40,9 +40,16 @@ import IosInstallGuide from './components/IosInstallGuide';
 import PushMomentPrompt from './components/PushMomentPrompt';
 import { registerAppServiceWorker, startNativeInstallCapture } from './src/lib/nativeInstall';
 import { isNativeApp } from './src/lib/nativePlatform';
+import { IS_PAPER_APP, paperAppRedirect } from './src/lib/appFlavor';
 import { startNativeShell } from './src/native/nativeShell';
 
 const RUNNING_IN_NATIVE_APP = isNativeApp();
+
+// Brains Heist Paper app: every page load outside the tool goes to it before anything else is drawn.
+if (IS_PAPER_APP) {
+  const target = paperAppRedirect(window.location.pathname, window.location.search, window.location.hash);
+  if (target) window.history.replaceState(null, '', target);
+}
 
 if (RUNNING_IN_NATIVE_APP) {
   // iPhone/Android app: no service worker or "install this app" prompts; set up the native chrome instead.

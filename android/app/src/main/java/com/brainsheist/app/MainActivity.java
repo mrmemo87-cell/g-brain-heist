@@ -8,6 +8,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         // App-only plugins must be registered before the bridge starts.
         registerPlugin(BlazeWidgetPlugin.class);
+        registerPlugin(PaperPrintPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

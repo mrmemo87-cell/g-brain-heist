@@ -11,6 +11,9 @@ on:
       - 'src/native/**'
       - 'src/lib/nativePlatform.ts'
       - 'scripts/prepare-native-web.mjs'
+      - 'src/lib/appFlavor.ts'
+      - 'src/pages/paper/**'
+      - 'services/paperQuiz*.ts'
       - '.github/workflows/android-apk.yml'
   # The app bundles the whole web app, so every change on main can change the APK. Only docs-only pushes skip.
   push:
@@ -28,9 +31,22 @@ concurrency:
 
 jobs:
   apk:
-    name: Build Android debug APK
+    name: Build Android debug APK (${{ matrix.app }})
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        # brainsheist: the full Brains Heist app. paper: the Brains Heist Paper app for teachers.
+        include:
+          - app: brainsheist
+            task: assembleBrainsheistDebug
+            apk: android/app/build/outputs/apk/brainsheist/debug/app-brainsheist-debug.apk
+            file: brains-heist-test.apk
+          - app: paper
+            task: assemblePaperDebug
+            apk: android/app/build/outputs/apk/paper/debug/app-paper-debug.apk
+            file: brains-heist-paper-test.apk
 
     steps:
       - uses: actions/checkout@v4
@@ -60,37 +76,39 @@ jobs:
           if [ -z "$VITE_SUPABASE_ANON_KEY" ]; then export VITE_SUPABASE_ANON_KEY="$(grep '^VITE_SUPABASE_ANON_KEY=' .env.example | cut -d= -f2-)"; fi
           export VITE_SITE_URL=https://www.brainsheist.com
           export VITE_SUPABASE_AUTH_REDIRECT_URL=https://www.brainsheist.com/auth/callback
+          # The Paper app is the same code started at /paper, with only the files that tool needs.
+          if [ "${{ matrix.app }}" = "paper" ]; then export VITE_APP_FLAVOR=paper; fi
           npm run build
-          node scripts/prepare-native-web.mjs
+          node scripts/prepare-native-web.mjs --flavor "${{ matrix.app }}"
 
       - name: Copy web app into the Android project
         run: npx cap sync android
 
       - name: Assemble debug APK
         working-directory: android
-        run: ./gradlew --no-daemon assembleDebug
+        run: ./gradlew --no-daemon ${{ matrix.task }}
 
       - name: APK size
-        run: ls -lh android/app/build/outputs/apk/debug/
+        run: ls -lh "${{ matrix.apk }}"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: brains-heist-android-debug-${{ github.sha }}
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: ${{ matrix.app == 'paper' && 'brains-heist-paper' || 'brains-heist' }}-android-debug-${{ github.sha }}
+          path: ${{ matrix.apk }}
           retention-days: 14
 
       - name: Publish to the android-test pre-release (main only)
         # Gives a fixed phone-friendly link:
         # https://github.com/${{ github.repository }}/releases/download/android-test/brains-heist-test.apk
+        # https://github.com/${{ github.repository }}/releases/download/android-test/brains-heist-paper-test.apk
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk brains-heist-test.apk
-          NOTES="Test build of the Brains Heist Android app from ${GITHUB_SHA::7}. Not for the Play Store."
-          if gh release view android-test >/dev/null 2>&1; then
-            gh release upload android-test brains-heist-test.apk --clobber
+          cp "${{ matrix.apk }}" "${{ matrix.file }}"
+          NOTES="Test builds of the Brains Heist and Brains Heist Paper Android apps from ${GITHUB_SHA::7}. Not for the Play Store."
+          # The two apps publish side by side: whichever job gets here second finds the release already made.
+          if gh release view android-test >/dev/null 2>&1 || ! gh release create android-test "${{ matrix.file }}" --prerelease --title "Android test apps" --notes "$NOTES" --target "$GITHUB_SHA"; then
+            gh release upload android-test "${{ matrix.file }}" --clobber
             gh release edit android-test --notes "$NOTES"
-          else
-            gh release create android-test brains-heist-test.apk --prerelease --title "Android test app" --notes "$NOTES" --target "$GITHUB_SHA"
           fi

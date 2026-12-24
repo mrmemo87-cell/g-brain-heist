@@ -35,3 +35,14 @@ test('native app pages fit between the system bars and cannot zoom or pan sidewa
   assert.match(app, /user-scalable=no/);
   assert.equal(nativeHtml('<p>no viewport</p>'), '<p>no viewport</p>');
 });
+
+test('the Paper app bundle keeps only the app code and the pages it links to', async () => {
+  const { shipsInPaperApp, flavorFrom } = await import('../scripts/prepare-native-web.mjs');
+  for (const kept of ['index.html', 'assets/', 'assets/PaperApp-abc123.js', 'assets/scanWorker-abc.js', 'icons/', 'icons/icon-192.png', 'logo.png', 'privacy.html', 'delete-account.html'])
+    assert.equal(shipsInPaperApp(kept), true, kept);
+  for (const dropped of ['assets/index-abc123.js.map', 'components/', 'components/Biology/x.json', 'sounds/', 'BRAINS.svg', 'city_map.svg', 'pricing.html', 'ielts-prep.html', 'sw.js', 'admission-tests/'])
+    assert.equal(shipsInPaperApp(dropped), false, dropped);
+  assert.equal(flavorFrom(['node', 'script', '--flavor', 'paper'], {}), 'paper');
+  assert.equal(flavorFrom(['node', 'script'], { BH_APP_FLAVOR: 'paper' }), 'paper');
+  assert.equal(flavorFrom(['node', 'script'], {}), 'main');
+});

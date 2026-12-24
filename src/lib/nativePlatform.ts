@@ -5,6 +5,8 @@
 // (capacitor://localhost on iPhone, https://localhost on Android), so anything that must reach the real
 // website — email links, OAuth return URLs, Vercel /api routes — goes through `publicSiteUrl()`.
 
+import { IS_PAPER_APP } from './appFlavor';
+
 // Same address the website uses for VITE_SITE_URL (see .env.example).
 export const PUBLIC_SITE_URL = 'https://www.brainsheist.com';
 
@@ -51,7 +53,7 @@ export function inAppPathFromUrl(rawUrl: string): string | null {
     const url = new URL(rawUrl);
     const bareHost = (host: string) => host.replace(/^www\./, '');
     const isSiteLink = url.protocol === 'https:' && bareHost(url.host) === bareHost(new URL(PUBLIC_SITE_URL).host);
-    const isSchemeLink = url.protocol === 'brainsheist:';
+    const isSchemeLink = url.protocol === `${NATIVE_URL_SCHEME}:`;
     if (!isSiteLink && !isSchemeLink) return null;
     // brainsheist://auth/callback?x → host "auth", path "/callback"; join them back into /auth/callback.
     const path = isSchemeLink ? `/${url.host}${url.pathname}`.replace(/\/{2,}/g, '/') : url.pathname || '/';
@@ -61,8 +63,11 @@ export function inAppPathFromUrl(rawUrl: string): string | null {
   }
 }
 
-/** Custom URL scheme registered for the iPhone and Android apps (Info.plist / AndroidManifest.xml). */
-export const NATIVE_URL_SCHEME = 'brainsheist';
+/**
+ * Custom URL scheme registered for the iPhone and Android apps (Info.plist / AndroidManifest.xml).
+ * The Paper app has its own, so a sign-in return never opens the other Brains Heist app.
+ */
+export const NATIVE_URL_SCHEME: string = IS_PAPER_APP ? 'brainsheistpaper' : 'brainsheist';
 
 /**
  * Turn a website auth return address (for example https://www.brainsheist.com/auth/callback?next=x) into the
@@ -87,7 +92,7 @@ export function nativeAuthRedirect(webRedirectUrl: string | undefined): string {
  * every Android app) instead of walking browser history, which used to bounce between the Brains Heist
  * and IELTS homes because each switch is a full page load.
  */
-const APP_ROOT_PATHS = new Set(['/', '/ielts', '/ielts/course']);
+const APP_ROOT_PATHS = new Set(IS_PAPER_APP ? ['/paper'] : ['/', '/ielts', '/ielts/course']);
 
 export function isAppRootPath(pathname: string): boolean {
   const clean = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
