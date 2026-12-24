@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   blankQuestion,
+  guessPaperSize,
+  shapeAnswerKey,
   paperErrorMessage,
   parseStudentNames,
   questionStats,
@@ -78,9 +80,42 @@ test("database error codes become plain messages", () => {
 });
 
 test("answer-sheet layout follows the quiz, numbered from 1", () => {
-  const quiz = { id: "12345678-aaaa-bbbb-cccc-123456789abc", classId: "c", title: "T", createdAt: "", updatedAt: "", questions: [q(0, ["a", "b"], "q1"), q(1, ["a", "b", "c"], "q2")] };
+  const quiz = { id: "12345678-aaaa-bbbb-cccc-123456789abc", classId: "c", title: "T", keyOnly: false, createdAt: "", updatedAt: "", questions: [q(0, ["a", "b"], "q1"), q(1, ["a", "b", "c"], "q2")] };
   assert.deepEqual(scanQuestions(quiz), [{ questionId: "q1", orderIndex: 1, options: ["a", "b"] }, { questionId: "q2", orderIndex: 2, options: ["a", "b", "c"] }]);
   assert.equal(quizCode(quiz.id), "BHP-123456");
   assert.equal(layoutFingerprint(quiz), layoutFingerprint({ ...quiz, title: "Renamed" }));
   assert.notEqual(layoutFingerprint(quiz), layoutFingerprint({ ...quiz, questions: [q(0, ["a", "b", "c"], "q1"), quiz.questions[1]] }));
+});
+
+test("an answer-key-only quiz needs no wording, only a correct letter for every question", () => {
+  const key = shapeAnswerKey([], 3, 4).map((k, i) => ({ ...k, correct: i }));
+  assert.deepEqual(key.map((k) => k.options), [["A", "B", "C", "D"], ["A", "B", "C", "D"], ["A", "B", "C", "D"]]);
+  assert.deepEqual(quizProblems({ title: "Unit 4", questions: key, keyOnly: true }), []);
+  assert.ok(quizProblems({ title: "Unit 4", questions: key }).some((p) => /no question text/.test(p)));
+  assert.ok(quizProblems({ title: "Unit 4", questions: shapeAnswerKey([], 2, 4), keyOnly: true }).some((p) => /no correct answer/.test(p)));
+  // Letter choices survive tidying, so the sheet keeps all four bubbles.
+  assert.equal(tidyQuestion(key[0]).options.length, 4);
+});
+
+test("reshaping an answer key keeps the answers that still exist and stays inside the limits", () => {
+  const key = shapeAnswerKey([], 5, 4).map((k, i) => ({ ...k, correct: i % 4 }));
+  const fewer = shapeAnswerKey(key, 3, 2);
+  assert.equal(fewer.length, 3);
+  assert.deepEqual(fewer.map((k) => k.correct), [0, 1, null]);
+  assert.deepEqual(fewer.map((k) => k.id), key.slice(0, 3).map((k) => k.id));
+  const more = shapeAnswerKey(fewer, 6, 3);
+  assert.equal(new Set(more.map((k) => k.id)).size, 6);
+  assert.deepEqual(more[5].options, ["A", "B", "C"]);
+  assert.equal(shapeAnswerKey(key, 99, 9).length, 40);
+  assert.equal(shapeAnswerKey(key, 0, 1)[0].options.length, 2);
+  // Wording typed earlier is kept when a typed quiz becomes an answer key.
+  assert.deepEqual(shapeAnswerKey([{ id: "q1", text: "2 + 2?", options: ["3", "4", "", ""], correct: 1 }], 1, 4)[0], { id: "q1", text: "2 + 2?", options: ["3", "4", "C", "D"], correct: 1 });
+});
+
+test("paper size is guessed from the browser language: US Letter in North America, A4 elsewhere", () => {
+  assert.equal(guessPaperSize("en-US"), "letter");
+  assert.equal(guessPaperSize("fr-CA"), "letter");
+  assert.equal(guessPaperSize("en-GB"), "a4");
+  assert.equal(guessPaperSize("ru"), "a4");
+  assert.equal(guessPaperSize(undefined), "a4");
 });

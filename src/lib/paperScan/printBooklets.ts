@@ -50,6 +50,21 @@ export const BOOKLET_PRINT_CSS = `
   @media screen and (max-width:850px) { .bar { gap:10px; padding:12px; } }
 `;
 
+export type PrintPaperSize = "a4" | "letter";
+
+/**
+ * Added after BOOKLET_PRINT_CSS for US Letter (215.9 x 279.4 mm). The answer sheet keeps its exact
+ * shape, scaled to the shorter page and centred, so the scanner reads it like an A4 print.
+ */
+export const LETTER_PRINT_CSS = `
+  @page { size:Letter portrait; margin:0; }
+  .preview-stage { width:215.9mm; }
+  .print-page { width:215.9mm; height:279.4mm; }
+  .sheet svg { width:197.55mm; height:279.4mm; margin:0 auto; }
+  .question-pack { width:215.9mm; }
+  .question-page-body { height:247.4mm; }
+`;
+
 export interface BookletPrintPlan {
   pagesPerSheet: number;
   padding: number[];

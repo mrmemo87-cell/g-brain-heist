@@ -14,6 +14,8 @@ import { escapeSchoolDocumentHtml as escape } from "../src/lib/schoolDocument";
 import type { PaperWorkspace } from "./assignmentPaperService";
 import {
   BOOKLET_PRINT_CSS,
+  LETTER_PRINT_CSS,
+  type PrintPaperSize,
   DEFAULT_BOOKLET_PRINT_SETTINGS,
   prepareBookletPrint,
   type BookletPrintSettings,
@@ -99,6 +101,7 @@ export function renderSheetPrintWindow(
   includeQuestions = false,
   questionsOnlyCopies = 0,
   printSettings: BookletPrintSettings = DEFAULT_BOOKLET_PRINT_SETTINGS,
+  paper: PrintPaperSize = "a4",
 ) {
   if (win.closed) throw new Error("The print window was closed. Try again.");
   const questionPack = (
@@ -157,7 +160,7 @@ export function renderSheetPrintWindow(
   win.document.open();
   win.document
     .write(`<!doctype html><html><head><meta charset="utf-8"><title>${escape(packet.code)} · Answer sheets</title><style>
- ${BOOKLET_PRINT_CSS}
+ ${BOOKLET_PRINT_CSS}${paper === "letter" ? LETTER_PRINT_CSS : ""}
  </style></head><body><div class="bar"><button id="print" disabled>Preparing…</button><div class="bar-copy"><strong id="print-status" role="status">Counting pages and preparing booklets…</strong><span id="printer-reminder"></span></div></div><div class="preview-viewport"><main class="preview-stage">${content}</main></div></body></html>`);
   win.document.close();
   win.document
@@ -221,7 +224,7 @@ export function renderSheetPrintWindow(
       const plan = prepareBookletPrint(win.document, printSettings);
       if (status) status.textContent = `${plan.physicalSheets} physical sheets · ${plan.contentPages} content pages · ${plan.blankPages} added blank pages`;
       const reminder = win.document.getElementById("printer-reminder");
-      if (reminder) reminder.textContent = `${printSettings.duplex ? "Double-sided" : "Single-sided"} · ${printSettings.pagesPerSide} page${printSettings.pagesPerSide === 1 ? "" : "s"} per side · A4 · Actual size · Headers & footers off · Copies: 1 · Print all pages. Use these same settings in the printer dialog.${printSettings.keepTogether ? " Keep blank pages: each booklet starts on a fresh sheet." : " Student separation is off."}${missingLogo ? " School logo unavailable." : ""}`;
+      if (reminder) reminder.textContent = `${printSettings.duplex ? "Double-sided" : "Single-sided"} · ${printSettings.pagesPerSide} page${printSettings.pagesPerSide === 1 ? "" : "s"} per side · ${paper === "letter" ? "US Letter" : "A4"} · Actual size · Headers & footers off · Copies: 1 · Print all pages. Use these same settings in the printer dialog.${printSettings.keepTogether ? " Keep blank pages: each booklet starts on a fresh sheet." : " Student separation is off."}${missingLogo ? " School logo unavailable." : ""}`;
       const stage = win.document.querySelector<HTMLElement>(".preview-stage");
       const viewport = win.document.querySelector<HTMLElement>(".preview-viewport");
       const scalePreview = () => {

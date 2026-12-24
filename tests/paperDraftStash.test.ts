@@ -13,7 +13,7 @@ const saved = { title: "Unit 4", questions: [q("one")], updatedAt: "2026-12-24T0
 test("typing that never reached the server is given back when the quiz is opened again", () => {
   const s = memory();
   stashPaperDraft("z", saved.updatedAt, { title: "Unit 4 quiz", questions: [q("one"), q("two")] }, s);
-  assert.deepEqual(restorablePaperDraft("z", saved, false, s), { title: "Unit 4 quiz", questions: [q("one"), q("two")] });
+  assert.deepEqual(restorablePaperDraft("z", saved, false, s), { title: "Unit 4 quiz", questions: [q("one"), q("two")], keyOnly: false });
 });
 
 test("a copy is dropped once the quiz has been saved again, or when it matches what is saved", () => {
@@ -43,4 +43,10 @@ test("a damaged copy is ignored and cleared, and clearing is safe when nothing i
   assert.equal(restorablePaperDraft("z", saved, false, s), null);
   assert.equal(s.size(), 0);
   clearPaperDraft("z", s);
+});
+
+test("switching a quiz to answer key only counts as unsaved typing", () => {
+  const s = memory();
+  stashPaperDraft("z", saved.updatedAt, { title: saved.title, questions: saved.questions, keyOnly: true }, s);
+  assert.equal(restorablePaperDraft("z", saved, false, s)?.keyOnly, true);
 });
