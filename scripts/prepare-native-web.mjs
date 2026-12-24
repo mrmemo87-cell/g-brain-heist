@@ -24,6 +24,28 @@ const EXCLUDED_FILE = [
   /^cambridge-tests\/.*\.pdf$/i, // full past-paper PDFs; the tests use their own HTML pages and images
 ];
 
+// The Brains Heist Paper app ships only the app code and the few pages it links to: none of the game
+// art, sounds, question banks or marketing pages. Paths are relative to dist/.
+export const PAPER_APP_FILES = new Set([
+  'index.html', 'logo.png', 'favicon.png', 'manifest.webmanifest', 'static-localization.js',
+  'privacy.html', 'delete-account.html', 'terms.html',
+]);
+export const PAPER_APP_FOLDERS = ['assets/', 'icons/'];
+
+export function shipsInPaperApp(relativePath) {
+  const rel = relativePath.split(path.sep).join('/');
+  if (/\.map$/i.test(rel)) return false;
+  if (PAPER_APP_FILES.has(rel)) return true;
+  return PAPER_APP_FOLDERS.some((folder) => rel.startsWith(folder) || rel === folder.slice(0, -1) || `${rel}/` === folder);
+}
+
+/** `--flavor paper` on the command line, or BH_APP_FLAVOR=paper, builds the Paper app's folder. */
+export function flavorFrom(argv = process.argv, env = process.env) {
+  const flag = argv.indexOf('--flavor');
+  const value = (flag >= 0 ? argv[flag + 1] : env.BH_APP_FLAVOR) || '';
+  return String(value).trim().toLowerCase() === 'paper' ? 'paper' : 'main';
+}
+
 export function shipsInApp(relativePath) {
   const rel = relativePath.split(path.sep).join('/');
   if (EXCLUDED_PREFIXES.some((prefix) => rel.startsWith(prefix))) return false;
@@ -61,6 +83,8 @@ function main() {
     console.error('dist/index.html not found. Run `npm run build` first.');
     process.exit(1);
   }
+  const flavor = flavorFrom();
+  const ships = flavor === 'paper' ? shipsInPaperApp : shipsInApp;
   fs.rmSync(target, { recursive: true, force: true });
   fs.cpSync(source, target, {
     recursive: true,
@@ -68,13 +92,13 @@ function main() {
       const rel = path.relative(source, src);
       if (!rel) return true;
       // Folders: skip excluded ones entirely; otherwise descend and judge each file.
-      if (fs.statSync(src).isDirectory()) return shipsInApp(`${rel}/`);
-      return shipsInApp(rel);
+      if (fs.statSync(src).isDirectory()) return ships(`${rel}/`);
+      return ships(rel);
     },
   });
   rewriteTopLevelHtml(target);
   const mb = (bytes) => `${(bytes / 1e6).toFixed(1)} MB`;
-  console.log(`dist-native ready: ${mb(sizeOf(target))} (web build dist/: ${mb(sizeOf(source))})`);
+  console.log(`dist-native ready${flavor === 'paper' ? ' for the Paper app' : ''}: ${mb(sizeOf(target))} (web build dist/: ${mb(sizeOf(source))})`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

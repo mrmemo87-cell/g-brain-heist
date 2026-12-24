@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
 import { arrivedFromPasswordReset, supabase } from "../../../services/supabaseClient";
+import { isNativeApp, PUBLIC_SITE_URL } from "../../lib/nativePlatform";
 import { startOAuthSignIn } from "../../../services/oauthSignIn";
 import { getPaperProfile, guessPaperSize, type PaperProfile } from "../../../services/paperQuizService";
 import PaperSetup from "./PaperSetup";
@@ -207,7 +208,9 @@ function PaperSignIn() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState(linkExpired ? "That email link has expired or was already used. Ask for a new one below." : "");
-  const back = `${window.location.origin}/paper`;
+  // Email links must open the real website: inside the app the page address is a local one.
+  const inApp = isNativeApp();
+  const back = `${inApp ? PUBLIC_SITE_URL : window.location.origin}/paper`;
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -225,7 +228,7 @@ function PaperSignIn() {
         if (!data.session && data.user && (data.user.identities?.length ?? 0) === 0) {
           setMode("signin"); setPassword("");
           setError(ALREADY);
-        } else if (!data.session) setMessage("Check your email and tap the link to finish signing up. It brings you back here.");
+        } else if (!data.session) setMessage(inApp ? "Check your email and tap the link to confirm your address. Then come back to this app and sign in." : "Check your email and tap the link to finish signing up. It brings you back here.");
       } else {
         const { error: e } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
         if (e) throw e;
@@ -249,7 +252,7 @@ function PaperSignIn() {
     try {
       const { error: e } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: back });
       if (e) throw e;
-      setMessage("If this email has an account, a link to choose a new password is on its way. Open it on this device. Check the spam folder too.");
+      setMessage(`If this email has an account, a link to choose a new password is on its way. ${inApp ? "It opens in your browser: choose the new password there, then sign in here." : "Open it on this device."} Check the spam folder too.`);
     } catch (e) {
       const text = e instanceof Error ? e.message : String(e);
       setError(/rate limit|too many|only request this after/i.test(text) ? "A link was sent a moment ago. Wait a minute before asking for another." : "The email could not be sent. Check your connection and try again.");

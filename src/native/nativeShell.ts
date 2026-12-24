@@ -2,6 +2,7 @@
 // Called once from index.tsx, and only when isNativeApp() is true, so none of this runs on the website.
 // Plugins are loaded lazily to keep them out of the website's first download.
 
+import { IS_PAPER_APP } from '../lib/appFlavor';
 import { inAppPathFromUrl, isAppRootPath } from '../lib/nativePlatform';
 import { closeTopDialog, runBackHandlers } from './backHandlers';
 
@@ -10,6 +11,8 @@ const BRAND_BACKGROUND = '#050813';
 export function startNativeShell(): void {
   void setUpStatusBar();
   void setUpAppEvents();
+  // The Paper app is one small tool: no game screens to preload, no streak reminders, nothing to buy.
+  if (IS_PAPER_APP) return;
   preloadScreensWhenSettled();
   void import('./effects/haptics').then(({ installTapHaptics }) => installTapHaptics()).catch(() => undefined);
   void import('./effects/streakReminders').then(({ refreshStreakRemindersOnResume }) => refreshStreakRemindersOnResume()).catch(() => undefined);
@@ -83,7 +86,11 @@ async function setUpAppEvents(): Promise<void> {
       void import('@capacitor/browser').then(({ Browser }) => Browser.close()).catch(() => undefined);
       const path = inAppPathFromUrl(url);
       if (path && path !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
+        // A sign-in return for the page already on screen only changes what follows "#", which does not
+        // load the page again; reload so the sign-in details are read.
+        const samePage = path.split('#')[0] === `${window.location.pathname}${window.location.search}`;
         window.location.assign(path);
+        if (samePage && /[#&](access_token|error|code)=/.test(path)) window.location.reload();
       }
     });
   } catch { /* Without the App plugin the app still works; only back-button and deep links are missing. */ }

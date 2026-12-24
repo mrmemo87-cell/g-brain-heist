@@ -5,6 +5,8 @@ android {
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "com.brainsheist.app"
+        // brainsheist://... links open the app (see AndroidManifest.xml). Each app has its own scheme.
+        manifestPlaceholders = [urlScheme: "brainsheist"]
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // CI passes a growing build number so every Play upload has a higher versionCode.
@@ -15,6 +17,22 @@ android {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    // Two apps are built from this project. They share the code in src/main; each has its own name,
+    // icon and Play Store identity.
+    //   brainsheist : Brains Heist (com.brainsheist.app), the full app.
+    //   paper       : Brains Heist Paper (com.brainsheist.paper), the free paper-quiz tool for teachers.
+    //                 Its web content is built with VITE_APP_FLAVOR=paper (see docs/mobile/README.md).
+    flavorDimensions = ["product"]
+    productFlavors {
+        brainsheist {
+            dimension "product"
+        }
+        paper {
+            dimension "product"
+            applicationId "com.brainsheist.paper"
+            manifestPlaceholders = [urlScheme: "brainsheistpaper"]
         }
     }
     signingConfigs {

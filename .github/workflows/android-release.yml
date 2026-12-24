@@ -10,6 +10,14 @@ on:
         description: 'Version name shown to users (e.g. 1.0.0)'
         required: true
         default: '1.0.0'
+      app:
+        description: 'Which app: brainsheist (Brains Heist) or paper (Brains Heist Paper)'
+        required: true
+        type: choice
+        default: brainsheist
+        options:
+          - brainsheist
+          - paper
 
 permissions:
   contents: write
@@ -49,8 +57,9 @@ jobs:
           if [ -z "$VITE_SUPABASE_ANON_KEY" ]; then export VITE_SUPABASE_ANON_KEY="$(grep '^VITE_SUPABASE_ANON_KEY=' .env.example | cut -d= -f2-)"; fi
           export VITE_SITE_URL=https://www.brainsheist.com
           export VITE_SUPABASE_AUTH_REDIRECT_URL=https://www.brainsheist.com/auth/callback
+          if [ "${{ inputs.app }}" = "paper" ]; then export VITE_APP_FLAVOR=paper; fi
           npm run build
-          node scripts/prepare-native-web.mjs
+          node scripts/prepare-native-web.mjs --flavor "${{ inputs.app }}"
 
       - name: Copy web app into the Android project
         run: npx cap sync android
@@ -70,16 +79,17 @@ jobs:
           ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
           ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
           ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon bundleRelease
+        run: ./gradlew --no-daemon ${{ inputs.app == 'paper' && 'bundlePaperRelease' || 'bundleBrainsheistRelease' }}
 
       - name: Publish bundle to the android-release draft
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          NAME="brains-heist-${ANDROID_VERSION_NAME}-${ANDROID_VERSION_CODE}.aab"
-          cp android/app/build/outputs/bundle/release/app-release.aab "$NAME"
+          APP="${{ inputs.app }}"
+          NAME="brains-heist${{ inputs.app == 'paper' && '-paper' || '' }}-${ANDROID_VERSION_NAME}-${ANDROID_VERSION_CODE}.aab"
+          cp "android/app/build/outputs/bundle/${APP}Release/app-${APP}-release.aab" "$NAME"
           ls -lh "$NAME"
-          NOTES="Google Play bundle ${ANDROID_VERSION_NAME} (versionCode ${ANDROID_VERSION_CODE}) from ${GITHUB_SHA::7}."
+          NOTES="Google Play bundle for ${APP} ${ANDROID_VERSION_NAME} (versionCode ${ANDROID_VERSION_CODE}) from ${GITHUB_SHA::7}."
           if [ -z "${ANDROID_UPLOAD_KEYSTORE_FILE:-}" ]; then NOTES="$NOTES Unsigned: sign with the upload key before uploading."; fi
           if gh release view android-release >/dev/null 2>&1; then
             gh release upload android-release "$NAME" --clobber

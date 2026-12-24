@@ -26,11 +26,44 @@ npm run native:ios       # sync, then open Xcode (macOS only)
 
 ## Test builds without a Mac
 
-- **Android:** the `Android test APK` GitHub Action builds `app-debug.apk` on every pull request that
+- **Android:** the `Android test APK` GitHub Action builds a debug APK of each app on every pull request that
   touches the native shell, and on demand (Actions → Android test APK → Run workflow). Download it from
   the run's Artifacts and install it on an Android phone (allow "install unknown apps").
 - **iPhone:** needs the Apple Developer account (Brains Heist LLC, waiting on the D-U-N-S number). A
   TestFlight workflow on a macOS runner will be added once the account exists.
+
+## Two apps from one project
+
+| | Brains Heist | Brains Heist Paper |
+| --- | --- | --- |
+| What it is | The full app | The free paper-quiz tool for teachers (`/paper`) |
+| App ID | `com.brainsheist.app` | `com.brainsheist.paper` |
+| Launcher name | Brains Heist | BH Paper |
+| Android flavour | `brainsheist` | `paper` (`android/app/src/paper/`: name, icon, trimmed permissions) |
+| Web build | `npm run build` | `VITE_APP_FLAVOR=paper npm run build` |
+| Bundled files | `node scripts/prepare-native-web.mjs` | `node scripts/prepare-native-web.mjs --flavor paper` (app code and three static pages only) |
+| Gradle tasks | `assembleBrainsheistDebug`, `bundleBrainsheistRelease` | `assemblePaperDebug`, `bundlePaperRelease` |
+| Link scheme | `brainsheist://` | `brainsheistpaper://` |
+| Test build link | `releases/download/android-test/brains-heist-test.apk` | `releases/download/android-test/brains-heist-paper-test.apk` |
+
+`cap sync` copies whichever web build is in `dist-native/` into `android/app/src/main/assets`, so build the
+web content for an app right before its Gradle task (the two GitHub Actions do this per app). The
+`Android release bundle` action asks which app to build.
+
+In the Paper app (`src/lib/appFlavor.ts`, `IS_PAPER_APP`):
+
+- every page load outside `/paper` goes to `/paper`; the back button leaves the app only from the Paper home;
+- game preloading, streak reminders and Play billing are not started;
+- printing goes through `PaperPrintPlugin.java`: the pages are laid out in a hidden frame by the same code as
+  the website (`src/native/paperPrint.ts`) and handed to Android's print screen (printer or "Save as PDF");
+- email links (confirm address, reset password) open brainsheist.com/paper in the browser; the teacher then
+  signs in inside the app with the password;
+- **Google sign-in needs one dashboard step:** Supabase → Authentication → URL Configuration → Redirect URLs →
+  add `brainsheistpaper://**`. Until then, email and password sign-in works and Google sign-in does not return
+  to the app.
+
+The Paper launcher icon in `android/app/src/paper/res/mipmap-*` is a first version drawn in code
+(`assets/paper/icon-512.png` is the Play Store size).
 
 ## How the code tells it is inside the app
 
