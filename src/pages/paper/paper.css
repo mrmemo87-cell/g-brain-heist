@@ -180,6 +180,16 @@ ol.pp-names li::before { content: counter(pp-name, decimal-leading-zero); flex: 
 .pp-marks li::before { content: counter(pp-mark, decimal-leading-zero); font-family: var(--pp-mono); font-size: 0.75rem; color: var(--pp-muted); }
 .pp-score { font-family: var(--pp-hand); font-weight: 700; font-size: 1.7rem; line-height: 1; color: var(--pp-pen); white-space: nowrap; }
 
+/* The class marks table: students down, quizzes across. It scrolls sideways inside its card on a phone. */
+.pp-book { overflow-x: auto; margin: 0.6rem -0.4rem 0; padding: 0 0.4rem 0.4rem; }
+.pp-book table { border-collapse: collapse; min-width: 100%; }
+.pp-book th, .pp-book td { padding: 0.45rem 0.7rem; border-bottom: 1px solid var(--pp-rule); text-align: center; white-space: nowrap; }
+.pp-book th:first-child { position: sticky; left: 0; z-index: 1; background: #fff; text-align: left; font-weight: 500; white-space: normal; min-width: 7.5rem; max-width: 11rem; padding-left: 0; box-shadow: 1px 0 0 var(--pp-rule); }
+.pp-book thead th { vertical-align: bottom; font-family: var(--pp-mono); font-size: 0.7rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pp-muted); border-bottom: 1.5px solid var(--pp-ink); }
+.pp-book thead .pp-inline { letter-spacing: 0; text-transform: none; font-family: 'IBM Plex Sans', sans-serif; font-size: 0.85rem; line-height: 1.25; overflow-wrap: normal; word-break: normal; font-weight: 600; white-space: normal; max-width: 8rem; min-height: 44px; padding: 0; text-align: center; }
+.pp-book tfoot th, .pp-book tfoot td { border-bottom: 0; border-top: 1.5px solid var(--pp-ink); font-weight: 600; }
+.pp-book .pp-score { font-size: 1.5rem; }
+
 /* Answer rows: fill in a bubble, exactly like the sheet. */
 .pp-answer-grid { list-style: none; padding: 0; margin: 0.75rem 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(238px, 1fr)); gap: 0 1.5rem; }
 .pp-answer-grid li { display: flex; align-items: center; gap: 0.5rem; min-height: 52px; border-bottom: 1px solid var(--pp-rule); }

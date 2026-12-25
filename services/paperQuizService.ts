@@ -489,6 +489,38 @@ export async function getPaperSheet(id: string): Promise<PaperSheet | null> {
   return data ? toSheet(data as SheetRow) : null;
 }
 
+/** A class's marks as a table: one row per student, one column per quiz that has any marks, oldest first. */
+export interface PaperGradebook {
+  quizzes: PaperQuiz[];
+  rows: Array<{ student: PaperStudent; scores: Array<PaperScore | null>; average: number | null }>;
+  /** Class average per quiz column, in percent; null when nobody is marked. */
+  averages: Array<number | null>;
+}
+
+export function buildGradebook(students: readonly PaperStudent[], quizzes: readonly PaperQuiz[], results: readonly PaperResult[]): PaperGradebook {
+  const byKey = new Map(results.map((r) => [`${r.quizId}:${r.studentId}`, r]));
+  const marked = new Set(results.map((r) => r.quizId));
+  const columns = quizzes.filter((q) => marked.has(q.id)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const mean = (values: number[]) => (values.length ? Math.round(values.reduce((a, b) => a + b, 0) / values.length) : null);
+  const rows = students.filter((s) => !s.removedAt).map((student) => {
+    const scores = columns.map((quiz) => {
+      const result = byKey.get(`${quiz.id}:${student.id}`);
+      return result ? scoreAnswers(quiz.questions, result.answers) : null;
+    });
+    return { student, scores, average: mean(scores.filter((x): x is PaperScore => x !== null).map((x) => x.percent)) };
+  });
+  const averages = columns.map((_, i) => mean(rows.map((r) => r.scores[i]).filter((x): x is PaperScore => x !== null).map((x) => x.percent)));
+  return { quizzes: columns, rows, averages };
+}
+
+/** Every mark of every quiz in one class. */
+export async function listPaperClassResults(quizIds: readonly string[]): Promise<PaperResult[]> {
+  if (!quizIds.length) return [];
+  const { data, error } = await supabase.from("paper_results").select("quiz_id,student_id,answers,source,scanned_at").in("quiz_id", [...quizIds]);
+  fail(error, "The marks could not load. Refresh and try again.");
+  return ((data ?? []) as ResultRow[]).map(toResult);
+}
+
 export async function listPaperResults(quizId: string): Promise<PaperResult[]> {
   const { data, error } = await supabase.from("paper_results").select("quiz_id,student_id,answers,source,scanned_at").eq("quiz_id", quizId);
   fail(error, "The marks could not load. Refresh and try again.");

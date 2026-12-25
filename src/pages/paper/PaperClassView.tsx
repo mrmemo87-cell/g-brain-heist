@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from "react";
 import {
   addPaperStudents,
+  buildGradebook,
   createPaperQuiz,
   deletePaperClass,
   listPaperClasses,
+  listPaperClassResults,
   listPaperQuizzes,
   listPaperStudents,
   paperErrorMessage,
@@ -15,6 +17,7 @@ import {
   restorePaperStudent,
   type PaperClass,
   type PaperQuiz,
+  type PaperResult,
   type PaperStudent,
 } from "../../../services/paperQuizService";
 import type { PaperNav } from "./PaperApp";
@@ -23,6 +26,7 @@ export default function PaperClassView({ classId, nav }: { classId: string; nav:
   const [cls, setCls] = useState<PaperClass | null | undefined>(undefined);
   const [students, setStudents] = useState<PaperStudent[]>([]);
   const [quizzes, setQuizzes] = useState<PaperQuiz[]>([]);
+  const [results, setResults] = useState<PaperResult[]>([]);
   const [paste, setPaste] = useState("");
   const [name, setName] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
@@ -33,7 +37,10 @@ export default function PaperClassView({ classId, nav }: { classId: string; nav:
 
   useEffect(() => {
     Promise.all([listPaperClasses(), listPaperStudents(classId), listPaperQuizzes(classId)])
-      .then(([all, st, qz]) => { const c = all.find((x) => x.id === classId) ?? null; setCls(c); setName(c?.name ?? ""); setStudents(st); setQuizzes(qz); })
+      .then(([all, st, qz]) => { const c = all.find((x) => x.id === classId) ?? null; setCls(c); setName(c?.name ?? ""); setStudents(st); setQuizzes(qz);
+        // The marks table is extra: if it fails to load, the class list still works.
+        listPaperClassResults(qz.map((q) => q.id)).then(setResults).catch(() => undefined);
+      })
       .catch((e) => setError(paperErrorMessage(e)));
   }, [classId]);
 
@@ -45,6 +52,8 @@ export default function PaperClassView({ classId, nav }: { classId: string; nav:
   const preview = parseStudentNames(paste);
   const existing = new Set(active.map((s) => s.fullName.toLocaleLowerCase()));
   const fresh = preview.filter((n) => !existing.has(n.toLocaleLowerCase()));
+
+  const book = buildGradebook(students, quizzes, results);
 
   const run = async (work: () => Promise<void>) => {
     setBusy(true); setError("");
@@ -60,9 +69,48 @@ export default function PaperClassView({ classId, nav }: { classId: string; nav:
     setPaste("");
   });
 
+  // The marks table leads the page once there is something in it.
+  const marksCard = (
+      <section className="pp-card" aria-labelledby="pp-book-title">
+        <h2 id="pp-book-title">Marks</h2>
+        {book.quizzes.length === 0 ? (
+          <p className="pp-muted">Marks for every quiz appear here after the first sheet is scanned.</p>
+        ) : (
+          <div className="pp-book" tabIndex={0} role="region" aria-labelledby="pp-book-title">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Student</th>
+                  {book.quizzes.map((q) => <th key={q.id} scope="col"><button type="button" className="pp-inline" onClick={() => nav.go({ name: "quiz", id: q.id })}>{q.title}</button></th>)}
+                  <th scope="col">Average</th>
+                </tr>
+              </thead>
+              <tbody>
+                {book.rows.map((row) => (
+                  <tr key={row.student.id}>
+                    <th scope="row">{row.student.fullName}</th>
+                    {row.scores.map((sc, i) => <td key={book.quizzes[i].id}>{sc ? <span className="pp-score">{sc.correct}/{sc.total}</span> : <span className="pp-muted" aria-label="Not marked">–</span>}</td>)}
+                    <td>{row.average !== null ? <span className="pp-score">{row.average}%</span> : <span className="pp-muted" aria-label="No marks">–</span>}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row">Class average</th>
+                  {book.averages.map((avg, i) => <td key={book.quizzes[i].id}>{avg !== null ? `${avg}%` : "–"}</td>)}
+                  <td />
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        )}
+      </section>
+  );
+
   return (
     <div className="pp-stack">
       <button type="button" className="pp-back" onClick={() => nav.go({ name: "home" })}>‹ All classes</button>
+      {book.quizzes.length > 0 && marksCard}
       <section className="pp-card">
         <div className="pp-title-row">
           <label htmlFor="pp-class-name" className="pp-sr">Class name</label>
@@ -112,6 +160,8 @@ export default function PaperClassView({ classId, nav }: { classId: string; nav:
           </details>
         )}
       </section>
+
+      {book.quizzes.length === 0 && marksCard}
 
       <section className="pp-card">
         <div className="pp-title-row"><h2>Quizzes for {cls.name}</h2>
