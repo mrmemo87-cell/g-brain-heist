@@ -81,11 +81,13 @@
 .pp-row:hover { border-color: var(--pp-accent); }
 .pp-row small { display: block; font-weight: 400; color: var(--pp-muted); font-size: 0.85rem; }
 
-.pp-names { margin: 0.5rem 0 0; padding-left: 1.6rem; }
-.pp-names li { padding: 0.25rem 0; border-bottom: 1px solid #edf1f7; }
-.pp-names li > span:first-child { margin-right: 0.5rem; }
-.pp-names li { display: list-item; }
-.pp-names li .pp-row-actions { float: right; }
+/* One student per row: number, name (wraps if long), then Rename / Remove kept together on the right. */
+.pp-names { list-style: none; margin: 0.5rem 0 0; padding: 0; counter-reset: pp-name; }
+.pp-names li { display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0; border-bottom: 1px solid #edf1f7; counter-increment: pp-name; }
+ol.pp-names li::before { content: counter(pp-name) "."; flex: 0 0 1.9rem; color: var(--pp-muted); font-variant-numeric: tabular-nums; text-align: right; }
+.pp-names li > span:first-of-type { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.pp-names li .pp-row-actions { flex: 0 0 auto; flex-wrap: nowrap; margin-left: auto; }
+.pp-names li .pp-inline-form { flex: 1 1 auto; margin-top: 0; }
 .pp-removed { margin-top: 1rem; }
 .pp-removed summary { cursor: pointer; color: var(--pp-muted); min-height: 36px; }
 
@@ -98,9 +100,11 @@
 .pp-q-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem; }
 .pp-options { border: 0; padding: 0; margin: 0.6rem 0 0; }
 .pp-options legend { margin-bottom: 0.3rem; }
-.pp-option { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem; }
-.pp-option input[type=radio] { width: 22px; height: 22px; flex-shrink: 0; accent-color: var(--pp-ok); }
-.pp-option .pp-letter { margin: 0; width: 2rem; height: 2rem; flex-shrink: 0; border-radius: 50%; border: 1.5px solid var(--pp-ink); display: flex; align-items: center; justify-content: center; font-weight: 700; cursor: pointer; }
+.pp-option { position: relative; display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem; }
+/* The letter circle is the tick: the radio button behind it stays for keyboards and screen readers. */
+.pp-option input[type=radio] { position: absolute; width: 1px; height: 1px; opacity: 0; margin: 0; pointer-events: none; }
+.pp-option .pp-letter { margin: 0; width: 2.75rem; height: 2.75rem; flex-shrink: 0; border-radius: 50%; border: 1.5px solid var(--pp-ink); display: flex; align-items: center; justify-content: center; font-weight: 700; cursor: pointer; }
+.pp-option input[type=radio]:focus-visible + .pp-letter { outline: 3px solid var(--pp-accent); outline-offset: 2px; }
 .pp-option.is-correct .pp-letter { background: var(--pp-ok); border-color: var(--pp-ok); color: #fff; }
 .pp-option input:not([type=radio]) { flex: 1; }
 .pp-problems { margin: 0.25rem 0 0; padding-left: 1.2rem; color: var(--pp-warn); }
@@ -158,3 +162,6 @@
 .pp-seg button { min-height: 44px; padding: 0 1rem; border: 0; background: #fff; font: inherit; color: inherit; cursor: pointer; }
 .pp-seg button + button { border-left: 1px solid var(--pp-line, #d6e1f0); }
 .pp-seg button.is-on { background: var(--pp-accent); color: var(--pp-accent-ink); font-weight: 600; }
+
+/* Example text in empty boxes must not look like something already typed. */
+.pp input::placeholder, .pp textarea::placeholder { color: #9aa7b8; font-style: italic; opacity: 1; }

@@ -268,10 +268,10 @@ function PaperSignIn() {
         <div className="pp-hero-copy">
           <p className="pp-eyebrow">Free forever for teachers</p>
           <h1>Paper quizzes, <em>marked by your phone.</em></h1>
-          <p className="pp-lead">Write a quiz or pick questions, print one named answer sheet per student, then photograph the sheets. Marks are saved and the class report is ready to print.</p>
+          <p className="pp-lead">Type a quiz, or just the answer key for a paper you already have. Print one named answer sheet per student, then photograph the sheets. Marks are saved and the class report is ready to print.</p>
           <ol className="pp-steps">
             <li><b>Set up once.</b> Your name, school, logo and class lists.</li>
-            <li><b>Make a quiz.</b> Your own questions with the correct answers.</li>
+            <li><b>Make a quiz.</b> Your own questions, or only the answer key.</li>
             <li><b>Print.</b> Every student gets a sheet with their name and a QR code.</li>
             <li><b>Scan.</b> Photograph the sheets. Each one is marked and saved.</li>
             <li><b>Report.</b> Marks for each student and the questions to reteach.</li>
