@@ -262,7 +262,7 @@ export default function PaperQuizView({ quizId, profile, nav }: { quizId: string
               <label htmlFor={`pp-q-${q.id}`} className="pp-sr">Question {i + 1} text</label>
               <textarea id={`pp-q-${q.id}`} rows={2} maxLength={1000} value={q.text} placeholder="Type the question" onChange={(e) => setQ(i, { text: e.target.value })} />
               <fieldset className="pp-options">
-                <legend className="pp-small pp-muted">Choices · tick the correct one</legend>
+                <legend className="pp-small pp-muted">Choices · tap the letter of the correct one</legend>
                 {q.options.map((opt, k) => (
                   <div key={k} className={`pp-option${q.correct === k ? " is-correct" : ""}`}>
                     <input type="radio" id={`pp-c-${q.id}-${k}`} name={`pp-c-${q.id}`} checked={q.correct === k} onChange={() => setQ(i, { correct: k })} />
