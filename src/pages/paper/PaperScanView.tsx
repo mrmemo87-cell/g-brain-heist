@@ -128,7 +128,8 @@ export default function PaperScanView({ quizId, nav }: { quizId: string; nav: Pa
         <div className="pp-print-options">
           <label className="pp-btn pp-btn-primary pp-file">
             Take a photo
-            <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" disabled={running} onChange={(e) => { void pick(e.target.files); e.target.value = ""; }} />
+            {/* accept must be exactly image/* here: the Android app only opens the camera for that value, and shows the gallery for anything else. */}
+            <input type="file" accept="image/*" capture="environment" disabled={running} onChange={(e) => { void pick(e.target.files); e.target.value = ""; }} />
           </label>
           <label className="pp-btn pp-file">
             Choose photos
