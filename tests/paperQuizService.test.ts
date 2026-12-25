@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  quizStage,
   blankQuestion,
   guessPaperSize,
   shapeAnswerKey,
@@ -118,4 +119,13 @@ test("paper size is guessed from the browser language: US Letter in North Americ
   assert.equal(guessPaperSize("en-GB"), "a4");
   assert.equal(guessPaperSize("ru"), "a4");
   assert.equal(guessPaperSize(undefined), "a4");
+});
+
+test("a quiz is a draft until printed, then waits for marking, then is done", () => {
+  assert.deepEqual(quizStage(0, 0), { stage: "draft", left: 0 });
+  assert.deepEqual(quizStage(24, 0), { stage: "marking", left: 24 });
+  assert.deepEqual(quizStage(24, 18), { stage: "marking", left: 6 });
+  assert.deepEqual(quizStage(24, 24), { stage: "done", left: 0 });
+  // A mark typed in by hand for a student whose sheet was never printed must not go negative.
+  assert.deepEqual(quizStage(3, 5), { stage: "done", left: 0 });
 });

@@ -344,6 +344,31 @@ export async function deletePaperAccount(): Promise<{ accountDeleted: boolean }>
   return { accountDeleted };
 }
 
+/** How far each quiz has got: sheets printed and sheets marked, plus the number of students on the books. */
+export interface PaperProgress { students: number; printed: Map<string, number>; marked: Map<string, number> }
+
+export async function getPaperProgress(): Promise<PaperProgress> {
+  const [students, sheets, results] = await Promise.all([
+    supabase.from("paper_students").select("id", { count: "exact", head: true }).is("removed_at", null),
+    supabase.from("paper_sheets").select("quiz_id"),
+    supabase.from("paper_results").select("quiz_id"),
+  ]);
+  fail(students.error); fail(sheets.error); fail(results.error);
+  const tally = (rows: unknown) => {
+    const map = new Map<string, number>();
+    for (const row of (rows as Array<{ quiz_id: string }> | null) ?? []) map.set(row.quiz_id, (map.get(row.quiz_id) ?? 0) + 1);
+    return map;
+  };
+  return { students: students.count ?? 0, printed: tally(sheets.data), marked: tally(results.data) };
+}
+
+/** What the home page says about one quiz, from its printed and marked counts. */
+export function quizStage(printed: number, marked: number): { stage: "draft" | "marking" | "done"; left: number } {
+  if (printed <= 0) return { stage: "draft", left: 0 };
+  const left = Math.max(0, printed - marked);
+  return { stage: left > 0 ? "marking" : "done", left };
+}
+
 export async function listPaperClasses(): Promise<PaperClass[]> {
   const { data, error } = await supabase.from("paper_classes").select("id,name,created_at").is("archived_at", null).order("created_at");
   fail(error, "Your classes could not load. Refresh and try again.");

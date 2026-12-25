@@ -12,6 +12,11 @@ import PaperHome from "./PaperHome";
 import PaperClassView from "./PaperClassView";
 import PaperQuizView from "./PaperQuizView";
 import PaperScanView from "./PaperScanView";
+import { PaperTour } from "./PaperArt";
+import { initials } from "../../lib/paperGuide";
+import "@fontsource-variable/bricolage-grotesque/index.css";
+import "@fontsource/caveat/700.css";
+import "@fontsource/ibm-plex-mono/500.css";
 import "./paper.css";
 
 export type PaperRoute =
@@ -105,6 +110,12 @@ export default function PaperApp() {
   if (!profile) {
     return (
       <PaperShell>
+        <header>
+          <h1>Welcome to your desk</h1>
+          <p className="pp-scribble">Here is how it works</p>
+        </header>
+        <PaperTour compact />
+        <div style={{ height: "1.35rem" }} />
         <PaperSetup first email={session.user.email ?? ""} initial={{ teacherName: String(session.user.user_metadata?.["full_name"] ?? ""), schoolName: "", logoUrl: null, paperSize: guessPaperSize(navigator.language) }}
           onSaved={(p) => { setProfile(p); go({ name: "home" }); }} />
       </PaperShell>
@@ -128,16 +139,17 @@ function PaperShell({ children, profile, nav }: { children: React.ReactNode; pro
   return (
     <div className="pp">
       <header className="pp-top">
-        <button type="button" className="pp-brand" onClick={() => nav?.go({ name: "home" })} disabled={!nav}>
-          <img src="/logo.png" alt="" /> <span>Brains Heist <b>Paper</b></span>
+        <button type="button" className="pp-brand" onClick={() => nav?.go({ name: "home" })} disabled={!nav} aria-label="Brains Heist Paper, home">
+          Brains Heist · <b>Paper</b>
         </button>
         {profile && nav && (
           <div className="pp-top-right">
-            <button type="button" className="pp-link" onClick={() => nav.go({ name: "settings" })}>
-              {profile.logoUrl && <img className="pp-top-logo" src={profile.logoUrl} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} />}
-              <span>{profile.teacherName}</span>
-            </button>
             <button type="button" className="pp-link" onClick={() => void supabase.auth.signOut()}>Sign out</button>
+            <button type="button" className="pp-me" onClick={() => nav.go({ name: "settings" })} aria-label={`Your details: ${profile.teacherName}`} title={profile.teacherName}>
+              {profile.logoUrl
+                ? <img src={profile.logoUrl} alt="" onError={(e) => { e.currentTarget.replaceWith(document.createTextNode(initials(profile.teacherName))); }} />
+                : initials(profile.teacherName)}
+            </button>
           </div>
         )}
       </header>
@@ -269,13 +281,7 @@ function PaperSignIn() {
           <p className="pp-eyebrow">Free forever for teachers</p>
           <h1>Paper quizzes, <em>marked by your phone.</em></h1>
           <p className="pp-lead">Type a quiz, or just the answer key for a paper you already have. Print one named answer sheet per student, then photograph the sheets. Marks are saved and the class report is ready to print.</p>
-          <ol className="pp-steps">
-            <li><b>Set up once.</b> Your name, school, logo and class lists.</li>
-            <li><b>Make a quiz.</b> Your own questions, or only the answer key.</li>
-            <li><b>Print.</b> Every student gets a sheet with their name and a QR code.</li>
-            <li><b>Scan.</b> Photograph the sheets. Each one is marked and saved.</li>
-            <li><b>Report.</b> Marks for each student and the questions to reteach.</li>
-          </ol>
+          <PaperTour />
         </div>
         <div className="pp-card pp-auth">
           <h2>{mode === "signup" ? "Create your free account" : mode === "forgot" ? "Choose a new password" : "Sign in"}</h2>
