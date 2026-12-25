@@ -24,7 +24,10 @@ import { BubbleMeter, PenCircle } from "./PaperArt";
 type ItemState = "reading" | "check" | "saving" | "saved" | "error";
 interface ScanItem {
   key: string;
+  /** What the teacher sees for this photo: "Your photo", or "Photo 2 of 5". Never the phone's file name. */
   fileName: string;
+  /** A small picture of the photo, so a failed one can be recognised. */
+  thumb?: string;
   state: ItemState;
   message?: string;
   student?: PaperStudent;
@@ -46,6 +49,7 @@ export default function PaperScanView({ quizId, nav }: { quizId: string; nav: Pa
   const [running, setRunning] = useState(false);
   const [error, setError] = useState("");
   const abort = useRef<AbortController | null>(null);
+  const thumbs = useRef<string[]>([]);
 
   useEffect(() => {
     (async () => {
@@ -57,7 +61,7 @@ export default function PaperScanView({ quizId, nav }: { quizId: string; nav: Pa
       setSheets(new Map(sh.map((s) => [s.id, s])));
       setMarked(new Set(rs.map((r) => r.studentId)));
     })().catch((e) => setError(paperErrorMessage(e)));
-    return () => abort.current?.abort();
+    return () => { abort.current?.abort(); thumbs.current.forEach((url) => URL.revokeObjectURL(url)); thumbs.current = []; };
   }, [quizId]);
 
   if (quiz === undefined) return error ? <p className="pp-error">{error}</p> : <p className="pp-muted">Loading…</p>;
@@ -96,7 +100,7 @@ export default function PaperScanView({ quizId, nav }: { quizId: string; nav: Pa
     const answers = detected.map((row) => (row.state === "clear" ? row.choice : null));
     const previews = (() => { try { const p = rowPreviews(photo, scanSheet); return quiz.questions.map((q) => p[q.id]); } catch { return []; } })();
     const replaced = marked.has(student.id);
-    const item: ScanItem = { key, fileName: file.name, state: "check", student, answers, detected, previews, replaced };
+    const item: ScanItem = { key, fileName: student.fullName, state: "check", student, answers, detected, previews, replaced };
     update(key, item);
     if (!detected.some(needsCheck)) await save(item, answers);
   };
@@ -106,7 +110,9 @@ export default function PaperScanView({ quizId, nav }: { quizId: string; nav: Pa
     const files = Array.from(fileList).slice(0, MAX_SCAN_BATCH);
     setError(fileList.length > MAX_SCAN_BATCH ? `Up to ${MAX_SCAN_BATCH} photos at a time. The first ${MAX_SCAN_BATCH} are being read.` : "");
     const batch = files.map((file, i) => ({ file, key: `${Date.now()}-${i}-${file.name}` }));
-    setItems((list) => [...batch.map(({ file, key }) => ({ key, fileName: file.name, state: "reading" as const })), ...list]);
+    const label = (i: number) => (files.length > 1 ? `Photo ${i + 1} of ${files.length}` : "Your photo");
+    const thumb = (file: File) => { try { const url = URL.createObjectURL(file); thumbs.current.push(url); return url; } catch { return undefined; } };
+    setItems((list) => [...batch.map(({ file, key }, i) => ({ key, fileName: label(i), thumb: thumb(file), state: "reading" as const })), ...list]);
     abort.current = new AbortController();
     setRunning(true);
     await runScanBatch(batch, ({ file, key }) => read(file, key, abort.current!.signal),
@@ -161,8 +167,14 @@ function ScanCard({ item, quiz, onSave }: { item: ScanItem; quiz: PaperQuiz; onS
   const [answers, setAnswers] = useState<PaperAnswer[]>(item.answers ?? []);
   useEffect(() => { if (item.answers) setAnswers(item.answers); }, [item.answers]);
 
-  if (item.state === "reading") return <section className="pp-card pp-scan pp-reading"><p className="pp-label">Reading the bubbles</p><b>{item.fileName}</b></section>;
-  if (item.state === "error") return <section className="pp-card pp-scan is-error"><p className="pp-label">Could not read this photo</p><b>{item.fileName}</b><p className="pp-error">{item.message}</p></section>;
+  const photo = (
+    <div className="pp-photo">
+      {item.thumb && <img src={item.thumb} alt="" />}
+      <b>{item.fileName}</b>
+    </div>
+  );
+  if (item.state === "reading") return <section className="pp-card pp-scan pp-reading"><p className="pp-label">Reading the bubbles</p>{photo}</section>;
+  if (item.state === "error") return <section className="pp-card pp-scan is-error"><p className="pp-label">Could not read this photo</p>{photo}<p className="pp-error">{item.message}</p></section>;
 
   const sc = scoreAnswers(quiz.questions, answers);
   const rows = (item.detected ?? []).map((row, i) => ({ row, i }));

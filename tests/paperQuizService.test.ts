@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  buildGradebook,
   quizStage,
   blankQuestion,
   guessPaperSize,
@@ -128,4 +129,24 @@ test("a quiz is a draft until printed, then waits for marking, then is done", ()
   assert.deepEqual(quizStage(24, 24), { stage: "done", left: 0 });
   // A mark typed in by hand for a student whose sheet was never printed must not go negative.
   assert.deepEqual(quizStage(3, 5), { stage: "done", left: 0 });
+});
+
+test("the class marks table has a row per current student and a column per marked quiz, oldest first", () => {
+  const question = (correct: number) => ({ id: `q${correct}`, text: "t", options: ["a", "b", "c", "d"], correct });
+  const quiz = (id: string, createdAt: string) => ({ id, classId: "c", title: id, questions: [question(0), question(1)], keyOnly: false, createdAt, updatedAt: createdAt });
+  const student = (id: string, removedAt: string | null = null) => ({ id, classId: "c", fullName: id, sortOrder: 0, removedAt }) as never;
+  const result = (quizId: string, studentId: string, answers: Array<number | null>) => ({ quizId, studentId, answers, source: "scan" as const, scannedAt: "" });
+  const book = buildGradebook(
+    [student("Aidana"), student("Timur"), student("Gone", "2026-12-01")],
+    [quiz("second", "2026-12-20"), quiz("first", "2026-12-10"), quiz("unmarked", "2026-12-22")],
+    [result("first", "Aidana", [0, 1]), result("second", "Aidana", [0, 0]), result("first", "Timur", [1, null]), result("first", "Gone", [0, 1])],
+  );
+  assert.deepEqual(book.quizzes.map((q) => q.id), ["first", "second"]);
+  assert.deepEqual(book.rows.map((r) => r.student.id), ["Aidana", "Timur"]);
+  assert.deepEqual(book.rows[0].scores.map((s) => s && `${s.correct}/${s.total}`), ["2/2", "1/2"]);
+  assert.equal(book.rows[0].average, 75);
+  // A quiz Timur has no mark for is an empty cell, not a zero, and does not pull his average down.
+  assert.deepEqual(book.rows[1].scores.map((s) => s && s.correct), [0, null]);
+  assert.equal(book.rows[1].average, 0);
+  assert.deepEqual(book.averages, [50, 50]);
 });
