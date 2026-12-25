@@ -192,6 +192,10 @@ ol.pp-names li::before { content: counter(pp-name, decimal-leading-zero); flex: 
 .pp-manual { border-width: 2.5px; }
 
 .pp-scan.is-error { border-color: var(--pp-pen); }
+.pp-photo { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.4rem; min-width: 0; }
+.pp-photo img { width: 54px; height: 72px; object-fit: cover; border: 1.5px solid var(--pp-ink); background: var(--pp-soft); flex: none; }
+.pp-photo b { min-width: 0; overflow-wrap: anywhere; }
+.pp-card { overflow-wrap: anywhere; }
 .pp-check { list-style: none; padding: 0; margin: 0.5rem 0 1rem; display: flex; flex-direction: column; gap: 0.75rem; }
 .pp-check li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .pp-check img { height: 40px; border: 1px solid var(--pp-ink); background: #fff; }
