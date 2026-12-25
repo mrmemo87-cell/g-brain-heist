@@ -32,6 +32,7 @@ import {
 import { closePaperPrint, openPaperPrintWindow, openPaperReportWindow, renderPaperPrint, renderPaperReport, type PaperPrintMode } from "../../../services/paperQuizPrint";
 import { clearPaperDraft, restorablePaperDraft, stashPaperDraft } from "../../lib/paperDraftStash";
 import type { PaperNav } from "./PaperApp";
+import { BubbleMeter, PenCircle } from "./PaperArt";
 
 type Draft = { title: string; questions: PaperQuestion[]; keyOnly: boolean };
 /** What would be saved for this draft: used to tell whether anything is unsaved. */
@@ -214,7 +215,7 @@ export default function PaperQuizView({ quizId, profile, nav }: { quizId: string
 
         {draft.keyOnly ? (
           <>
-            <p className="pp-muted">For a question paper you already have. Set how many questions it has, then tap the correct letter for each one.</p>
+            <p className="pp-muted">For a question paper you already have. Set how many questions it has, then fill in the right bubble for each one, like a student would.</p>
             <div className="pp-inline-form">
               <label htmlFor="pp-key-count">Questions</label>
               <select id="pp-key-count" disabled={locked} value={draft.questions.length} onChange={(e) => {
@@ -233,8 +234,8 @@ export default function PaperQuizView({ quizId, profile, nav }: { quizId: string
             </div>
             <ol className="pp-answer-grid" aria-label="Answer key">
               {draft.questions.map((q, i) => (
-                <li key={q.id}>
-                  <span className="pp-qnum">{i + 1}</span>
+                <li key={q.id} className={q.correct === null ? "is-empty" : ""}>
+                  <span className="pp-qnum">{String(i + 1).padStart(2, "0")}</span>
                   {q.options.map((_, k) => (
                     <button key={k} type="button" aria-pressed={q.correct === k} aria-label={`Question ${i + 1}: ${LETTERS[k]} is correct`}
                       className={`pp-bubble${q.correct === k ? " is-on is-right" : ""}`} onClick={() => setQ(i, { correct: k })}>{LETTERS[k]}</button>
@@ -312,9 +313,13 @@ export default function PaperQuizView({ quizId, profile, nav }: { quizId: string
 
       <section className="pp-card">
         <div className="pp-title-row">
-          <h2>Marks</h2>
-          <span className="pp-muted">{markedCount} of {active.length} marked{average !== null ? ` · average ${average}%` : ""}</span>
+          <div>
+            <h2>Marks</h2>
+            <span className="pp-muted">{markedCount} of {active.length} marked</span>
+          </div>
+          {average !== null && <PenCircle label={`Class average ${average} percent`}>{average}%</PenCircle>}
         </div>
+        {printed && active.length > 0 && <BubbleMeter done={markedCount} total={active.length} label={`${markedCount} of ${active.length} students marked`} />}
         <div className="pp-print-options">
           <button type="button" className="pp-btn pp-btn-primary" disabled={!printed} onClick={() => nav.go({ name: "scan", id: quiz.id })}>Scan answer sheets</button>
           <button type="button" className="pp-btn" disabled={results.length === 0} onClick={() => report(false)}>Class report</button>
@@ -328,7 +333,7 @@ export default function PaperQuizView({ quizId, profile, nav }: { quizId: string
             return (
               <li key={s.id}>
                 <span>{s.fullName}</span>
-                <span className={sc ? "pp-score" : "pp-muted"}>{sc ? `${sc.correct} / ${sc.total}` : "Not scanned"}</span>
+                <span className={sc ? "pp-score" : "pp-muted pp-small"}>{sc ? `${sc.correct}/${sc.total}` : "Not scanned"}</span>
                 <button type="button" className="pp-inline" onClick={() => setManual(s)}>{r ? "Edit" : "Enter by hand"}</button>
               </li>
             );
@@ -382,11 +387,11 @@ function ManualMarks({ quiz, student, initial, onClose, onSaved, onCleared }: {
   const sc = scoreAnswers(quiz.questions, answers);
   return (
     <section className="pp-card pp-manual" aria-label={`Answers for ${student.fullName}`}>
-      <div className="pp-title-row"><h2>{student.fullName}</h2><span className="pp-score">{sc.correct} / {sc.total}</span></div>
+      <div className="pp-title-row"><h2>{student.fullName}</h2><PenCircle label={`${sc.correct} out of ${sc.total}`}>{sc.correct}/{sc.total}</PenCircle></div>
       <ol className="pp-answer-grid">
         {quiz.questions.map((q, i) => (
           <li key={q.id}>
-            <span className="pp-qnum">{i + 1}</span>
+            <span className="pp-qnum">{String(i + 1).padStart(2, "0")}</span>
             {q.options.map((_, k) => (
               <button key={k} type="button" aria-pressed={answers[i] === k} className={`pp-bubble${answers[i] === k ? " is-on" : ""}${answers[i] === k && k === q.correct ? " is-right" : ""}`}
                 onClick={() => setAnswers(answers.map((a, j) => (j === i ? (a === k ? null : k) : a)))}>{LETTERS[k]}</button>

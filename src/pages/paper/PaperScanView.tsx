@@ -19,6 +19,7 @@ import {
 } from "../../../services/paperQuizService";
 import { buildPaperScanSheet } from "../../../services/paperQuizPrint";
 import type { PaperNav } from "./PaperApp";
+import { BubbleMeter, PenCircle } from "./PaperArt";
 
 type ItemState = "reading" | "check" | "saving" | "saved" | "error";
 interface ScanItem {
@@ -135,6 +136,7 @@ export default function PaperScanView({ quizId, nav }: { quizId: string; nav: Pa
           </label>
           {running && <button type="button" className="pp-btn" onClick={() => abort.current?.abort()}>Stop</button>}
         </div>
+        {active.length > 0 && <BubbleMeter done={marked.size} total={active.length} label={`${marked.size} of ${active.length} students marked`} />}
         <p className="pp-small" role="status">{marked.size} of {active.length} marked{toCheck.length ? ` · ${toCheck.length} need${toCheck.length === 1 ? "s" : ""} a quick check` : ""}</p>
         {error && <p className="pp-error" role="alert">{error}</p>}
       </section>
@@ -158,8 +160,8 @@ function ScanCard({ item, quiz, onSave }: { item: ScanItem; quiz: PaperQuiz; onS
   const [answers, setAnswers] = useState<PaperAnswer[]>(item.answers ?? []);
   useEffect(() => { if (item.answers) setAnswers(item.answers); }, [item.answers]);
 
-  if (item.state === "reading") return <section className="pp-card pp-scan"><b>Reading {item.fileName}…</b></section>;
-  if (item.state === "error") return <section className="pp-card pp-scan is-error"><b>{item.fileName}</b><p className="pp-error">{item.message}</p></section>;
+  if (item.state === "reading") return <section className="pp-card pp-scan pp-reading"><p className="pp-label">Reading the bubbles</p><b>{item.fileName}</b></section>;
+  if (item.state === "error") return <section className="pp-card pp-scan is-error"><p className="pp-label">Could not read this photo</p><b>{item.fileName}</b><p className="pp-error">{item.message}</p></section>;
 
   const sc = scoreAnswers(quiz.questions, answers);
   const rows = (item.detected ?? []).map((row, i) => ({ row, i }));
@@ -168,7 +170,7 @@ function ScanCard({ item, quiz, onSave }: { item: ScanItem; quiz: PaperQuiz; onS
   const changed = item.state === "saved" && answers.some((a, i) => a !== (item.answers?.[i] ?? null));
   const rowLine = ({ row, i }: { row: DetectedRow; i: number }) => (
     <li key={i}>
-      <span className="pp-qnum">Q{i + 1}</span>
+      <span className="pp-qnum">{String(i + 1).padStart(2, "0")}</span>
       {item.previews?.[i] && <img src={item.previews[i]} alt={`Photo of question ${i + 1} bubbles`} />}
       <span className="pp-row-actions">
         {quiz.questions[i].options.map((_, k) => (
@@ -184,10 +186,13 @@ function ScanCard({ item, quiz, onSave }: { item: ScanItem; quiz: PaperQuiz; onS
   return (
     <section className={`pp-card pp-scan${item.state === "saved" ? " is-saved" : ""}`}>
       <div className="pp-title-row">
-        <b>{item.student?.fullName}</b>
-        <span className="pp-score">{sc.correct} / {sc.total}</span>
+        <div>
+          <p className="pp-label">Name</p>
+          <h2 style={{ margin: "0.1rem 0 0" }}>{item.student?.fullName}</h2>
+        </div>
+        <PenCircle className="is-big" label={`${sc.correct} out of ${sc.total}`}>{sc.correct}<small style={{ fontSize: "0.6em" }}>/{sc.total}</small></PenCircle>
       </div>
-      {item.state === "saved" && <p className="pp-ok">Saved{item.replaced ? " · replaced the earlier mark" : ""}</p>}
+      {item.state === "saved" && <p><span className="pp-stamp">Saved</span>{item.replaced ? <span className="pp-small pp-muted"> · replaced the earlier mark</span> : null}</p>}
       {item.state === "saving" && <p className="pp-muted">Saving…</p>}
       {item.state === "check" && (
         <>

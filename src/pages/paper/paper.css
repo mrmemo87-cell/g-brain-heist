@@ -1,167 +1,304 @@
+/*
+ * Brains Heist Paper: "the teacher's desk".
+ * The ground is ruled exam paper with its red margin line. Everything typed is pencil grey. Red is the
+ * teacher's pen and is used only for marks and for things that need the teacher's eye. Yellow is a
+ * highlighter for notes. Cards are sheets of paper with the four corner squares of a real answer sheet.
+ */
 .pp {
-  --pp-ink: #172438;
-  --pp-muted: #5d6c83;
-  --pp-line: #d6e1f0;
+  --pp-paper: #fbfbf8;
+  --pp-rule: #dce6f3;
+  --pp-margin: #ee8f8a;
+  --pp-ink: #1b1f24;
+  --pp-muted: #4a5560;
+  --pp-line: #c9d3df;
+  --pp-pen: #c8102e;
+  --pp-hi: #ffe66d;
+  --pp-stamp: #1f3a8a;
   --pp-soft: #f3f6fb;
-  --pp-navy: #0b1326;
-  --pp-accent: #0e7490;
-  --pp-accent-ink: #ffffff;
-  --pp-ok: #047857;
-  --pp-warn: #b45309;
-  --pp-err: #b91c1c;
+  --pp-accent: var(--pp-ink);
+  --pp-accent-ink: var(--pp-paper);
+  --pp-err: var(--pp-pen);
+  --pp-ok: var(--pp-stamp);
+  --pp-warn: var(--pp-pen);
+  --pp-head: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', 'IBM Plex Sans', system-ui, sans-serif;
+  --pp-hand: 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
+  --pp-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: var(--pp-soft);
   color: var(--pp-ink);
+  background-color: var(--pp-paper);
+  background-image: repeating-linear-gradient(var(--pp-paper) 0 31px, var(--pp-rule) 31px 32px);
   font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   font-size: 16px;
   line-height: 1.5;
 }
 .pp *, .pp *::before, .pp *::after { box-sizing: border-box; }
-.pp h1 { font-size: 1.6rem; line-height: 1.2; margin: 0 0 0.5rem; letter-spacing: -0.01em; }
-.pp h2 { font-size: 1.15rem; margin: 1.25rem 0 0.5rem; }
+.pp h1, .pp h2 { font-family: var(--pp-head); font-weight: 700; letter-spacing: -0.015em; }
+.pp h1 { font-size: 1.9rem; line-height: 1.08; margin: 0 0 0.5rem; }
+.pp h2 { font-size: 1.25rem; line-height: 1.2; margin: 1.25rem 0 0.5rem; }
 .pp-title-row h2 { margin: 0; }
-.pp a { color: var(--pp-accent); }
+.pp a { color: var(--pp-ink); text-underline-offset: 2px; }
+.pp a:hover { color: var(--pp-pen); }
 
-.pp-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 1.25rem; background: var(--pp-navy); color: #fff; flex-wrap: wrap; }
-.pp-brand { display: flex; align-items: center; gap: 0.6rem; background: none; border: 0; color: #fff; font: inherit; font-size: 1.05rem; cursor: pointer; padding: 0.25rem 0; min-height: 44px; }
+/* The page: a centred sheet with the red margin line down its left side. */
+.pp-top, .pp-main, .pp-foot { width: 100%; max-width: 760px; margin: 0 auto; padding-left: 3.75rem; padding-right: 1.25rem; background-image: linear-gradient(90deg, transparent 2.7rem, var(--pp-margin) 2.7rem, var(--pp-margin) calc(2.7rem + 1px), transparent calc(2.7rem + 1px)); }
+.pp-top { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding-top: 0.9rem; padding-bottom: 0.4rem; flex-wrap: wrap; }
+.pp-brand { background: none; border: 0; padding: 0; min-height: 44px; cursor: pointer; color: var(--pp-muted); font-family: var(--pp-mono); font-size: 0.72rem; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; }
 .pp-brand:disabled { cursor: default; }
-.pp-brand img { height: 32px; }
-.pp-brand b { color: #22d3ee; }
-.pp-top-right { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
-.pp-top .pp-link { display: flex; align-items: center; gap: 0.5rem; background: none; border: 0; color: #e2e8f0; font: inherit; cursor: pointer; min-height: 44px; padding: 0 0.25rem; }
-.pp-top .pp-link:hover { color: #fff; text-decoration: underline; }
-.pp-top-logo { height: 28px; max-width: 60px; object-fit: contain; background: #fff; border-radius: 4px; padding: 2px; }
+.pp-brand b { color: var(--pp-ink); font-weight: 500; }
+.pp-top-right { display: flex; align-items: center; gap: 0.6rem; }
+.pp-top .pp-link { background: none; border: 0; padding: 0 0.2rem; min-height: 44px; color: var(--pp-ink); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.pp-me { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--pp-ink); background: var(--pp-paper); color: var(--pp-ink); font-family: var(--pp-mono); font-size: 0.8rem; font-weight: 500; cursor: pointer; overflow: hidden; padding: 0; }
+.pp-me img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+.pp-main { flex: 1; padding-top: 0.6rem; padding-bottom: 1.5rem; }
+.pp-foot { font-size: 0.82rem; color: var(--pp-muted); padding-top: 1rem; padding-bottom: 2rem; }
 
-.pp-main { flex: 1; width: 100%; max-width: 980px; margin: 0 auto; padding: 1.25rem; }
-.pp-foot { text-align: center; font-size: 0.85rem; color: var(--pp-muted); padding: 1.5rem 1rem 2rem; }
+/* A sheet of paper: the four corner squares are the ones the scanner looks for on a real sheet. */
+.pp-card {
+  position: relative; margin-left: -1.1rem; padding: 1.5rem 1.25rem 1.3rem; border: 1.5px solid var(--pp-ink); border-radius: 2px;
+  background-color: #fff;
+  background-image: linear-gradient(var(--pp-ink), var(--pp-ink)), linear-gradient(var(--pp-ink), var(--pp-ink)), linear-gradient(var(--pp-ink), var(--pp-ink)), linear-gradient(var(--pp-ink), var(--pp-ink));
+  background-size: 8px 8px; background-repeat: no-repeat;
+  background-position: 7px 7px, calc(100% - 7px) 7px, 7px calc(100% - 7px), calc(100% - 7px) calc(100% - 7px);
+}
+.pp-card > h1:first-child, .pp-card > h2:first-child { margin-top: 0; }
+.pp-narrow { max-width: 520px; }
+.pp-stack { display: flex; flex-direction: column; gap: 1.35rem; }
+.pp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.35rem 2.2rem; align-items: start; }
 
-.pp-card { background: #fff; border: 1px solid var(--pp-line); border-radius: 14px; padding: 1.25rem; }
-.pp-narrow { max-width: 520px; margin: 0 auto; }
-.pp-stack { display: flex; flex-direction: column; gap: 1rem; }
-.pp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; align-items: start; }
+/* Sheets lying on the desk: the quiz that is waiting to be marked. */
+.pp-sheets { position: relative; margin: 0.4rem 0.5rem 0.5rem -1.1rem; }
+.pp-sheets > span { position: absolute; inset: 0; background: #fff; border: 1px solid var(--pp-line); }
+.pp-sheets > span:nth-child(1) { transform: translate(8px, 8px) rotate(2.4deg); }
+.pp-sheets > span:nth-child(2) { transform: translate(3px, 4px) rotate(-1.3deg); }
+.pp-sheets > .pp-card { margin-left: 0; }
+
+.pp-eyebrow, .pp-label { font-family: var(--pp-mono); font-size: 0.7rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--pp-muted); margin: 0; }
+.pp-pen { font-family: var(--pp-hand); font-weight: 700; color: var(--pp-pen); line-height: 1; }
+.pp-scribble { font-family: var(--pp-hand); font-weight: 700; color: var(--pp-pen); font-size: 1.6rem; line-height: 1.05; margin: 0.15rem 0 0; transform: rotate(-1.6deg); transform-origin: left center; }
+.pp-circle { position: relative; display: inline-flex; align-items: center; justify-content: center; padding: 0.35em 0.75em 0.3em; }
+.pp-circle .pp-pen { font-size: 1.9rem; }
+.pp-circle.is-big .pp-pen { font-size: 3rem; }
+.pp-circle svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.pp-circle path { stroke: var(--pp-pen); stroke-width: 2.4; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1; }
+.pp-tick { width: 1.5rem; height: 1.5rem; flex: none; }
+.pp-tick path { stroke: var(--pp-pen); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
+
+/* A row of small bubbles: one per sheet, shaded once it is marked. */
+.pp-meter { display: grid; grid-template-columns: repeat(auto-fill, 14px); gap: 6px; margin: 0.9rem 0 0; }
+.pp-meter i { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--pp-ink); background: #fff; }
+.pp-meter i.is-on { background: var(--pp-ink); }
 
 .pp label { display: block; font-weight: 600; font-size: 0.92rem; margin: 0.9rem 0 0.3rem; }
 .pp input:not([type=radio]):not([type=file]), .pp select, .pp textarea {
-  width: 100%; min-height: 44px; padding: 0.55rem 0.75rem; border: 1px solid #b8c6da; border-radius: 10px; background: #fff; color: var(--pp-ink); font: inherit;
+  width: 100%; min-height: 46px; padding: 0.55rem 0.75rem; border: 1.5px solid var(--pp-ink); border-radius: 8px; background: #fff; color: var(--pp-ink); font: inherit;
 }
 .pp textarea { resize: vertical; }
-.pp input:focus, .pp select:focus, .pp textarea:focus, .pp button:focus-visible { outline: 2px solid var(--pp-accent); outline-offset: 2px; }
+.pp input:focus, .pp select:focus, .pp textarea:focus, .pp button:focus-visible, .pp a:focus-visible { outline: 3px solid var(--pp-pen); outline-offset: 2px; }
+.pp input::placeholder, .pp textarea::placeholder { color: #8a96a6; font-style: italic; opacity: 1; }
 
-.pp-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0.55rem 1rem; border: 1px solid #b8c6da; border-radius: 10px; background: #fff; color: var(--pp-ink); font: inherit; font-weight: 600; cursor: pointer; text-align: center; }
-.pp-btn:hover:not(:disabled) { background: #eef3fa; }
-.pp-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.pp-btn-primary { background: var(--pp-accent); border-color: var(--pp-accent); color: var(--pp-accent-ink); }
-.pp-btn-primary:hover:not(:disabled) { background: #155e75; }
+.pp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 48px; padding: 0.55rem 1.25rem; border: 1.5px solid var(--pp-ink); border-radius: 999px; background: var(--pp-paper); color: var(--pp-ink); font: inherit; font-weight: 600; cursor: pointer; text-align: center; text-decoration: none; }
+.pp-btn:hover:not(:disabled) { background: #fff; box-shadow: 0 2px 0 var(--pp-ink); }
+.pp-btn:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
+.pp-btn:disabled { color: #6b7480; border-color: #6b7480; cursor: not-allowed; }
+.pp-btn-primary { background: var(--pp-ink); color: var(--pp-paper); }
+.pp-btn-primary:hover:not(:disabled) { background: #000; box-shadow: 0 2px 0 var(--pp-pen); }
+.pp-btn-primary:disabled { background: #6b7480; color: var(--pp-paper); }
 .pp-btn-google { width: 100%; margin-top: 0.75rem; }
-.pp-inline { background: none; border: 0; padding: 0.35rem 0.4rem; min-height: 36px; color: var(--pp-accent); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
-.pp-inline:disabled { color: #94a3b8; cursor: not-allowed; text-decoration: none; }
-.pp-back { align-self: flex-start; background: none; border: 0; color: var(--pp-accent); font: inherit; font-weight: 600; cursor: pointer; min-height: 44px; padding: 0; }
-.pp-danger { align-self: flex-start; background: none; border: 0; color: var(--pp-err); font: inherit; cursor: pointer; text-decoration: underline; min-height: 44px; padding: 0; }
+.pp-btn-danger { background: var(--pp-pen); border-color: var(--pp-pen); color: #fff; }
+.pp-btn-danger:hover:not(:disabled) { background: #a50d26; box-shadow: none; }
+.pp-inline { background: none; border: 0; padding: 0.35rem 0.4rem; min-height: 40px; color: var(--pp-ink); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.pp-inline:hover:not(:disabled) { color: var(--pp-pen); }
+.pp-inline:disabled { color: #6b7480; cursor: not-allowed; text-decoration: none; }
+.pp-back { align-self: flex-start; background: none; border: 0; color: var(--pp-ink); font: inherit; font-size: 0.92rem; font-weight: 600; cursor: pointer; min-height: 44px; padding: 0; }
+.pp-back:hover { color: var(--pp-pen); }
+.pp-danger { align-self: flex-start; background: none; border: 0; color: var(--pp-pen); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; min-height: 44px; padding: 0; }
 .pp-file { position: relative; overflow: hidden; }
 .pp-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 
 .pp-actions, .pp-print-options, .pp-inline-form { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-top: 0.9rem; }
-.pp-inline-form input, .pp-inline-form select { flex: 1 1 180px; width: auto; }
+.pp-inline-form input, .pp-inline-form select { flex: 1 1 150px; width: auto; }
+.pp-inline-form label { margin: 0; }
 .pp-row-actions { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; align-items: center; }
-.pp-title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
-.pp .pp-title-input { flex: 1 1 260px; width: auto; font-size: 1.35rem; font-weight: 700; border-color: transparent; padding-left: 0.4rem; }
-.pp .pp-title-input:hover { border-color: var(--pp-line); }
+.pp-title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; }
+.pp input.pp-title-input:not([type=radio]) { flex: 1 1 240px; width: auto; font-family: var(--pp-head); font-size: 1.5rem; font-weight: 700; border-color: transparent; border-bottom-color: var(--pp-rule); border-radius: 0; padding-left: 0; }
+.pp input.pp-title-input:not([type=radio]):hover, .pp input.pp-title-input:not([type=radio]):focus { border-bottom-color: var(--pp-ink); }
 
 .pp-muted { color: var(--pp-muted); }
 .pp-small { font-size: 0.88rem; }
-.pp-error { color: var(--pp-err); font-weight: 600; }
-.pp-ok { color: var(--pp-ok); font-weight: 600; }
-.pp-note { background: #fff7e8; border: 1px solid #f3d9a6; border-radius: 10px; padding: 0.6rem 0.8rem; color: #6b4a12; }
+.pp-error { color: var(--pp-pen); font-weight: 600; }
+.pp-ok { color: var(--pp-stamp); font-weight: 600; }
+/* A highlighter note. */
+.pp-note { background: var(--pp-hi); color: var(--pp-ink); font-weight: 500; padding: 0.65rem 0.85rem; margin: 0.9rem 0 0.9rem -0.4rem; transform: rotate(-0.4deg); }
+/* A rubber stamp, for the one word that says a sheet is done. */
+.pp-stamp { display: inline-block; font-family: var(--pp-mono); font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--pp-stamp); border: 2px solid var(--pp-stamp); border-radius: 3px; padding: 0.12rem 0.5rem; transform: rotate(-3deg); }
 .pp-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0 !important; }
 
-.pp-list { list-style: none; padding: 0; margin: 0.75rem 0 0; display: flex; flex-direction: column; gap: 0.4rem; }
-.pp-row { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 52px; padding: 0.6rem 0.9rem; background: var(--pp-soft); border: 1px solid var(--pp-line); border-radius: 10px; font: inherit; font-weight: 600; color: var(--pp-ink); cursor: pointer; text-align: left; }
-.pp-row:hover { border-color: var(--pp-accent); }
+/* Register lines: classes, quizzes, students and marks are rows on a ruled page, not boxes. */
+.pp-list { list-style: none; padding: 0; margin: 0.6rem 0 0; counter-reset: pp-row; }
+.pp-list li { counter-increment: pp-row; border-bottom: 1px solid var(--pp-rule); }
+.pp-row { position: relative; width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; min-height: 58px; padding: 0.5rem 0 0.5rem 2.1rem; background: none; border: 0; font: inherit; font-size: 1.05rem; font-weight: 600; color: var(--pp-ink); cursor: pointer; text-align: left; }
+.pp-row::before { content: counter(pp-row, decimal-leading-zero); position: absolute; left: 0; font-family: var(--pp-mono); font-size: 0.75rem; font-weight: 500; color: var(--pp-muted); }
+.pp-row:hover { color: var(--pp-pen); }
 .pp-row small { display: block; font-weight: 400; color: var(--pp-muted); font-size: 0.85rem; }
+.pp-row > span:last-child { flex: none; }
+.pp-row .pp-pen { font-size: 1.45rem; }
 
-/* One student per row: number, name (wraps if long), then Rename / Remove kept together on the right. */
 .pp-names { list-style: none; margin: 0.5rem 0 0; padding: 0; counter-reset: pp-name; }
-.pp-names li { display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0; border-bottom: 1px solid #edf1f7; counter-increment: pp-name; }
-ol.pp-names li::before { content: counter(pp-name) "."; flex: 0 0 1.9rem; color: var(--pp-muted); font-variant-numeric: tabular-nums; text-align: right; }
+.pp-names li { display: flex; align-items: center; gap: 0.5rem; min-height: 46px; padding: 0.15rem 0; border-bottom: 1px solid var(--pp-rule); counter-increment: pp-name; }
+ol.pp-names li::before { content: counter(pp-name, decimal-leading-zero); flex: 0 0 1.7rem; font-family: var(--pp-mono); font-size: 0.75rem; color: var(--pp-muted); }
 .pp-names li > span:first-of-type { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .pp-names li .pp-row-actions { flex: 0 0 auto; flex-wrap: nowrap; margin-left: auto; }
 .pp-names li .pp-inline-form { flex: 1 1 auto; margin-top: 0; }
 .pp-removed { margin-top: 1rem; }
-.pp-removed summary { cursor: pointer; color: var(--pp-muted); min-height: 36px; }
+.pp-removed summary { cursor: pointer; color: var(--pp-muted); min-height: 40px; }
 
 .pp-logo-row { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
-.pp-logo-box { width: 96px; height: 96px; border: 1px dashed #b8c6da; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: var(--pp-soft); color: var(--pp-muted); font-size: 0.85rem; }
+.pp-logo-box { width: 96px; height: 96px; border: 1.5px dashed var(--pp-ink); display: flex; align-items: center; justify-content: center; background: var(--pp-paper); color: var(--pp-muted); font-size: 0.85rem; }
 .pp-logo-box img { max-width: 88px; max-height: 88px; object-fit: contain; }
 
-.pp-questions { list-style: none; padding: 0; margin: 1rem 0; display: flex; flex-direction: column; gap: 0.9rem; }
-.pp-question { border: 1px solid var(--pp-line); border-radius: 12px; padding: 0.9rem; background: #fbfcfe; }
-.pp-q-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem; }
+/* Typed questions. */
+.pp-questions { list-style: none; padding: 0; margin: 1rem 0; display: flex; flex-direction: column; }
+.pp-question { padding: 1rem 0 0.8rem; border-top: 1.5px dashed var(--pp-line); }
+.pp-q-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.3rem; }
+.pp-q-head b, .pp-q-head strong { font-family: var(--pp-mono); font-size: 0.72rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--pp-muted); }
 .pp-options { border: 0; padding: 0; margin: 0.6rem 0 0; }
 .pp-options legend { margin-bottom: 0.3rem; }
 .pp-option { position: relative; display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem; }
-/* The letter circle is the tick: the radio button behind it stays for keyboards and screen readers. */
 .pp-option input[type=radio] { position: absolute; width: 1px; height: 1px; opacity: 0; margin: 0; pointer-events: none; }
-.pp-option .pp-letter { margin: 0; width: 2.75rem; height: 2.75rem; flex-shrink: 0; border-radius: 50%; border: 1.5px solid var(--pp-ink); display: flex; align-items: center; justify-content: center; font-weight: 700; cursor: pointer; }
-.pp-option input[type=radio]:focus-visible + .pp-letter { outline: 3px solid var(--pp-accent); outline-offset: 2px; }
-.pp-option.is-correct .pp-letter { background: var(--pp-ok); border-color: var(--pp-ok); color: #fff; }
-.pp-option input:not([type=radio]) { flex: 1; }
-.pp-problems { margin: 0.25rem 0 0; padding-left: 1.2rem; color: var(--pp-warn); }
+.pp-option .pp-letter, .pp-bubble { width: 44px; min-width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; flex-shrink: 0; border-radius: 50%; border: 1.5px solid var(--pp-ink); background: #fff radial-gradient(circle, var(--pp-ink) 70%, transparent 71%) center / 0 0 no-repeat; color: var(--pp-ink); display: inline-flex; align-items: center; justify-content: center; font-family: var(--pp-mono); font-size: 0.88rem; font-weight: 500; cursor: pointer; }
+.pp-option input[type=radio]:focus-visible + .pp-letter { outline: 3px solid var(--pp-pen); outline-offset: 2px; }
+.pp-option.is-correct .pp-letter, .pp-bubble.is-on { background-size: 150% 150%; color: var(--pp-paper); }
+.pp-bubble:hover:not(.is-on) { background-color: var(--pp-hi); }
+.pp-option input:not([type=radio]) { flex: 1; min-width: 0; }
+.pp-problems { margin: 0.4rem 0 0; padding-left: 1.2rem; color: var(--pp-pen); font-weight: 500; }
 
-.pp-marks { list-style: none; padding: 0; margin: 1rem 0 0; }
-.pp-marks li { display: grid; grid-template-columns: 1fr auto auto; gap: 0.75rem; align-items: center; padding: 0.35rem 0; border-bottom: 1px solid #edf1f7; }
-.pp-score { font-weight: 700; font-variant-numeric: tabular-nums; }
+/* Marks: the score is written in the teacher's red pen. */
+.pp-marks { list-style: none; padding: 0; margin: 1rem 0 0; counter-reset: pp-mark; }
+.pp-marks li { display: grid; grid-template-columns: 1.7rem 1fr auto auto; gap: 0.6rem; align-items: center; min-height: 48px; border-bottom: 1px solid var(--pp-rule); counter-increment: pp-mark; }
+.pp-marks li::before { content: counter(pp-mark, decimal-leading-zero); font-family: var(--pp-mono); font-size: 0.75rem; color: var(--pp-muted); }
+.pp-score { font-family: var(--pp-hand); font-weight: 700; font-size: 1.7rem; line-height: 1; color: var(--pp-pen); white-space: nowrap; }
 
-.pp-answer-grid { list-style: none; padding: 0; margin: 0.75rem 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0.35rem 1rem; }
-.pp-answer-grid li { display: flex; align-items: center; gap: 0.3rem; }
-.pp-qnum { min-width: 2.2rem; font-weight: 700; color: var(--pp-muted); }
-.pp-bubble { min-width: 44px; min-height: 44px; border-radius: 22px; border: 1.5px solid #94a3b8; background: #fff; font: inherit; font-weight: 700; color: var(--pp-ink); cursor: pointer; padding: 0 0.6rem; }
-.pp-bubble.is-on { background: var(--pp-ink); border-color: var(--pp-ink); color: #fff; }
-.pp-bubble.is-on.is-right { background: var(--pp-ok); border-color: var(--pp-ok); }
-.pp-blank { font-weight: 600; }
-.pp-manual { border-color: var(--pp-accent); box-shadow: 0 0 0 3px rgba(14, 116, 144, 0.12); }
+/* Answer rows: fill in a bubble, exactly like the sheet. */
+.pp-answer-grid { list-style: none; padding: 0; margin: 0.75rem 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(238px, 1fr)); gap: 0 1.5rem; }
+.pp-answer-grid li { display: flex; align-items: center; gap: 0.5rem; min-height: 52px; border-bottom: 1px solid var(--pp-rule); }
+.pp-qnum { min-width: 1.8rem; font-family: var(--pp-mono); font-size: 0.78rem; color: var(--pp-muted); }
+.pp-answer-grid li.is-empty .pp-qnum { color: var(--pp-pen); }
+.pp-bubble.pp-blank { width: auto; padding: 0 0.9rem; border-radius: 22px; background-size: 0 0; }
+.pp-bubble.pp-blank.is-on { background-color: var(--pp-ink); }
+/* When typing marks in by hand, a chosen answer that is wrong gets a red ring. */
+.pp-manual .pp-bubble.is-on:not(.is-right) { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--pp-pen); }
+.pp-manual { border-width: 2.5px; }
 
-.pp-scan.is-saved { border-color: #a7e3c8; }
-.pp-scan.is-error { border-color: #f5c2c2; }
+.pp-scan.is-error { border-color: var(--pp-pen); }
 .pp-check { list-style: none; padding: 0; margin: 0.5rem 0 1rem; display: flex; flex-direction: column; gap: 0.75rem; }
 .pp-check li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
-.pp-check img { height: 40px; border: 1px solid var(--pp-line); border-radius: 6px; background: #fff; }
+.pp-check img { height: 40px; border: 1px solid var(--pp-ink); background: #fff; }
+.pp-blanks { margin-top: 10px; }
+.pp-blanks summary { cursor: pointer; font-weight: 600; padding: 12px 0; }
 
-.pp-hero { display: flex; flex-wrap: wrap; gap: 2rem; align-items: flex-start; padding-top: 1rem; }
-.pp-hero-copy { flex: 1 1 380px; min-width: 0; }
-.pp-eyebrow { color: var(--pp-accent); font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.8rem; margin: 0 0 0.5rem; }
-.pp-hero h1 { font-size: clamp(2rem, 5vw, 2.9rem); line-height: 1.08; letter-spacing: -0.02em; margin-bottom: 0.9rem; }
-.pp-hero h1 em { font-style: normal; color: var(--pp-accent); }
-.pp-lead { font-size: 1.08rem; color: #3b4a62; max-width: 34rem; }
-.pp-steps { padding-left: 1.3rem; margin: 1.25rem 0 0; display: flex; flex-direction: column; gap: 0.45rem; }
-.pp-auth { flex: 1 1 320px; max-width: 420px; }
+/* Sign-in page. */
+.pp-hero { display: flex; flex-wrap: wrap; gap: 1.5rem 2.5rem; align-items: flex-start; padding-top: 0.5rem; }
+.pp-hero-copy { flex: 1 1 320px; min-width: 0; }
+.pp-hero h1 { font-size: clamp(2.3rem, 9vw, 3.1rem); line-height: 1; letter-spacing: -0.025em; margin: 0.4rem 0 0; }
+.pp-hero h1 em { font-style: normal; font-family: var(--pp-hand); color: var(--pp-pen); font-size: 1.12em; letter-spacing: 0; display: inline-block; transform: rotate(-2deg); }
+.pp-lead { font-size: 1.05rem; color: var(--pp-ink); max-width: 34rem; margin: 0.9rem 0 0; }
+.pp-auth { flex: 1 1 300px; max-width: 440px; }
 .pp-auth h2 { margin-top: 0; }
 .pp-or { display: flex; align-items: center; gap: 0.6rem; color: var(--pp-muted); font-size: 0.85rem; margin: 1rem 0 0.25rem; }
 .pp-or::before, .pp-or::after { content: ''; flex: 1; border-top: 1px solid var(--pp-line); }
 .pp-auth .pp-btn-primary { width: 100%; margin-top: 1rem; }
 
-.pp-blanks { margin-top: 10px; }
-.pp-blanks summary { cursor: pointer; font-weight: 600; padding: 12px 0; }
-@media (max-width: 560px) {
-  .pp-main { padding: 0.75rem; }
-  .pp-card { padding: 1rem; }
-  .pp-marks li { grid-template-columns: 1fr auto; }
-  .pp-marks li .pp-inline { grid-column: 1 / -1; justify-self: start; padding-left: 0; }
-  .pp-print-options .pp-btn { width: 100%; }
-}
+/* How it works: four small scenes and the step bubbles under them. */
+.pp-tour { margin: 1.1rem 0 0; }
+.pp-tour-stage { height: 170px; display: flex; align-items: center; justify-content: flex-start; }
+.pp-scene { height: 170px; width: auto; max-width: 100%; overflow: visible; }
+.pp-tour-text { margin: 0.4rem 0 0; min-height: 4.5em; max-width: 30rem; }
+.pp-tour-steps { display: flex; gap: 0.6rem; margin-top: 0.4rem; }
+.pp-tour.is-compact .pp-tour-stage, .pp-tour.is-compact .pp-scene { height: 130px; }
 
-/* Delete account (settings) */
-.pp-btn-danger { background: var(--pp-err); border-color: var(--pp-err); color: #fff; }
-.pp-btn-danger:hover:not(:disabled) { background: #991b1b; }
-.pp-delete { border-color: #f1b5b5; }
+/* First quiz guide on the home page. */
+.pp-guide ol { list-style: none; margin: 0.8rem 0 0; padding: 0; }
+.pp-guide li { display: grid; grid-template-columns: 44px 1fr; gap: 0 0.75rem; align-items: start; padding: 0.55rem 0; border-bottom: 1px solid var(--pp-rule); }
+.pp-guide li:last-child { border-bottom: 0; }
+.pp-guide-n { position: relative; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--pp-ink); display: flex; align-items: center; justify-content: center; font-family: var(--pp-mono); font-size: 0.88rem; }
+.pp-guide li.is-done .pp-guide-n { background: var(--pp-ink); color: var(--pp-paper); }
+.pp-guide li.is-done .pp-tick { position: absolute; right: -12px; top: -10px; width: 2rem; height: 2rem; }
+.pp-guide li.is-later { color: #6b7480; }
+.pp-guide li.is-later .pp-guide-n { border-color: #6b7480; border-style: dashed; }
+.pp-guide-body { min-height: 44px; display: flex; flex-direction: column; justify-content: center; }
+.pp-guide-body b { font-weight: 600; }
+.pp-guide li.is-done .pp-guide-body b { text-decoration: line-through; text-decoration-color: var(--pp-pen); text-decoration-thickness: 2px; }
+.pp-guide-body p { margin: 0.2rem 0 0; }
+.pp-guide-body .pp-btn { align-self: flex-start; margin: 0.6rem 0 0.3rem; }
+
+/* Typed questions or answer key only. */
+.pp-seg { display: inline-flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.6rem 0 0.9rem; }
+.pp-seg button { min-height: 44px; padding: 0 1.1rem; border: 1.5px solid var(--pp-ink); border-radius: 999px; background: var(--pp-paper); font: inherit; font-weight: 600; color: var(--pp-ink); cursor: pointer; }
+.pp-seg button.is-on { background: var(--pp-ink); color: var(--pp-paper); }
+
+.pp-delete { border-color: var(--pp-pen); }
 .pp-delete input { max-width: 14rem; }
 
-/* Quiz editor: typed questions or answer key only */
-.pp-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--pp-line, #d6e1f0); border-radius: 10px; overflow: hidden; margin: 0.4rem 0 0.9rem; }
-.pp-seg button { min-height: 44px; padding: 0 1rem; border: 0; background: #fff; font: inherit; color: inherit; cursor: pointer; }
-.pp-seg button + button { border-left: 1px solid var(--pp-line, #d6e1f0); }
-.pp-seg button.is-on { background: var(--pp-accent); color: var(--pp-accent-ink); font-weight: 600; }
+@media (max-width: 560px) {
+  .pp-marks li { grid-template-columns: 1.7rem 1fr auto; }
+  .pp-marks li .pp-inline { grid-column: 2 / -1; justify-self: start; padding-left: 0; min-height: 36px; margin-top: -0.5rem; }
+  .pp-print-options .pp-btn { width: 100%; }
+}
+@media (min-width: 820px) {
+  .pp-top, .pp-main, .pp-foot { max-width: 860px; }
+  .pp-sheets > span:nth-child(1) { transform: translate(7px, 8px) rotate(0.7deg); }
+  .pp-sheets > span:nth-child(2) { transform: translate(3px, 4px) rotate(-0.4deg); }
+}
 
-/* Example text in empty boxes must not look like something already typed. */
-.pp input::placeholder, .pp textarea::placeholder { color: #9aa7b8; font-style: italic; opacity: 1; }
+/*
+ * Motion. Every element above already has its finished look, so with "reduce motion" on nothing here
+ * runs and nothing is hidden.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .pp-card { animation: pp-sheet-in 0.32s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+  .pp-sheets > span { animation: pp-sheet-in 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+  .pp-circle path { animation: pp-draw 0.75s cubic-bezier(0.6, 0, 0.3, 1) 0.25s both; }
+  .pp-tick path { animation: pp-draw 0.35s ease-out 0.2s both; }
+  .pp-meter i.is-on { animation: pp-shade 0.3s ease-out both; animation-delay: calc(var(--i, 0) * 28ms + 150ms); }
+  .pp-option .pp-letter, .pp-bubble { transition: background-size 0.18s ease-out, color 0.12s ease-out, transform 0.1s ease-out; }
+  .pp-bubble:active, .pp-option .pp-letter:active { transform: scale(0.92); }
+  .pp-stamp { animation: pp-stamp 0.28s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+  .pp-scribble { animation: pp-write 0.5s ease-out 0.2s both; }
+  .pp-reading::after { animation: pp-beam 1.1s ease-in-out infinite alternate; }
+
+  .pp-tour-stage { animation: pp-fade 0.3s ease-out both; }
+  .pp-scene-0 .pp-fill { transform-box: fill-box; transform-origin: center; animation: pp-pop 0.25s ease-out both; animation-delay: calc(var(--d) * 0.9s + 0.7s); }
+  .pp-scene-0 .pp-pencil { animation: pp-pencil 3.4s ease-in-out both; }
+  .pp-scene-1 .pp-drop { transform-box: fill-box; transform-origin: center; animation: pp-drop 0.55s cubic-bezier(0.2, 0.9, 0.3, 1) both; animation-delay: calc(var(--d) * 0.7s + 0.2s); }
+  .pp-scene-2 .pp-beam { animation: pp-scan 1.5s ease-in-out 0.6s 2 alternate both; }
+  .pp-scene-2 .pp-frame { transform-box: fill-box; transform-origin: center; animation: pp-frame 0.5s ease-out both; }
+  .pp-scene-3 .pp-write { animation: pp-fade 0.25s ease-out both; animation-delay: calc(var(--d) * 0.5s + 0.3s); }
+  .pp-scene-3 .pp-ring { stroke-dasharray: 1; animation: pp-draw 0.8s cubic-bezier(0.6, 0, 0.3, 1) 2.3s both; }
+}
+.pp-scene-0 .pp-pencil { transform: translate(204px, 128px); }
+.pp-scene-1 .pp-drop { transform: rotate(var(--r)); transform-box: fill-box; transform-origin: center; }
+.pp-scene-2 .pp-beam { opacity: 0; }
+/* A photo being read: a red line of light moves over the card. */
+.pp-reading { position: relative; overflow: hidden; }
+.pp-reading::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--pp-pen); }
+
+@keyframes pp-sheet-in { from { opacity: 0; translate: 0 10px; rotate: -0.6deg; } }
+@keyframes pp-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes pp-shade { from { background: #fff; transform: scale(0.6); } }
+@keyframes pp-stamp { from { opacity: 0; transform: rotate(-3deg) scale(1.9); } }
+@keyframes pp-write { from { opacity: 0; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0 -10% 0 0); } }
+@keyframes pp-beam { from { top: 0; } to { top: calc(100% - 3px); } }
+@keyframes pp-fade { from { opacity: 0; } }
+@keyframes pp-pop { from { opacity: 0; transform: scale(0.2); } }
+@keyframes pp-pencil {
+  0% { transform: translate(206px, 24px); }
+  18%, 26% { transform: translate(118px, 44px); }
+  44%, 52% { transform: translate(174px, 80px); }
+  70%, 78% { transform: translate(90px, 116px); }
+  100% { transform: translate(204px, 128px); }
+}
+@keyframes pp-drop { from { opacity: 0; transform: translateY(-46px) rotate(calc(var(--r) * 3)); } to { opacity: 1; transform: rotate(var(--r)); } }
+@keyframes pp-scan { 0% { opacity: 0; transform: translateY(0); } 12%, 88% { opacity: 0.9; } 100% { opacity: 0; transform: translateY(117px); } }
+@keyframes pp-frame { from { opacity: 0; transform: scale(1.25); } }
