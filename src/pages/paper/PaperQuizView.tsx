@@ -309,7 +309,7 @@ export default function PaperQuizView({ quizId, profile, nav }: { quizId: string
           ))}
         </div>
         <p className="pp-muted pp-small">{bothSides
-          ? "Each student starts on a new piece of paper, so some backs are left blank."
+          ? "Each student starts on a new piece of paper, and answer sheets get their own, so some backs are left blank."
           : "Make sure two-sided printing is off on your printer, or two students will share one piece of paper."}</p>
         <div className="pp-print-options">
           {draft.keyOnly ? (

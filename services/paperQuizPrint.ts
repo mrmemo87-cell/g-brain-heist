@@ -143,7 +143,7 @@ export function renderPaperPrint(
     profile.logoUrl,
     mode === "booklets",
     mode === "questions" ? Math.max(1, Math.min(200, input.questionCopies ?? students.length)) : 0,
-    { keepTogether: true, duplex: bothSides, pagesPerSide: 1 },
+    { keepTogether: true, duplex: bothSides, pagesPerSide: 1, separateAnswerSheet: true },
     profile.paperSize,
   );
   compactAnswers(win.document);

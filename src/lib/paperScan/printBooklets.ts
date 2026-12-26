@@ -2,6 +2,8 @@ export interface BookletPrintSettings {
   keepTogether: boolean;
   duplex: boolean;
   pagesPerSide: 1 | 2 | 4;
+  /** Two-sided printing: start the answer sheet on its own paper, never on the back of the questions. */
+  separateAnswerSheet?: boolean;
 }
 
 export const DEFAULT_BOOKLET_PRINT_SETTINGS: BookletPrintSettings = {
@@ -188,19 +190,29 @@ export function prepareBookletPrint(
   booklets.forEach((booklet) => {
     booklet.querySelectorAll<HTMLElement>(".question-pack").forEach(paginateQuestionPack);
   });
+  const spacer = (words: string) => {
+    const blank = document.createElement("section");
+    blank.className = "print-page blank-page";
+    blank.setAttribute("aria-label", "Blank spacer page");
+    const label = document.createElement("span");
+    label.textContent = words;
+    blank.append(label);
+    return blank;
+  };
+  if (settings.separateAnswerSheet) booklets.forEach((booklet) => {
+    const firstSheet = booklet.querySelector<HTMLElement>(".sheet.print-page");
+    const questionPages = booklet.querySelectorAll(".question-page").length;
+    if (!firstSheet || !questionPages) return;
+    const perPaper = settings.pagesPerSide * (settings.duplex ? 2 : 1);
+    for (let i = (perPaper - questionPages % perPaper) % perPaper; i > 0; i--)
+      firstSheet.before(spacer("Blank spacer · the answer sheet starts on its own paper"));
+  });
   const counts = booklets.map((booklet) => booklet.querySelectorAll(".print-page").length);
   const plan = planBookletPrint(counts, settings);
   booklets.forEach((booklet, index) => {
     booklet.dataset['startPage'] = String(plan.startPages[index]);
-    for (let i = 0; i < plan.padding[index]; i++) {
-      const blank = document.createElement("section");
-      blank.className = "print-page blank-page";
-      blank.setAttribute("aria-label", "Blank spacer page");
-      const label = document.createElement("span");
-      label.textContent = "Blank spacer · the next student's papers start on a new sheet";
-      blank.append(label);
-      booklet.append(blank);
-    }
+    for (let i = 0; i < plan.padding[index]; i++)
+      booklet.append(spacer("Blank spacer · the next student's papers start on a new sheet"));
   });
   return plan;
 }
