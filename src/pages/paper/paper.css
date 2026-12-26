@@ -49,7 +49,6 @@
 .pp-brand:disabled { cursor: default; }
 .pp-brand b { color: var(--pp-ink); font-weight: 500; }
 .pp-top-right { display: flex; align-items: center; gap: 0.6rem; }
-.pp-top .pp-link { background: none; border: 0; padding: 0 0.2rem; min-height: 44px; color: var(--pp-ink); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .pp-me { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--pp-ink); background: var(--pp-paper); color: var(--pp-ink); font-family: var(--pp-mono); font-size: 0.8rem; font-weight: 500; cursor: pointer; overflow: hidden; padding: 0; }
 .pp-me img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
 .pp-main { flex: 1; padding-top: 0.6rem; padding-bottom: 1.5rem; }
@@ -110,12 +109,15 @@
 .pp-btn-danger { background: var(--pp-pen); border-color: var(--pp-pen); color: #fff; }
 .pp-btn-danger:hover:not(:disabled) { background: #a50d26; box-shadow: none; }
 .pp-inline { background: none; border: 0; padding: 0.35rem 0.4rem; min-height: 40px; color: var(--pp-ink); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+/* Inside a sentence it is part of the sentence. */
+.pp p .pp-inline { display: inline; min-height: 0; padding: 0; text-align: left; }
 .pp-inline:hover:not(:disabled) { color: var(--pp-pen); }
 .pp-inline:disabled { color: #6b7480; cursor: not-allowed; text-decoration: none; }
 .pp-back { align-self: flex-start; background: none; border: 0; color: var(--pp-ink); font: inherit; font-size: 0.92rem; font-weight: 600; cursor: pointer; min-height: 44px; padding: 0; }
 .pp-back:hover { color: var(--pp-pen); }
 .pp-danger { align-self: flex-start; background: none; border: 0; color: var(--pp-pen); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; min-height: 44px; padding: 0; }
 .pp-file { position: relative; overflow: hidden; }
+.pp label.pp-btn { display: inline-flex; margin: 0; font-size: 1rem; }
 .pp-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 
 .pp-actions, .pp-print-options, .pp-inline-form { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-top: 0.9rem; }
@@ -157,6 +159,8 @@ ol.pp-names li::before { content: counter(pp-name, decimal-leading-zero); flex: 
 
 .pp-logo-row { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
 .pp-logo-box { width: 96px; height: 96px; border: 1.5px dashed var(--pp-ink); display: flex; align-items: center; justify-content: center; background: var(--pp-paper); color: var(--pp-muted); font-size: 0.85rem; }
+.pp input[type=file]::file-selector-button { min-height: 44px; margin-right: 0.75rem; padding: 0 1.1rem; border: 1.5px solid var(--pp-ink); border-radius: 999px; background: var(--pp-paper); color: var(--pp-ink); font: 600 0.95rem 'IBM Plex Sans', sans-serif; cursor: pointer; }
+.pp input[type=file] { max-width: 100%; font: inherit; font-size: 0.85rem; color: var(--pp-muted); }
 .pp-logo-box img { max-width: 88px; max-height: 88px; object-fit: contain; }
 
 /* Typed questions. */
@@ -188,6 +192,7 @@ ol.pp-names li::before { content: counter(pp-name, decimal-leading-zero); flex: 
 .pp-book th:first-child { position: sticky; left: 0; z-index: 1; background: #fff; text-align: left; font-weight: 500; white-space: normal; min-width: 7.5rem; max-width: 11rem; padding-left: 0; box-shadow: 1px 0 0 var(--pp-rule); }
 .pp-book thead th { vertical-align: bottom; font-family: var(--pp-mono); font-size: 0.7rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pp-muted); border-bottom: 1.5px solid var(--pp-ink); }
 .pp-book thead .pp-inline { letter-spacing: 0; text-transform: none; font-family: 'IBM Plex Sans', sans-serif; font-size: 0.85rem; line-height: 1.25; overflow-wrap: normal; word-break: normal; font-weight: 600; white-space: normal; max-width: 8rem; min-height: 44px; padding: 0; text-align: center; }
+.pp-book thead small { display: block; margin-top: 0.15rem; font-size: 0.72rem; letter-spacing: 0; text-transform: none; }
 .pp-book tfoot th, .pp-book tfoot td { border-bottom: 0; border-top: 1.5px solid var(--pp-ink); font-weight: 600; }
 .pp-book .pp-score { font-size: 1.5rem; }
 
@@ -265,8 +270,8 @@ ol.pp-names li::before { content: counter(pp-name, decimal-leading-zero); flex: 
  *  - Sheets can be any height: useRuledPage.ts tops up the space under each to the next line.
  */
 .pp-top { height: 64px; padding-top: 0; padding-bottom: 0; flex-wrap: nowrap; }
-.pp-top .pp-brand, .pp-top .pp-link { height: 64px; padding-top: 32px; line-height: var(--pp-line-h); white-space: nowrap; }
-.pp-top .pp-link { text-decoration: none; }
+.pp-top .pp-brand { display: flex; align-items: flex-end; gap: 0.6rem; height: 64px; line-height: var(--pp-line-h); white-space: nowrap; }
+.pp-top .pp-brand img { width: 38px; height: 40px; margin-bottom: 7px; flex: none; }
 .pp-main { padding-top: 32px; padding-bottom: 32px; line-height: var(--pp-line-h); }
 .pp-foot { padding-top: calc(8.5px - 0.375em); padding-bottom: 32px; line-height: var(--pp-line-h); }
 .pp-card { line-height: 1.5; }
@@ -277,7 +282,7 @@ ol.pp-names li::before { content: counter(pp-name, decimal-leading-zero); flex: 
 
 .pp-main > p, .pp-stack > p, .pp-stack > header > *, .pp-main > header > *, .pp-grid > section > h2, .pp-grid > section > p, .pp-hero-copy > *:not(.pp-tour), .pp-tour-text { margin-top: 0; margin-bottom: 0; line-height: var(--pp-line-h); }
 .pp-main > p, .pp-stack > p, .pp-grid > section > p, .pp-hero-copy > p, .pp-tour-text,
-.pp-top .pp-brand, .pp-top .pp-link, .pp-stack > .pp-back, .pp-stack > .pp-danger { position: relative; top: calc(8.5px - 0.375em); }
+.pp-top .pp-brand, .pp-stack > .pp-back, .pp-stack > .pp-danger { position: relative; top: calc(8.5px - 0.375em); }
 .pp-stack > header > *, .pp-main > header > *, .pp-grid > section > h2, .pp-hero h1 { position: relative; top: calc(8.5px - 0.33em); }
 .pp-stack > .pp-back, .pp-stack > .pp-danger { height: 64px; min-height: 0; padding: 32px 0 0; line-height: var(--pp-line-h); margin-top: -32px; text-decoration: none; }
 

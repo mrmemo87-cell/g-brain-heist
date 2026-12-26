@@ -121,7 +121,7 @@ export default function PaperApp() {
         <PaperTour compact />
         <div style={{ height: "32px" }} />
         <PaperSetup first email={session.user.email ?? ""} initial={{ teacherName: String(session.user.user_metadata?.["full_name"] ?? ""), schoolName: "", logoUrl: null, paperSize: guessPaperSize(navigator.language) }}
-          onSaved={(p) => { setProfile(p); go({ name: "home" }); }} />
+          onSaved={(p) => { setProfile(p); go({ name: "home" }); }} onSignOut={() => void supabase.auth.signOut()} />
       </PaperShell>
     );
   }
@@ -131,6 +131,7 @@ export default function PaperApp() {
     <PaperShell profile={profile} nav={nav}>
       {route.name === "home" && <PaperHome nav={nav} />}
       {route.name === "settings" && <PaperSetup email={session.user.email ?? ""} initial={profile} onSaved={(p) => { setProfile(p); go({ name: "home" }); }} onCancel={() => go({ name: "home" })}
+        onSignOut={() => { go({ name: "home" }); void supabase.auth.signOut(); }}
         onDeleted={(accountDeleted) => { setGone(accountDeleted ? "account" : "paper"); go({ name: "home" }); }} />}
       {route.name === "class" && <PaperClassView key={route.id} classId={route.id} nav={nav} />}
       {route.name === "quiz" && <PaperQuizView key={route.id} quizId={route.id} profile={profile} nav={nav} />}
@@ -146,11 +147,10 @@ function PaperShell({ children, profile, nav }: { children: React.ReactNode; pro
     <div className="pp">
       <header className="pp-top">
         <button type="button" className="pp-brand" onClick={() => nav?.go({ name: "home" })} disabled={!nav} aria-label="Brains Heist Paper, home">
-          Brains Heist · <b>Paper</b>
+          <img src="/logo.png" alt="" width="38" height="40" /> <span>Brains Heist · <b>Paper</b></span>
         </button>
         {profile && nav && (
           <div className="pp-top-right">
-            <button type="button" className="pp-link" onClick={() => void supabase.auth.signOut()}>Sign out</button>
             <button type="button" className="pp-me" onClick={() => nav.go({ name: "settings" })} aria-label={`Your details: ${profile.teacherName}`} title={profile.teacherName}>
               {profile.logoUrl
                 ? <img src={profile.logoUrl} alt="" onError={(e) => { e.currentTarget.replaceWith(document.createTextNode(initials(profile.teacherName))); }} />

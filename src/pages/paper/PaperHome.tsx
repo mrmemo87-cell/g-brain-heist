@@ -13,7 +13,7 @@ import {
 } from "../../../services/paperQuizService";
 import type { PaperNav } from "./PaperApp";
 import { BubbleMeter, PenTick, SheetStack } from "./PaperArt";
-import { firstQuizSteps } from "../../lib/paperGuide";
+import { firstQuizSteps, newQuizTitle } from "../../lib/paperGuide";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -49,7 +49,7 @@ export default function PaperHome({ nav }: { nav: PaperNav }) {
     if (!classId) return;
     setBusy(true); setError("");
     try {
-      const q = await createPaperQuiz(classId, "New quiz");
+      const q = await createPaperQuiz(classId, newQuizTitle());
       nav.go({ name: "quiz", id: q.id });
     } catch (e) { setError(paperErrorMessage(e)); setBusy(false); }
   };

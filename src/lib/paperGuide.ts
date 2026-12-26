@@ -16,3 +16,6 @@ export const initials = (name: string): string => {
   const pair = words.length > 1 ? `${words[0][0]}${words[words.length - 1][0]}` : (words[0] ?? "").slice(0, 2);
   return pair.toUpperCase() || "ME";
 };
+
+/** The name a quiz starts with, so a list of quizzes can be told apart before they are renamed: "Quiz 26 Dec". */
+export const newQuizTitle = (now = new Date()): string => `Quiz ${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(now)}`;

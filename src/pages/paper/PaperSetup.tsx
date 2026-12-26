@@ -1,12 +1,13 @@
 import React, { useState } from "react";
 import { deletePaperAccount, paperErrorMessage, savePaperProfile, uploadPaperLogo, type PaperProfile, type PaperSize } from "../../../services/paperQuizService";
 
-export default function PaperSetup({ initial, first, email, onSaved, onCancel, onDeleted }: {
+export default function PaperSetup({ initial, first, email, onSaved, onCancel, onSignOut, onDeleted }: {
   initial: PaperProfile;
   first?: boolean;
   email: string;
   onSaved: (profile: PaperProfile) => void;
   onCancel?: () => void;
+  onSignOut?: () => void;
   onDeleted?: (accountDeleted: boolean) => void;
 }) {
   const [teacherName, setTeacherName] = useState(initial.teacherName);
@@ -68,6 +69,7 @@ export default function PaperSetup({ initial, first, email, onSaved, onCancel, o
         {onCancel && <button type="button" className="pp-btn" onClick={onCancel}>Cancel</button>}
       </div>
     </form>
+    {onSignOut && <button type="button" className="pp-back" onClick={onSignOut}>{first ? `Not ${email}? Sign out` : "Sign out"}</button>}
     {onDeleted && <DeleteAccount onDeleted={onDeleted} />}
     </div>
   );
