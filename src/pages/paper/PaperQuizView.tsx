@@ -47,6 +47,9 @@ const asAnswerKey = (questions: PaperQuestion[]): PaperQuestion[] => questions.m
   return { ...t, text: q.text, options: t.options.map((o, k) => o || LETTERS[k]) };
 });
 
+const SIDES_KEY = "bh-paper-both-sides";
+const readBothSides = (): boolean => { try { return localStorage.getItem(SIDES_KEY) === "1"; } catch { return false; } };
+
 export default function PaperQuizView({ quizId, profile, nav }: { quizId: string; profile: PaperProfile; nav: PaperNav }) {
   const [quiz, setQuiz] = useState<PaperQuiz | null | undefined>(undefined);
   const [draft, setDraft] = useState<Draft>({ title: "", questions: [], keyOnly: false });
@@ -56,6 +59,7 @@ export default function PaperQuizView({ quizId, profile, nav }: { quizId: string
   const [students, setStudents] = useState<PaperStudent[]>([]);
   const [results, setResults] = useState<PaperResult[]>([]);
   const [printed, setPrinted] = useState(false);
+  const [bothSides, setBothSides] = useState(readBothSides);
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState<"idle" | "saving" | "saved">("idle");
   const [error, setError] = useState("");
@@ -172,7 +176,7 @@ export default function PaperQuizView({ quizId, profile, nav }: { quizId: string
       if (!saved) { closePaperPrint(win); return; }
       const sheets = mode === "questions" ? [] : await ensurePaperSheets(saved.id, active.map((s) => s.id));
       if (sheets.length) setPrinted(true);
-      await renderPaperPrint(win, { mode, profile, cls, quiz: saved, students: active, sheets, questionCopies: active.length || 30 });
+      await renderPaperPrint(win, { mode, profile, cls, quiz: saved, students: active, sheets, questionCopies: active.length || 30, bothSides });
     } catch (e) {
       closePaperPrint(win);
       setError(paperErrorMessage(e, "The sheets could not be prepared. Try again."));
@@ -297,6 +301,16 @@ export default function PaperQuizView({ quizId, profile, nav }: { quizId: string
         ) : (
           <p className="pp-muted">Every student in {cls?.name} gets a sheet with their name and a QR code. Reprinting gives the same sheets.</p>
         )}
+        <div className="pp-seg" role="group" aria-label="How your printer prints">
+          {[false, true].map((both) => (
+            <button key={String(both)} type="button" aria-pressed={bothSides === both} className={bothSides === both ? "is-on" : ""}
+              onClick={() => { setBothSides(both); try { localStorage.setItem(SIDES_KEY, both ? "1" : "0"); } catch { /* remembered only for now */ } }}>
+              {both ? "Both sides" : "One side"}</button>
+          ))}
+        </div>
+        <p className="pp-muted pp-small">{bothSides
+          ? "Each student starts on a new piece of paper, and answer sheets get their own, so some backs are left blank."
+          : "Make sure two-sided printing is off on your printer, or two students will share one piece of paper."}</p>
         <div className="pp-print-options">
           {draft.keyOnly ? (
             <button type="button" className="pp-btn pp-btn-primary" disabled={busy || problems.length > 0} onClick={() => void print("sheets")}>Answer sheet for each student</button>

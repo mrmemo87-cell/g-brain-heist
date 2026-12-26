@@ -6,7 +6,7 @@
 import { registerPlugin } from '@capacitor/core';
 
 interface PaperPrintPlugin {
-  printHtml(options: { html: string; name: string; paper: 'a4' | 'letter' }): Promise<void>;
+  printHtml(options: { html: string; name: string; paper: 'a4' | 'letter'; bothSides: boolean }): Promise<void>;
 }
 const PaperPrint = registerPlugin<PaperPrintPlugin>('PaperPrint');
 
@@ -49,7 +49,7 @@ export function printFrameState(doc: Document): { state: 'working' | 'ready' } |
 const pause = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
 
 /** Waits for the pages in the frame to be ready, then opens Android's print screen with them. */
-export async function printFromFrame(win: Window, name: string, paper: 'a4' | 'letter', timeoutMs = 90_000): Promise<void> {
+export async function printFromFrame(win: Window, name: string, paper: 'a4' | 'letter', bothSides = false, timeoutMs = 90_000): Promise<void> {
   try {
     const started = Date.now();
     for (;;) {
@@ -63,7 +63,7 @@ export async function printFromFrame(win: Window, name: string, paper: 'a4' | 'l
     const pictures = Array.from(win.document.images).filter((image) => !image.complete);
     await Promise.race([Promise.all(pictures.map((image) => new Promise<void>((resolve) => { image.onload = image.onerror = () => resolve(); }))), pause(6000)]);
     const html = `<!doctype html>${win.document.documentElement.outerHTML}`;
-    await PaperPrint.printHtml({ html, name: name.trim().slice(0, 80) || 'Brains Heist Paper', paper });
+    await PaperPrint.printHtml({ html, name: name.trim().slice(0, 80) || 'Brains Heist Paper', paper, bothSides });
   } finally {
     closePrintFrame(win);
   }
