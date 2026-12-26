@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { firstQuizSteps, initials } from "../src/lib/paperGuide";
+import { firstQuizSteps, initials, newQuizTitle } from "../src/lib/paperGuide";
 
 const none = { classes: 0, students: 0, quizzes: 0, printed: 0, marked: 0 };
 const next = (have: typeof none) => firstQuizSteps(have).findIndex((s) => !s.done);
@@ -20,4 +20,8 @@ test("the round button shows two letters from the teacher's name", () => {
   assert.equal(initials("Aigerim"), "AI");
   assert.equal(initials("  "), "ME");
   assert.equal(initials("Айгерим Асанова"), "АА");
+});
+
+test("a new quiz is named after its day, so two quizzes can be told apart", () => {
+  assert.equal(newQuizTitle(new Date(2026, 11, 26, 10)), "Quiz 26 Dec");
 });

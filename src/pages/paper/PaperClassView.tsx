@@ -20,6 +20,7 @@ import {
   type PaperResult,
   type PaperStudent,
 } from "../../../services/paperQuizService";
+import { newQuizTitle } from "../../lib/paperGuide";
 import type { PaperNav } from "./PaperApp";
 
 export default function PaperClassView({ classId, nav }: { classId: string; nav: PaperNav }) {
@@ -81,7 +82,7 @@ export default function PaperClassView({ classId, nav }: { classId: string; nav:
               <thead>
                 <tr>
                   <th scope="col">Student</th>
-                  {book.quizzes.map((q) => <th key={q.id} scope="col"><button type="button" className="pp-inline" onClick={() => nav.go({ name: "quiz", id: q.id })}>{q.title}</button></th>)}
+                  {book.quizzes.map((q) => <th key={q.id} scope="col"><button type="button" className="pp-inline" onClick={() => nav.go({ name: "quiz", id: q.id })}>{q.title}</button><small>out of {q.questions.length}</small></th>)}
                   <th scope="col">Average</th>
                 </tr>
               </thead>
@@ -89,7 +90,7 @@ export default function PaperClassView({ classId, nav }: { classId: string; nav:
                 {book.rows.map((row) => (
                   <tr key={row.student.id}>
                     <th scope="row">{row.student.fullName}</th>
-                    {row.scores.map((sc, i) => <td key={book.quizzes[i].id}>{sc ? <span className="pp-score">{sc.correct}/{sc.total}</span> : <span className="pp-muted" aria-label="Not marked">–</span>}</td>)}
+                    {row.scores.map((sc, i) => <td key={book.quizzes[i].id}>{sc ? <span className="pp-score" aria-label={`${sc.correct} out of ${sc.total}`}>{sc.correct}</span> : <span className="pp-muted" aria-label="Not marked">–</span>}</td>)}
                     <td>{row.average !== null ? <span className="pp-score">{row.average}%</span> : <span className="pp-muted" aria-label="No marks">–</span>}</td>
                   </tr>
                 ))}
@@ -165,7 +166,7 @@ export default function PaperClassView({ classId, nav }: { classId: string; nav:
 
       <section className="pp-card">
         <div className="pp-title-row"><h2>Quizzes for {cls.name}</h2>
-          <button type="button" className="pp-btn pp-btn-primary" disabled={busy} onClick={() => void run(async () => { const q = await createPaperQuiz(cls.id, "New quiz"); nav.go({ name: "quiz", id: q.id }); })}>New quiz</button>
+          <button type="button" className="pp-btn pp-btn-primary" disabled={busy} onClick={() => void run(async () => { const q = await createPaperQuiz(cls.id, newQuizTitle()); nav.go({ name: "quiz", id: q.id }); })}>New quiz</button>
         </div>
         {quizzes.length === 0 && <p className="pp-muted">No quizzes yet.</p>}
         <ul className="pp-list">

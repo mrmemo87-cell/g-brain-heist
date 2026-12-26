@@ -1,6 +1,6 @@
 // Brains Heist Paper: free paper quizzes marked by the teacher's phone. Routes: /paper, /paper/settings,
 // /paper/class/:id, /paper/quiz/:id and /paper/quiz/:id/scan (all registered in index.tsx).
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
 import { arrivedFromPasswordReset, supabase } from "../../../services/supabaseClient";
@@ -13,10 +13,14 @@ import PaperClassView from "./PaperClassView";
 import PaperQuizView from "./PaperQuizView";
 import PaperScanView from "./PaperScanView";
 import { PaperTour } from "./PaperArt";
+import { useRuledPage } from "./useRuledPage";
 import { initials } from "../../lib/paperGuide";
 import "@fontsource-variable/bricolage-grotesque/index.css";
 import "@fontsource/caveat/700.css";
 import "@fontsource/ibm-plex-mono/500.css";
+import "@fontsource/ibm-plex-sans/400.css";
+import "@fontsource/ibm-plex-sans/500.css";
+import "@fontsource/ibm-plex-sans/600.css";
 import "./paper.css";
 
 export type PaperRoute =
@@ -115,9 +119,9 @@ export default function PaperApp() {
           <p className="pp-scribble">Here is how it works</p>
         </header>
         <PaperTour compact />
-        <div style={{ height: "1.35rem" }} />
+        <div style={{ height: "32px" }} />
         <PaperSetup first email={session.user.email ?? ""} initial={{ teacherName: String(session.user.user_metadata?.["full_name"] ?? ""), schoolName: "", logoUrl: null, paperSize: guessPaperSize(navigator.language) }}
-          onSaved={(p) => { setProfile(p); go({ name: "home" }); }} />
+          onSaved={(p) => { setProfile(p); go({ name: "home" }); }} onSignOut={() => void supabase.auth.signOut()} />
       </PaperShell>
     );
   }
@@ -127,6 +131,7 @@ export default function PaperApp() {
     <PaperShell profile={profile} nav={nav}>
       {route.name === "home" && <PaperHome nav={nav} />}
       {route.name === "settings" && <PaperSetup email={session.user.email ?? ""} initial={profile} onSaved={(p) => { setProfile(p); go({ name: "home" }); }} onCancel={() => go({ name: "home" })}
+        onSignOut={() => { go({ name: "home" }); void supabase.auth.signOut(); }}
         onDeleted={(accountDeleted) => { setGone(accountDeleted ? "account" : "paper"); go({ name: "home" }); }} />}
       {route.name === "class" && <PaperClassView key={route.id} classId={route.id} nav={nav} />}
       {route.name === "quiz" && <PaperQuizView key={route.id} quizId={route.id} profile={profile} nav={nav} />}
@@ -136,15 +141,16 @@ export default function PaperApp() {
 }
 
 function PaperShell({ children, profile, nav }: { children: React.ReactNode; profile?: PaperProfile; nav?: PaperNav }) {
+  const page = useRef<HTMLElement>(null);
+  useRuledPage(page);
   return (
     <div className="pp">
       <header className="pp-top">
         <button type="button" className="pp-brand" onClick={() => nav?.go({ name: "home" })} disabled={!nav} aria-label="Brains Heist Paper, home">
-          Brains Heist · <b>Paper</b>
+          <img src="/logo.png" alt="" width="38" height="40" /> <span>Brains Heist · <b>Paper</b></span>
         </button>
         {profile && nav && (
           <div className="pp-top-right">
-            <button type="button" className="pp-link" onClick={() => void supabase.auth.signOut()}>Sign out</button>
             <button type="button" className="pp-me" onClick={() => nav.go({ name: "settings" })} aria-label={`Your details: ${profile.teacherName}`} title={profile.teacherName}>
               {profile.logoUrl
                 ? <img src={profile.logoUrl} alt="" onError={(e) => { e.currentTarget.replaceWith(document.createTextNode(initials(profile.teacherName))); }} />
@@ -153,7 +159,7 @@ function PaperShell({ children, profile, nav }: { children: React.ReactNode; pro
           </div>
         )}
       </header>
-      <main className="pp-main">{children}</main>
+      <main className="pp-main" ref={page}>{children}</main>
       <footer className="pp-foot">Free forever · Made by a teacher · <a href="/privacy.html#paper">Privacy</a> · <a href="mailto:support@brainsheist.com">support@brainsheist.com</a></footer>
     </div>
   );
