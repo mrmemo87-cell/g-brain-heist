@@ -27,7 +27,8 @@ export const BOOKLET_PRINT_CSS = `
   .question-pack { width:210mm; padding:16mm; background:white; }
   .question-page { padding:16mm; }
   .question-page-body { height:265mm; display:flow-root; overflow-wrap:anywhere; }
-  .question-pack header,.question-page header { position:relative; display:flex; flex-direction:column; gap:6px; border-bottom:1px solid #d4d9e0; padding:0 23mm 12px 0; min-height:20mm; }
+  .question-pack header,.question-page header { position:relative; display:flex; flex-direction:column; gap:6px; border-bottom:1px solid #d4d9e0; padding:0 23mm 12px 18mm; min-height:20mm; }
+  .pack-product { position:absolute; left:0; top:0; width:14mm; height:15mm; object-fit:contain; }
   .pack-logo { position:absolute; right:0; top:0; width:18mm; height:18mm; object-fit:contain; }
   .question-pack h1,.question-page h1 { font-size:24px; margin:20px 0 8px; }
   .pack-meta,.pack-instruction { font-size:12px; }

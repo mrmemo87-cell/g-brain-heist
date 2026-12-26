@@ -3,6 +3,7 @@
 
 import { LAYOUT, type ScanSession, type ScanSheet } from "../src/lib/paperScan/layout";
 import { isNativeApp } from "../src/lib/nativePlatform";
+import { PRODUCT_LOGO_PRINT } from "../src/lib/productLogoPrint";
 import { closePrintFrame, isPrintFrame, openPrintFrame, printFromFrame } from "../src/native/paperPrint";
 import { DEFAULT_BOOKLET_PRINT_SETTINGS } from "../src/lib/paperScan/printBooklets";
 import { escapeSchoolDocumentHtml as escape } from "../src/lib/schoolDocument";
@@ -141,6 +142,7 @@ const REPORT_CSS = `
 .page{width:210mm;min-height:297mm;margin:12px auto;padding:14mm 14mm 16mm;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.12)}
 header.r{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #172438;padding-bottom:4mm;margin-bottom:5mm}
 header.r .who{display:flex;align-items:center;gap:4mm}header.r img{max-height:16mm;max-width:30mm;object-fit:contain}
+header.r .bh{display:flex;align-items:center;gap:2.5mm}header.r .bh img{height:11mm}
 header.r b{font-size:12pt}header.r span{display:block;font-size:9.5pt;color:#53637d}
 h1{font-size:19pt;margin:0 0 1mm}p.meta{margin:0 0 5mm;font-size:10pt;color:#53637d}
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm;margin-bottom:6mm}.tile{border:1px solid #d6e1f0;border-radius:3mm;padding:3mm}
@@ -172,7 +174,7 @@ export function renderPaperReport(
   const reteach = stats.filter((s) => s.reteach);
   const date = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   const logo = profile.logoUrl ? `<img src="${escape(profile.logoUrl)}" alt="">` : "";
-  const head = `<header class="r"><div class="who">${logo}<div><b>${escape(profile.schoolName || "")}</b><span>${escape(profile.teacherName)} · ${escape(cls.name)}</span></div></div><span>${escape(date)}</span></header>`;
+  const head = `<header class="r"><div class="who">${logo}<div><b>${escape(profile.schoolName || "")}</b><span>${escape(profile.teacherName)} · ${escape(cls.name)}</span></div></div><div class="bh"><img src="${PRODUCT_LOGO_PRINT}" alt=""><div><b>Brains Heist Paper</b><span>${escape(date)}</span></div></div></header>`;
 
   const studentRows = [...listed]
     .sort((a, b) => a.sortOrder - b.sortOrder || a.fullName.localeCompare(b.fullName))

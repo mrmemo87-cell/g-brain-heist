@@ -24,6 +24,7 @@ import {
   normalizeBrandLogoUrl,
   PRODUCT_LOGO_URL,
 } from "../src/lib/schoolBranding";
+import { PRODUCT_LOGO_PRINT } from "../src/lib/productLogoPrint";
 const text = (x: number, y: number, value: string, size = 20, weight = 400) =>
   `<text x="${x}" y="${y}" font-size="${size}" font-weight="${weight}" fill="#172438">${escape(value)}</text>`;
 const short = (s: string, n: number) =>
@@ -65,7 +66,8 @@ export function buildBubbleSheetSvg(
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${LAYOUT.width} ${LAYOUT.height}" width="210mm" height="297mm" role="img" aria-label="Answer sheet for ${escape(sheet.studentName)}" style="font-family:Arial,sans-serif;background:white">
  <rect width="1000" height="1414" fill="white"/>
  ${LAYOUT.markers.map((p) => `<rect x="${p.x - 10}" y="${p.y - 10}" width="20" height="20" fill="black"/>`).join("")}
- ${text(90, 115, "BRAINS HEIST", 22, 800)}${text(90, 152, short(schoolName, 44), 19)}
+ <image href="${PRODUCT_LOGO_PRINT}" x="90" y="92" width="62" height="66" preserveAspectRatio="xMidYMid meet"/>
+ ${text(166, 118, "BRAINS HEIST", 24, 800)}${text(166, 149, short(schoolName, 44), 19)}
  ${schoolLogo ? `<image href="${escape(schoolLogo)}" x="620" y="90" width="90" height="90" preserveAspectRatio="xMidYMid meet"/>` : ""}
  ${text(90, 181, "Answer sheet", 15, 700)}
  ${text(90, 210, short(packet.assignment.title, 35), 29, 700)}
@@ -120,7 +122,7 @@ export function renderSheetPrintWindow(
       month: "short",
       year: "numeric",
     });
-    return `<section class="question-pack"><header>${badge}<strong>BRAINS HEIST</strong><span>${escape(schoolName)}</span></header><h1>${escape(packet.assignment.title)}</h1><p class="pack-meta">${escape(packet.code)} · Questions · ${packet.questions.length} items · ${escape(testDate)}${booklet ? ` · Booklet ${escape(booklet)}` : ""}</p><p class="pack-name">Name: ${escape(name)}${name ? "" : "____________________________"}</p><p class="pack-instruction">${escape(packet.assignment.instructions?.trim() || (includeQuestions ? "Write your answers on the matching QR bubble sheet." : "Follow your teacher’s instructions for answering."))}</p>${questionsHtml(packet.questions.map((q) => ({ ...q, options: frozen.has(q.questionId) ? frozen.get(q.questionId)!.map((text) => paperOptions(q).find((o) => o.text === text) || { text }) : paperOptions(q), optionOrderPolicy: "assignment-balanced-v1" as const })))}</section>`;
+    return `<section class="question-pack"><header><img class="pack-product" src="${PRODUCT_LOGO_PRINT}" alt="Brains Heist logo"><strong>BRAINS HEIST</strong><span>${escape(schoolName)}</span>${badge}</header><h1>${escape(packet.assignment.title)}</h1><p class="pack-meta">${escape(packet.code)} · Questions · ${packet.questions.length} items · ${escape(testDate)}${booklet ? ` · Booklet ${escape(booklet)}` : ""}</p><p class="pack-name">Name: ${escape(name)}${name ? "" : "____________________________"}</p><p class="pack-instruction">${escape(packet.assignment.instructions?.trim() || (includeQuestions ? "Write your answers on the matching QR bubble sheet." : "Follow your teacher’s instructions for answering."))}</p>${questionsHtml(packet.questions.map((q) => ({ ...q, options: frozen.has(q.questionId) ? frozen.get(q.questionId)!.map((text) => paperOptions(q).find((o) => o.text === text) || { text }) : paperOptions(q), optionOrderPolicy: "assignment-balanced-v1" as const })))}</section>`;
   };
   let content = "";
   if (questionsOnlyCopies) {
@@ -205,7 +207,7 @@ export function renderSheetPrintWindow(
         visuals
           .filter((element) => sourceOf(element) === src)
           .forEach((element) => {
-            if (element.matches("svg image, .pack-logo")) {
+            if (element.matches("svg image, .pack-logo, .pack-product")) {
               missingLogo = true;
               element.remove();
             } else missingQuestion = true;
