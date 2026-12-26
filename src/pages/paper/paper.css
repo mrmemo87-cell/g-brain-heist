@@ -11,6 +11,7 @@
   --pp-ink: #1b1f24;
   --pp-muted: #4a5560;
   --pp-line: #c9d3df;
+  --pp-line-h: 32px;
   --pp-pen: #c8102e;
   --pp-hi: #ffe66d;
   --pp-stamp: #1f3a8a;
@@ -28,7 +29,7 @@
   flex-direction: column;
   color: var(--pp-ink);
   background-color: var(--pp-paper);
-  background-image: repeating-linear-gradient(var(--pp-paper) 0 31px, var(--pp-rule) 31px 32px);
+  background-image: repeating-linear-gradient(var(--pp-paper) 0 25px, var(--pp-rule) 25px 26px, var(--pp-paper) 26px 32px);
   font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   font-size: 16px;
   line-height: 1.5;
@@ -254,6 +255,65 @@ ol.pp-names li::before { content: counter(pp-name, decimal-leading-zero); flex: 
 
 .pp-delete { border-color: var(--pp-pen); }
 .pp-delete input { max-width: 14rem; }
+
+/*
+ * On the line. Everything written straight on the ruled page (not on a sheet) sits on a ruled line.
+ *  - Every block is a whole number of 32px lines tall, and gaps are whole lines too.
+ *  - The rule is drawn 25px down each line. In a 32px line box the letters' feet are at
+ *    16px + k * font-size, where k comes from the font (0.375 IBM Plex, 0.33 Bricolage and Caveat),
+ *    so `top` moves them the last few pixels down or up onto the rule, whatever the text size.
+ *  - Sheets can be any height: useRuledPage.ts tops up the space under each to the next line.
+ */
+.pp-top { height: 64px; padding-top: 0; padding-bottom: 0; flex-wrap: nowrap; }
+.pp-top .pp-brand, .pp-top .pp-link { height: 64px; padding-top: 32px; line-height: var(--pp-line-h); white-space: nowrap; }
+.pp-top .pp-link { text-decoration: none; }
+.pp-main { padding-top: 32px; padding-bottom: 32px; line-height: var(--pp-line-h); }
+.pp-foot { padding-top: calc(8.5px - 0.375em); padding-bottom: 32px; line-height: var(--pp-line-h); }
+.pp-card { line-height: 1.5; }
+.pp-stack, .pp-hero { gap: 32px; }
+.pp-hero { padding-top: 0; column-gap: 2.5rem; }
+.pp-grid { gap: 32px 2.2rem; }
+.pp-sheets { margin-top: 0; margin-bottom: 0; }
+
+.pp-main > p, .pp-stack > p, .pp-stack > header > *, .pp-main > header > *, .pp-grid > section > h2, .pp-grid > section > p, .pp-hero-copy > *:not(.pp-tour), .pp-tour-text { margin-top: 0; margin-bottom: 0; line-height: var(--pp-line-h); }
+.pp-main > p, .pp-stack > p, .pp-grid > section > p, .pp-hero-copy > p, .pp-tour-text,
+.pp-top .pp-brand, .pp-top .pp-link, .pp-stack > .pp-back, .pp-stack > .pp-danger { position: relative; top: calc(8.5px - 0.375em); }
+.pp-stack > header > *, .pp-main > header > *, .pp-grid > section > h2, .pp-hero h1 { position: relative; top: calc(8.5px - 0.33em); }
+.pp-stack > .pp-back, .pp-stack > .pp-danger { height: 64px; min-height: 0; padding: 32px 0 0; line-height: var(--pp-line-h); margin-top: -32px; text-decoration: none; }
+
+.pp-hero h1 { font-size: 2.1rem; }
+.pp-hero h1 em { font-size: 1.1em; line-height: var(--pp-line-h); }
+.pp-tour { margin-top: 32px; }
+.pp-tour-stage { height: 192px; }
+.pp-tour-text { min-height: 96px; }
+.pp-tour-steps { height: 64px; margin-top: 0; padding-top: 14px; }
+.pp-tour.is-compact .pp-tour-stage { height: 160px; }
+
+/* Register rows on the page: the name on one line, its detail on the next, and the page's own rules under them. */
+.pp-grid .pp-list { margin-top: 0; }
+.pp-grid .pp-list li { border-bottom: 0; }
+.pp-grid .pp-row { height: 64px; min-height: 0; padding-top: 0; padding-bottom: 0; align-items: flex-start; line-height: var(--pp-line-h); }
+.pp-grid .pp-row > span:first-child { position: relative; top: calc(8.5px - 0.375em); min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pp-grid .pp-row small { position: relative; top: 1px; line-height: var(--pp-line-h); overflow: hidden; text-overflow: ellipsis; }
+.pp-grid .pp-row::before { top: calc(8.5px - 0.375em); }
+.pp-grid .pp-row > span:last-child { position: relative; top: calc(8.5px - 0.375em); }
+.pp-grid .pp-row > .pp-pen { top: calc(8.5px - 0.33em); line-height: var(--pp-line-h); }
+.pp-grid .pp-row > .pp-stamp { top: 4px; line-height: 1.4; }
+.pp-grid .pp-inline-form { margin-top: 0; gap: 0 0.6rem; }
+.pp-grid .pp-inline-form > :not(.pp-sr) { height: 48px; min-height: 0; margin: 8px 0; }
+
+/* Register rows on a sheet: names and marks are written on their line, not floating between two. */
+.pp-names li { align-items: flex-end; padding: 0; min-height: 48px; }
+ol.pp-names li::before { line-height: 24px; margin-bottom: -5px; }
+.pp-names li > span:first-of-type { padding-top: 10px; margin-bottom: -3px; }
+.pp-names li .pp-row-actions .pp-inline { display: inline-flex; align-items: flex-end; height: 44px; padding-top: 0; padding-bottom: 0; margin-bottom: -3px; text-decoration: none; }
+.pp-names li .pp-inline-form { padding: 6px 0; }
+.pp-marks li { align-items: end; }
+.pp-marks li > * { margin-bottom: -3px; }
+.pp-marks li::before { line-height: 24px; margin-bottom: -5px; }
+.pp-marks li .pp-inline { display: inline-flex; align-items: flex-end; padding-bottom: 0; text-decoration: none; }
+.pp-book tbody th, .pp-book tbody td { vertical-align: bottom; padding-top: 0.8rem; padding-bottom: 0; line-height: 24px; }
+.pp-book tbody th { padding-bottom: 0; }
 
 @media (max-width: 560px) {
   .pp-marks li { grid-template-columns: 1.7rem 1fr auto; }

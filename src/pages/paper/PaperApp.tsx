@@ -1,6 +1,6 @@
 // Brains Heist Paper: free paper quizzes marked by the teacher's phone. Routes: /paper, /paper/settings,
 // /paper/class/:id, /paper/quiz/:id and /paper/quiz/:id/scan (all registered in index.tsx).
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
 import { arrivedFromPasswordReset, supabase } from "../../../services/supabaseClient";
@@ -13,10 +13,14 @@ import PaperClassView from "./PaperClassView";
 import PaperQuizView from "./PaperQuizView";
 import PaperScanView from "./PaperScanView";
 import { PaperTour } from "./PaperArt";
+import { useRuledPage } from "./useRuledPage";
 import { initials } from "../../lib/paperGuide";
 import "@fontsource-variable/bricolage-grotesque/index.css";
 import "@fontsource/caveat/700.css";
 import "@fontsource/ibm-plex-mono/500.css";
+import "@fontsource/ibm-plex-sans/400.css";
+import "@fontsource/ibm-plex-sans/500.css";
+import "@fontsource/ibm-plex-sans/600.css";
 import "./paper.css";
 
 export type PaperRoute =
@@ -115,7 +119,7 @@ export default function PaperApp() {
           <p className="pp-scribble">Here is how it works</p>
         </header>
         <PaperTour compact />
-        <div style={{ height: "1.35rem" }} />
+        <div style={{ height: "32px" }} />
         <PaperSetup first email={session.user.email ?? ""} initial={{ teacherName: String(session.user.user_metadata?.["full_name"] ?? ""), schoolName: "", logoUrl: null, paperSize: guessPaperSize(navigator.language) }}
           onSaved={(p) => { setProfile(p); go({ name: "home" }); }} />
       </PaperShell>
@@ -136,6 +140,8 @@ export default function PaperApp() {
 }
 
 function PaperShell({ children, profile, nav }: { children: React.ReactNode; profile?: PaperProfile; nav?: PaperNav }) {
+  const page = useRef<HTMLElement>(null);
+  useRuledPage(page);
   return (
     <div className="pp">
       <header className="pp-top">
@@ -153,7 +159,7 @@ function PaperShell({ children, profile, nav }: { children: React.ReactNode; pro
           </div>
         )}
       </header>
-      <main className="pp-main">{children}</main>
+      <main className="pp-main" ref={page}>{children}</main>
       <footer className="pp-foot">Free forever · Made by a teacher · <a href="/privacy.html#paper">Privacy</a> · <a href="mailto:support@brainsheist.com">support@brainsheist.com</a></footer>
     </div>
   );
