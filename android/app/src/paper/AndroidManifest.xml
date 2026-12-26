@@ -5,11 +5,19 @@
     <application>
         <!-- The IELTS streak widget belongs to the main app only. -->
         <receiver android:name="com.brainsheist.app.BlazeWidgetProvider" tools:node="remove" />
+        <!-- No reminders in Paper: nothing to restore after a restart. -->
+        <receiver android:name="com.capacitorjs.plugins.localnotifications.LocalNotificationRestoreReceiver" tools:node="remove" />
     </application>
 
     <!-- No speaking practice and nothing to buy: the app asks only for the camera (to scan sheets) and internet. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" tools:node="remove" />
     <uses-permission android:name="com.android.vending.BILLING" tools:node="remove" />
+    <!-- Brought in by shared libraries for reminders and tap effects that Paper does not have. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" tools:node="remove" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" tools:node="remove" />
+    <uses-permission android:name="android.permission.VIBRATE" tools:node="remove" />
     <uses-feature android:name="android.hardware.microphone" tools:node="remove" />
 </manifest>
