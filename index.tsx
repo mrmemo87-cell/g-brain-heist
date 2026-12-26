@@ -801,7 +801,8 @@ if (!rootElement) {
 const root = ReactDOM.createRoot(rootElement);
 
 // Anonymous visitor counts for the superadmin Site Visitors tab (main site only, signed-out browsers only).
-if (!isDemoMode() && !isMissingSupabaseConfig) {
+// Never in the Paper app: its Google Play data safety form says it has no analytics.
+if (!isDemoMode() && !isMissingSupabaseConfig && !IS_PAPER_APP) {
   startSiteVisitTracking(async () => Boolean((await supabase.auth.getSession()).data.session));
 }
 
