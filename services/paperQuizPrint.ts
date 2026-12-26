@@ -5,7 +5,6 @@ import { LAYOUT, type ScanSession, type ScanSheet } from "../src/lib/paperScan/l
 import { isNativeApp } from "../src/lib/nativePlatform";
 import { PRODUCT_LOGO_PRINT } from "../src/lib/productLogoPrint";
 import { closePrintFrame, isPrintFrame, openPrintFrame, printFromFrame } from "../src/native/paperPrint";
-import { DEFAULT_BOOKLET_PRINT_SETTINGS } from "../src/lib/paperScan/printBooklets";
 import { escapeSchoolDocumentHtml as escape } from "../src/lib/schoolDocument";
 import type { PaperWorkspace } from "./assignmentPaperService";
 import { openSheetPrintWindow, renderSheetPrintWindow } from "./scanSheetPrintService";
@@ -92,8 +91,24 @@ export function closePaperPrint(win: Window): void {
 }
 
 /** In the app: wait for the pages, then open the phone's print screen. On the website: nothing to do. */
-const sendToPhonePrinter = (win: Window, name: string, paper: PaperProfile["paperSize"]): Promise<void> =>
-  isPrintFrame(win) ? printFromFrame(win, name, paper) : Promise.resolve();
+const sendToPhonePrinter = (win: Window, name: string, paper: PaperProfile["paperSize"], bothSides = false): Promise<void> =>
+  isPrintFrame(win) ? printFromFrame(win, name, paper, bothSides) : Promise.resolve();
+
+/** Answers this short sit two to a row, so a small quiz fits on one page. */
+export const SHORT_ANSWER = 36;
+
+const COMPACT_CSS = `.document-card ol.two-up{display:grid;grid-template-columns:1fr 1fr;column-gap:8mm}`;
+
+/** Puts short answers side by side. Runs before the pages are counted. */
+export function compactAnswers(doc: Document): void {
+  const style = doc.createElement("style");
+  style.textContent = COMPACT_CSS;
+  doc.head.appendChild(style);
+  doc.querySelectorAll<HTMLElement>(".question-pack .document-card ol").forEach((list) => {
+    const items = Array.from(list.children);
+    if (items.length > 1 && items.every((li) => (li.textContent ?? "").trim().length <= SHORT_ANSWER)) list.classList.add("two-up");
+  });
+}
 
 export function renderPaperPrint(
   win: Window,
@@ -105,9 +120,11 @@ export function renderPaperPrint(
     students: PaperStudent[];
     sheets: PaperSheet[];
     questionCopies?: number;
+    /** Printing on both sides of the paper: each student then starts on a new sheet, with blank backs where needed. */
+    bothSides?: boolean;
   },
 ): Promise<void> {
-  const { mode, profile, cls, quiz, students, sheets } = input;
+  const { mode, profile, cls, quiz, students, sheets, bothSides = false } = input;
   const byStudent = new Map(sheets.map((s) => [s.studentId, s]));
   const session: ScanSession = {
     id: quiz.id,
@@ -126,10 +143,11 @@ export function renderPaperPrint(
     profile.logoUrl,
     mode === "booklets",
     mode === "questions" ? Math.max(1, Math.min(200, input.questionCopies ?? students.length)) : 0,
-    DEFAULT_BOOKLET_PRINT_SETTINGS,
+    { keepTogether: true, duplex: bothSides, pagesPerSide: 1 },
     profile.paperSize,
   );
-  return sendToPhonePrinter(win, `${quiz.title} ${cls.name}`, profile.paperSize);
+  compactAnswers(win.document);
+  return sendToPhonePrinter(win, `${quiz.title} ${cls.name}`, profile.paperSize, bothSides);
 }
 
 // ---------------------------------------------------------------------------------------

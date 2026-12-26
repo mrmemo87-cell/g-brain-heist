@@ -28,6 +28,7 @@ public class PaperPrintPlugin extends Plugin {
         final String html = call.getString("html", "");
         final String name = call.getString("name", "Brains Heist Paper");
         final boolean letter = "letter".equals(call.getString("paper", "a4"));
+        final boolean bothSides = Boolean.TRUE.equals(call.getBoolean("bothSides", false));
         final Activity activity = getActivity();
         if (html == null || html.isEmpty() || activity == null) {
             call.reject("There is nothing to print.");
@@ -54,6 +55,8 @@ public class PaperPrintPlugin extends Plugin {
                             PrintAttributes attributes = new PrintAttributes.Builder()
                                 .setMediaSize(letter ? PrintAttributes.MediaSize.NA_LETTER : PrintAttributes.MediaSize.ISO_A4)
                                 .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+                                // A starting choice only: the teacher can still change it on the print screen.
+                                .setDuplexMode(bothSides ? PrintAttributes.DUPLEX_MODE_LONG_EDGE : PrintAttributes.DUPLEX_MODE_NONE)
                                 .build();
                             manager.print(name, finished.createPrintDocumentAdapter(name), attributes);
                             call.resolve(new JSObject());
