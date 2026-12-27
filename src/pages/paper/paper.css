@@ -208,6 +208,18 @@ ol.pp-names li::before { content: counter(pp-name, decimal-leading-zero); flex: 
 .pp-manual { border-width: 2.5px; }
 
 .pp-scan.is-error { border-color: var(--pp-pen); }
+/* A mixed pile sorting itself: one row per quiz, its count in red pen until the pile is finished. */
+.pp-trays { list-style: none; margin: 0.4rem 0 0; padding: 0; }
+.pp-trays li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.75rem; align-items: baseline; padding: 0.7rem 0; border-bottom: 1px solid var(--pp-rule); }
+.pp-trays li:last-child { border-bottom: 0; padding-bottom: 0; }
+.pp-trays .pp-label, .pp-trays .pp-meter { grid-column: 1 / -1; }
+.pp-trays .pp-meter { margin-top: 0.5rem; }
+.pp-trays b { min-width: 0; overflow-wrap: anywhere; }
+.pp-trays .pp-pen { font-size: 1.45rem; line-height: 1; }
+/* A long quiz name must not push the mark under the student. */
+.pp-scan > .pp-title-row { flex-wrap: nowrap; }
+.pp-scan > .pp-title-row > div { min-width: 0; overflow-wrap: anywhere; }
+.pp-scan > .pp-title-row > :last-child { flex: none; }
 .pp-photo { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.4rem; min-width: 0; }
 .pp-photo img { width: 54px; height: 72px; object-fit: cover; border: 1.5px solid var(--pp-ink); background: var(--pp-soft); flex: none; }
 .pp-photo b { min-width: 0; overflow-wrap: anywhere; }

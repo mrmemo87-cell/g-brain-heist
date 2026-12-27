@@ -813,7 +813,7 @@ const router = createBrowserRouter([
     element: <Suspense fallback={<BrainsLoader message="Loading Brains Heist presentation…" />}><PresentationPage /></Suspense>,
   },
   // Brains Heist Paper: the free, standalone paper quiz tool. Handles its own sign-in and screens.
-  ...['/paper', '/paper/settings', '/paper/class/:id', '/paper/quiz/:id', '/paper/quiz/:id/scan'].map((path) => ({
+  ...['/paper', '/paper/settings', '/paper/scan', '/paper/class/:id', '/paper/quiz/:id', '/paper/quiz/:id/scan'].map((path) => ({
     path,
     element: <Suspense fallback={<BrainsLoader message="Loading Brains Heist Paper…" />}><PaperApp /></Suspense>,
   })),

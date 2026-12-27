@@ -89,18 +89,37 @@ export default function PaperHome({ nav }: { nav: PaperNav }) {
 
       {next && (
         <SheetStack>
-          <div className="pp-title-row">
-            <p className="pp-label">{className.get(next.quiz.classId) ?? ""} · {plural(next.quiz.questions.length, "question")}</p>
-            <p className="pp-label">{next.marked} / {next.printed}</p>
-          </div>
-          <h2 style={{ marginTop: "0.3rem" }}>{next.quiz.title}</h2>
-          <BubbleMeter done={next.marked} total={next.printed} label={`${next.marked} of ${next.printed} sheets marked`} />
+          {waiting.length === 1 ? (
+            <>
+              <div className="pp-title-row">
+                <p className="pp-label">{className.get(next.quiz.classId) ?? ""} · {plural(next.quiz.questions.length, "question")}</p>
+                <p className="pp-label">{next.marked} / {next.printed}</p>
+              </div>
+              <h2 style={{ marginTop: "0.3rem" }}>{next.quiz.title}</h2>
+              <BubbleMeter done={next.marked} total={next.printed} label={`${next.marked} of ${next.printed} sheets marked`} />
+            </>
+          ) : (
+            <>
+              <p className="pp-label">One mixed pile is fine</p>
+              <ul className="pp-trays">
+                {waiting.slice(0, 4).map((q) => (
+                  <li key={q.quiz.id}>
+                    <p className="pp-label">{className.get(q.quiz.classId) ?? ""}</p>
+                    <b>{q.quiz.title}</b>
+                    <span className="pp-pen">{q.left} left</span>
+                    <BubbleMeter done={q.marked} total={q.printed} label={`${q.marked} of ${q.printed} sheets marked`} />
+                  </li>
+                ))}
+              </ul>
+              {waiting.length > 4 && <p className="pp-small pp-muted">and {plural(waiting.length - 4, "more quiz", "more quizzes")}</p>}
+            </>
+          )}
           <div className="pp-actions">
-            <button type="button" className="pp-btn pp-btn-primary" onClick={() => nav.go({ name: "scan", id: next.quiz.id })}>
+            <button type="button" className="pp-btn pp-btn-primary" onClick={() => nav.go({ name: "scanAny" })}>
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" /><circle cx="12" cy="12" r="3" /></svg>
-              {next.marked ? `Scan the last ${next.left}` : `Scan ${plural(next.left, "sheet")}`}
+              Scan any sheet
             </button>
-            <button type="button" className="pp-inline" onClick={() => nav.go({ name: "quiz", id: next.quiz.id })}>Open the quiz</button>
+            {waiting.length === 1 && <button type="button" className="pp-inline" onClick={() => nav.go({ name: "quiz", id: next.quiz.id })}>Open the quiz</button>}
           </div>
         </SheetStack>
       )}
