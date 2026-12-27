@@ -108,6 +108,35 @@ jobs:
           path: ${{ matrix.apk }}
           retention-days: 14
 
+      - name: Live-update test (manual runs with a paper-live-<name> channel only)
+        # Puts this test app on the channel's release (fixed phone link below), then publishes the same code as a
+        # NEWER build to the channel. Opening the test app should show "Updating BH Paper…", restart, and show
+        # the newer build number in the footer.
+        # https://github.com/<repo>/releases/download/<channel>/brains-heist-paper-test.apk
+        if: matrix.app == 'paper' && github.event_name == 'workflow_dispatch' && inputs.update_channel != '' && inputs.update_channel != 'paper-live'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHANNEL: ${{ inputs.update_channel }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          echo "$CHANNEL" | grep -Eq '^paper-live-[a-z0-9]{1,20}$' || { echo "Test channels are named paper-live-<name>"; exit 1; }
+          cp "${{ matrix.apk }}" brains-heist-paper-test.apk
+          if ! gh release view "$CHANNEL" >/dev/null 2>&1; then
+            gh release create "$CHANNEL" --prerelease --title "Paper app live updates ($CHANNEL)" --notes "Test channel for Brains Heist Paper live updates. Not for the Play Store." --target "$GITHUB_SHA"
+          fi
+          gh release upload "$CHANNEL" brains-heist-paper-test.apk --clobber
+          if [ -z "$VITE_SUPABASE_URL" ]; then export VITE_SUPABASE_URL="$(grep '^VITE_SUPABASE_URL=' .env.example | cut -d= -f2-)"; fi
+          if [ -z "$VITE_SUPABASE_ANON_KEY" ]; then export VITE_SUPABASE_ANON_KEY="$(grep '^VITE_SUPABASE_ANON_KEY=' .env.example | cut -d= -f2-)"; fi
+          export VITE_SITE_URL=https://www.brainsheist.com
+          export VITE_SUPABASE_AUTH_REDIRECT_URL=https://www.brainsheist.com/auth/callback
+          export VITE_APP_FLAVOR=paper VITE_PAPER_UPDATE_CHANNEL="$CHANNEL"
+          export VITE_PAPER_WEB_BUILD="$(( $(git log -1 --format=%ct) + 60 ))"
+          npm run build
+          node scripts/prepare-native-web.mjs --flavor paper
+          # Debug test apps report version "1.0", so the test update asks for no more than that.
+          scripts/paper-live-publish.sh "$CHANNEL" "$VITE_PAPER_WEB_BUILD" 1.0
+
       - name: Publish to the android-test pre-release (main only)
         # Gives a fixed phone-friendly link:
         # https://github.com/${{ github.repository }}/releases/download/android-test/brains-heist-test.apk

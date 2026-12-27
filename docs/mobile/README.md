@@ -94,9 +94,11 @@ in the WebView). Rules: `src/lib/paperLiveUpdate.ts`; start-up code: `src/native
   Play version and set `minNativeVersion` in `scripts/paper-live-update.json` to it in the same change: older
   apps then show "Please update BH Paper" (once a day, dismissible) and keep their current code.
 - Paper builds start from `src/paperAppMain.tsx` (only the Paper screens), so the zip is about 1.5 MB.
-- Testing an update: build a test APK with **Android test APK → Run workflow** and channel `paper-live-test`,
-  install it, then publish a newer build to the `paper-live-test` release (the workflow's manual run, once it
-  is on `main`). The footer shows "Updated <date>" of the code that is running.
+- Testing an update: **Android test APK → Run workflow** with channel `paper-live-test`. It puts the test app at
+  `releases/download/paper-live-test/brains-heist-paper-test.apk` and publishes the same code as a newer build
+  to that channel. Install it and open it: it should show "Updating BH Paper…", restart, and the footer then
+  shows `paper-live-test build <number>` one minute newer than before. Publishing is in
+  `scripts/paper-live-publish.sh`, shared by both workflows.
 
 ## Known gaps (next steps)
 

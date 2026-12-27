@@ -68,30 +68,5 @@ jobs:
           node scripts/prepare-native-web.mjs --flavor paper
           test -f dist-native/index.html
 
-      - name: Zip and write the manifest
-        run: |
-          ZIP="paper-web-${BUILD}.zip"
-          (cd dist-native && zip -qr -X "../$ZIP" .)
-          SUM="$(sha256sum "$ZIP" | cut -d' ' -f1)"
-          MIN="$(node -p "require('./scripts/paper-live-update.json').minNativeVersion")"
-          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${CHANNEL}/${ZIP}"
-          node -e 'const [b,u,c,m,s]=process.argv.slice(1); require("fs").writeFileSync("paper-update.json", JSON.stringify({build:Number(b),url:u,checksum:c,minNativeVersion:m,commit:s,publishedAt:new Date().toISOString()},null,2)+"\n")' "$BUILD" "$URL" "$SUM" "$MIN" "$GITHUB_SHA"
-          cat paper-update.json
-          ls -lh "$ZIP"
-          echo "ZIP=$ZIP" >> "$GITHUB_ENV"
-
-      - name: Publish (never replace a newer build)
-        run: |
-          if ! gh release view "$CHANNEL" >/dev/null 2>&1; then
-            gh release create "$CHANNEL" --prerelease --title "Paper app live updates ($CHANNEL)" \
-              --notes "Web code for the Brains Heist Paper Android app. The app reads paper-update.json. Made by .github/workflows/paper-live-update.yml." --target "$GITHUB_SHA"
-          fi
-          CURRENT="$(gh release download "$CHANNEL" -p paper-update.json -O - 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).build||0)}catch{console.log(0)}})')"
-          if [ "${CURRENT:-0}" -ge "$BUILD" ]; then echo "The release already has build $CURRENT (this is $BUILD): nothing to do."; exit 0; fi
-          # The zip first, then the manifest that points to it.
-          gh release upload "$CHANNEL" "$ZIP" --clobber
-          gh release upload "$CHANNEL" paper-update.json --clobber
-          # Keep the five newest zips so an app mid-download still finds its file.
-          gh release view "$CHANNEL" --json assets -q '.assets[].name' | grep -E '^paper-web-[0-9]+\.zip$' | sort -t- -k3 -n | head -n -5 | while read -r old; do
-            gh release delete-asset "$CHANNEL" "$old" -y
-          done
+      - name: Publish (never replaces a newer build)
+        run: scripts/paper-live-publish.sh "$CHANNEL" "$BUILD" "$(node -p "require('./scripts/paper-live-update.json').minNativeVersion")"

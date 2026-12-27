@@ -16,7 +16,7 @@ import { PaperTour } from "./PaperArt";
 import { useRuledPage } from "./useRuledPage";
 import { initials } from "../../lib/paperGuide";
 import { IS_PAPER_APP } from "../../lib/appFlavor";
-import { PAPER_RUNNING_BUILD, buildLabel } from "../../lib/paperLiveUpdate";
+import { PAPER_RUNNING_BUILD, PAPER_UPDATE_CHANNEL, PAPER_UPDATE_CHANNEL_DEFAULT, buildLabel } from "../../lib/paperLiveUpdate";
 import "@fontsource-variable/bricolage-grotesque/index.css";
 import "@fontsource/caveat/700.css";
 import "@fontsource/ibm-plex-mono/500.css";
@@ -166,7 +166,7 @@ function PaperShell({ children, profile, nav }: { children: React.ReactNode; pro
         )}
       </header>
       <main className="pp-main" ref={page}>{children}</main>
-      <footer className="pp-foot">Free forever · Made by a teacher · <a href="/privacy.html#paper">Privacy</a> · <a href="mailto:support@brainsheist.com">support@brainsheist.com</a>{IS_PAPER_APP && PAPER_RUNNING_BUILD > 0 && <> · Updated {buildLabel(PAPER_RUNNING_BUILD)}</>}</footer>
+      <footer className="pp-foot">Free forever · Made by a teacher · <a href="/privacy.html#paper">Privacy</a> · <a href="mailto:support@brainsheist.com">support@brainsheist.com</a>{IS_PAPER_APP && PAPER_RUNNING_BUILD > 0 && <> · Updated {buildLabel(PAPER_RUNNING_BUILD)}{PAPER_UPDATE_CHANNEL !== PAPER_UPDATE_CHANNEL_DEFAULT && <> · {PAPER_UPDATE_CHANNEL} build {PAPER_RUNNING_BUILD}</>}</>}</footer>
     </div>
   );
 }
