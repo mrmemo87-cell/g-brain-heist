@@ -1,0 +1,97 @@
+name: Paper app live update
+
+# Publishes the Brains Heist Paper web code for the Paper Android app to download at start-up
+# (src/lib/paperLiveUpdate.ts). Every change on main reaches installed apps without a Play release.
+# Files go to the "paper-live" pre-release: paper-update.json (what the app reads) and paper-web-<build>.zip.
+# Run it by hand with another channel (e.g. paper-live-test) to try an update on a test APK first.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: 'Release to publish to (paper-live is what store apps read)'
+        required: true
+        default: paper-live-test
+
+permissions:
+  contents: write
+
+concurrency:
+  # A newer push replaces an older run that has not finished, so an older build can never land last.
+  group: paper-live-update-${{ inputs.channel || 'paper-live' }}
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    name: Build and publish the Paper web code
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CHANNEL: ${{ inputs.channel || 'paper-live' }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Channel name check
+        run: |
+          echo "$CHANNEL" | grep -Eq '^paper-live(-[a-z0-9]{1,20})?$' || { echo "Channel must be paper-live or paper-live-<name>"; exit 1; }
+          if [ "$CHANNEL" = "paper-live" ] && [ "$GITHUB_REF" != "refs/heads/main" ]; then echo "Only main publishes to paper-live"; exit 1; fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Build the Paper web code
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$VITE_SUPABASE_URL" ]; then export VITE_SUPABASE_URL="$(grep '^VITE_SUPABASE_URL=' .env.example | cut -d= -f2-)"; fi
+          if [ -z "$VITE_SUPABASE_ANON_KEY" ]; then export VITE_SUPABASE_ANON_KEY="$(grep '^VITE_SUPABASE_ANON_KEY=' .env.example | cut -d= -f2-)"; fi
+          export VITE_SITE_URL=https://www.brainsheist.com
+          export VITE_SUPABASE_AUTH_REDIRECT_URL=https://www.brainsheist.com/auth/callback
+          export VITE_APP_FLAVOR=paper
+          # The build number is the commit time: the APK built from the same commit carries the same number,
+          # so an app never downloads the code it already has.
+          export VITE_PAPER_WEB_BUILD="$(git log -1 --format=%ct)"
+          export VITE_PAPER_UPDATE_CHANNEL="$CHANNEL"
+          echo "BUILD=$VITE_PAPER_WEB_BUILD" >> "$GITHUB_ENV"
+          npm run build
+          node scripts/prepare-native-web.mjs --flavor paper
+          test -f dist-native/index.html
+
+      - name: Zip and write the manifest
+        run: |
+          ZIP="paper-web-${BUILD}.zip"
+          (cd dist-native && zip -qr -X "../$ZIP" .)
+          SUM="$(sha256sum "$ZIP" | cut -d' ' -f1)"
+          MIN="$(node -p "require('./scripts/paper-live-update.json').minNativeVersion")"
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${CHANNEL}/${ZIP}"
+          node -e 'const [b,u,c,m,s]=process.argv.slice(1); require("fs").writeFileSync("paper-update.json", JSON.stringify({build:Number(b),url:u,checksum:c,minNativeVersion:m,commit:s,publishedAt:new Date().toISOString()},null,2)+"\n")' "$BUILD" "$URL" "$SUM" "$MIN" "$GITHUB_SHA"
+          cat paper-update.json
+          ls -lh "$ZIP"
+          echo "ZIP=$ZIP" >> "$GITHUB_ENV"
+
+      - name: Publish (never replace a newer build)
+        run: |
+          if ! gh release view "$CHANNEL" >/dev/null 2>&1; then
+            gh release create "$CHANNEL" --prerelease --title "Paper app live updates ($CHANNEL)" \
+              --notes "Web code for the Brains Heist Paper Android app. The app reads paper-update.json. Made by .github/workflows/paper-live-update.yml." --target "$GITHUB_SHA"
+          fi
+          CURRENT="$(gh release download "$CHANNEL" -p paper-update.json -O - 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).build||0)}catch{console.log(0)}})')"
+          if [ "${CURRENT:-0}" -ge "$BUILD" ]; then echo "The release already has build $CURRENT (this is $BUILD): nothing to do."; exit 0; fi
+          # The zip first, then the manifest that points to it.
+          gh release upload "$CHANNEL" "$ZIP" --clobber
+          gh release upload "$CHANNEL" paper-update.json --clobber
+          # Keep the five newest zips so an app mid-download still finds its file.
+          gh release view "$CHANNEL" --json assets -q '.assets[].name' | grep -E '^paper-web-[0-9]+\.zip$' | sort -t- -k3 -n | head -n -5 | while read -r old; do
+            gh release delete-asset "$CHANNEL" "$old" -y
+          done

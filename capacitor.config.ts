@@ -17,6 +17,14 @@ const config: CapacitorConfig = {
     contentInset: 'never',
   },
   plugins: {
+    // Live updates of the web code, used only by the Paper app (src/native/paperLiveUpdate.ts), self-hosted on
+    // our GitHub release. Nothing automatic and nothing sent to Capgo: no update checks, no stats.
+    CapacitorUpdater: {
+      autoUpdate: false,
+      statsUrl: '',
+      appReadyTimeout: 15000,
+      resetWhenUpdate: true,
+    },
     SplashScreen: {
       launchShowDuration: 1200,
       launchAutoHide: true,

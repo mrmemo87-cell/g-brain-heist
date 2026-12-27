@@ -4,6 +4,11 @@ name: Android test APK
 # Download it from the run's "Artifacts" section and install it on an Android phone.
 on:
   workflow_dispatch:
+    inputs:
+      update_channel:
+        description: 'Paper app: which live-update release the test app reads (paper-live, or paper-live-test to try an update)'
+        required: false
+        default: paper-live
   pull_request:
     paths:
       - 'android/**'
@@ -77,7 +82,13 @@ jobs:
           export VITE_SITE_URL=https://www.brainsheist.com
           export VITE_SUPABASE_AUTH_REDIRECT_URL=https://www.brainsheist.com/auth/callback
           # The Paper app is the same code started at /paper, with only the files that tool needs.
-          if [ "${{ matrix.app }}" = "paper" ]; then export VITE_APP_FLAVOR=paper; fi
+          if [ "${{ matrix.app }}" = "paper" ]; then
+            export VITE_APP_FLAVOR=paper
+            # Live updates (src/lib/paperLiveUpdate.ts): the code's build number is the commit time, the same
+            # number .github/workflows/paper-live-update.yml gives this commit.
+            export VITE_PAPER_WEB_BUILD="$(git log -1 --format=%ct)"
+            export VITE_PAPER_UPDATE_CHANNEL="${{ inputs.update_channel || 'paper-live' }}"
+          fi
           npm run build
           node scripts/prepare-native-web.mjs --flavor "${{ matrix.app }}"
 
