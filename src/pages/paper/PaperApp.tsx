@@ -1,4 +1,4 @@
-// Brains Heist Paper: free paper quizzes marked by the teacher's phone. Routes: /paper, /paper/settings,
+// Brains Heist Paper: free paper quizzes marked by the teacher's phone. Routes: /paper, /paper/settings, /paper/scan,
 // /paper/class/:id, /paper/quiz/:id and /paper/quiz/:id/scan (all registered in index.tsx).
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -28,7 +28,8 @@ export type PaperRoute =
   | { name: "settings" }
   | { name: "class"; id: string }
   | { name: "quiz"; id: string }
-  | { name: "scan"; id: string };
+  | { name: "scan"; id: string }
+  | { name: "scanAny" };
 
 const UUID = "[0-9a-f-]{36}";
 export function parsePaperPath(pathname: string): PaperRoute {
@@ -39,6 +40,7 @@ export function parsePaperPath(pathname: string): PaperRoute {
   if (m) return { name: "scan", id: m[1] };
   m = path.match(new RegExp(`^/paper/quiz/(${UUID})$`, "i"));
   if (m) return { name: "quiz", id: m[1] };
+  if (path === "/paper/scan") return { name: "scanAny" };
   if (path === "/paper/settings") return { name: "settings" };
   return { name: "home" };
 }
@@ -47,6 +49,7 @@ export function paperPath(route: PaperRoute): string {
     case "class": return `/paper/class/${route.id}`;
     case "quiz": return `/paper/quiz/${route.id}`;
     case "scan": return `/paper/quiz/${route.id}/scan`;
+    case "scanAny": return "/paper/scan";
     case "settings": return "/paper/settings";
     default: return "/paper";
   }
@@ -136,6 +139,7 @@ export default function PaperApp() {
       {route.name === "class" && <PaperClassView key={route.id} classId={route.id} nav={nav} />}
       {route.name === "quiz" && <PaperQuizView key={route.id} quizId={route.id} profile={profile} nav={nav} />}
       {route.name === "scan" && <PaperScanView key={route.id} quizId={route.id} nav={nav} />}
+      {route.name === "scanAny" && <PaperScanView key="any" nav={nav} />}
     </PaperShell>
   );
 }
