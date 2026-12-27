@@ -22,6 +22,7 @@ import {
 } from "../../../services/paperQuizService";
 import { newQuizTitle } from "../../lib/paperGuide";
 import type { PaperNav } from "./PaperApp";
+import PaperReadyQuizzes from "./PaperReadyQuizzes";
 
 export default function PaperClassView({ classId, nav }: { classId: string; nav: PaperNav }) {
   const [cls, setCls] = useState<PaperClass | null | undefined>(undefined);
@@ -169,6 +170,7 @@ export default function PaperClassView({ classId, nav }: { classId: string; nav:
           <button type="button" className="pp-btn pp-btn-primary" disabled={busy} onClick={() => void run(async () => { const q = await createPaperQuiz(cls.id, newQuizTitle()); nav.go({ name: "quiz", id: q.id }); })}>New quiz</button>
         </div>
         {quizzes.length === 0 && <p className="pp-muted">No quizzes yet.</p>}
+        <PaperReadyQuizzes classId={cls.id} className={cls.name} nav={nav} />
         <ul className="pp-list">
           {quizzes.map((q) => <li key={q.id}><button type="button" className="pp-row" onClick={() => nav.go({ name: "quiz", id: q.id })}><span>{q.title}<small>{q.questions.length} question{q.questions.length === 1 ? "" : "s"}</small></span><span aria-hidden="true">›</span></button></li>)}
         </ul>
