@@ -7,6 +7,7 @@ import {
   ARABIC_L5_BOOKS,
   ARABIC_KG_BOOKS,
   ARABIC_ADULT_BOOKS,
+  ARABIC_GRAMMAR_BOOKS,
   arabicLessonStars,
   arabicLessonUrl,
   signInForArabicBooks,
@@ -395,6 +396,22 @@ const ArabicBooksPage: React.FC = () => {
             <a className="btn" style={{ marginTop: 0, textDecoration: 'none', background: '#3F51B5' }} href="/arabic-adults/l1/u7/" target="_blank" rel="noreferrer">🎧 الوحدة السابعة التفاعلية</a>
             <a className="btn" style={{ marginTop: 0, textDecoration: 'none', background: '#3F51B5' }} href="/arabic-adults/l1/u8/" target="_blank" rel="noreferrer">🎧 الوحدة الثامنة التفاعلية</a>
           </p>
+        </section>
+        <section>
+          <h2 className="lvl">قواعد العربية للكبار · مرجع شامل للمبتدئين</h2>
+          <div className="grid">
+            {ARABIC_GRAMMAR_BOOKS.map((b) => {
+              const path = `ad/${b.kind}.pdf`;
+              return <article key={path} className="bk" style={{ ['--c' as string]: b.color } as React.CSSProperties}>
+                <div className="cv">{covers[`ad/${b.kind}-cover.jpg`] ? <img src={covers[`ad/${b.kind}-cover.jpg`]} alt={b.title} loading="lazy" /> : '📘'}</div>
+                <div className="t">{b.title}</div>
+                <div className="acts">
+                  <button disabled={busy === path} onClick={() => void open(path)}>{busy === path ? '…' : 'افتح'}</button>
+                  <button className="o" disabled={busy === path + ':d'} onClick={() => void open(path, b.file)}>{busy === path + ':d' ? '…' : 'تنزيل'}</button>
+                </div>
+              </article>;
+            })}
+          </div>
         </section>
         {error ? <p className="err" style={{ textAlign: 'center' }}>{error}</p> : null}
         <p style={{ textAlign: 'center', marginTop: 24 }}>صوت الدروس: امسح رمز QR في كتاب الطالب.</p>

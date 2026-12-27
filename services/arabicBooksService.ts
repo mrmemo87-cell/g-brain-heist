@@ -29,6 +29,13 @@ export const ARABIC_ADULT_BOOKS: { kind: 'student' | 'workbook' | 'teacher'; tit
   { kind: 'teacher', title: 'دليل المعلّم', color: '#0E8F9E' },
 ];
 
+/** Grammar reference for adult beginners: one book, three editions. */
+export const ARABIC_GRAMMAR_BOOKS: { kind: string; title: string; file: string; color: string }[] = [
+  { kind: 'grammar-ar', title: 'قواعد العربية: النسخة العربية', file: 'قواعد-العربية-للكبار.pdf', color: '#0B8793' },
+  { kind: 'grammar-en', title: 'Arabic Grammar: English', file: 'Arabic-Grammar-for-Adults-English.pdf', color: '#3554C4' },
+  { kind: 'grammar-ru', title: 'Грамматика: русский', file: 'Arabic-Grammar-for-Adults-Russian.pdf', color: '#C23A6E' },
+];
+
 /** Level 3 (seven chapters): all five books; audio pages are public. */
 export const ARABIC_L3_BOOKS = ARABIC_BOOKS;
 
@@ -75,6 +82,7 @@ export async function signedArabicBookCovers(): Promise<Record<string, string>> 
   const paths = [
     ...ARABIC_KG_BOOKS.map((b) => `kg/${b.kind}-cover.jpg`),
     ...ARABIC_ADULT_BOOKS.map((b) => `ad/${b.kind}-cover.jpg`),
+    ...ARABIC_GRAMMAR_BOOKS.map((b) => `ad/${b.kind}-cover.jpg`),
     ...ARABIC_L3_BOOKS.map((b) => `l3/${b.kind}-cover.jpg`),
     ...ARABIC_L4_BOOKS.map((b) => `l4/${b.kind}-cover.jpg`),
     ...ARABIC_L5_BOOKS.map((b) => `l5/${b.kind}-cover.jpg`),
