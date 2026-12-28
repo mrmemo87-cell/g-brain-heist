@@ -32,7 +32,7 @@ import {
 import { closePaperPrint, openPaperPrintWindow, openPaperReportWindow, renderPaperPrint, renderPaperReport, type PaperPrintMode } from "../../../services/paperQuizPrint";
 import { clearPaperDraft, restorablePaperDraft, stashPaperDraft } from "../../lib/paperDraftStash";
 import type { PaperNav } from "./PaperApp";
-import { BubbleMeter, PenCircle } from "./PaperArt";
+import { BubbleMeter, PenCircle, SheetFan } from "./PaperArt";
 
 type Draft = { title: string; questions: PaperQuestion[]; keyOnly: boolean };
 /** What would be saved for this draft: used to tell whether anything is unsaved. */
@@ -304,6 +304,7 @@ export default function PaperQuizView({ quizId, profile, nav }: { quizId: string
         ) : (
           <p className="pp-muted">Every student in {cls?.name} gets a sheet with their name and a QR code. Reprinting gives the same sheets.</p>
         )}
+        {problems.length === 0 && active.length > 0 && <SheetFan names={active.map((s) => s.fullName)} subtitle={`${cls?.name ?? ""} · ${draft.title || "Quiz"}`} />}
         <div className="pp-seg" role="group" aria-label="How your printer prints">
           {[false, true].map((both) => (
             <button key={String(both)} type="button" aria-pressed={bothSides === both} className={bothSides === both ? "is-on" : ""}
@@ -344,11 +345,11 @@ export default function PaperQuizView({ quizId, profile, nav }: { quizId: string
         </div>
         {!printed && <p className="pp-muted pp-small">Print the answer sheets first, then scan them here.</p>}
         <ul className="pp-marks">
-          {active.map((s) => {
+          {active.map((s, rowIndex) => {
             const r = resultBy.get(s.id);
             const sc = r ? scoreAnswers(quiz.questions, r.answers) : null;
             return (
-              <li key={s.id}>
+              <li key={s.id} style={{ "--i": Math.min(rowIndex, 12) } as React.CSSProperties}>
                 <span>{s.fullName}</span>
                 <span className={sc ? "pp-score" : "pp-muted pp-small"}>{sc ? `${sc.correct}/${sc.total}` : "Not scanned"}</span>
                 <button type="button" className="pp-inline" onClick={() => setManual(s)}>{r ? "Edit" : "Enter by hand"}</button>

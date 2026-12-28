@@ -21,7 +21,7 @@ const q = (correct: number | null, options = ["a", "b", "c", "d"], id = `q${Math
 const result = (answers: (number | null)[], studentId = String(Math.random())): PaperResult => ({ quizId: "z", studentId, answers, source: "scan", scannedAt: "" });
 
 test("class lists paste from lines, spreadsheets and numbered lists, without duplicates", () => {
-  assert.deepEqual(parseStudentNames("1. Aidana  Asanova\n2) Timur\n\nTimur\naidana asanova\tBeksultan;  Nur  "), ["Aidana Asanova", "Timur", "Beksultan", "Nur"]);
+  assert.deepEqual(parseStudentNames("1. Emma  Clarke\n2) Leo\n\nLeo\nemma clarke\tNoah;  Mia  "), ["Emma Clarke", "Leo", "Noah", "Mia"]);
   assert.deepEqual(parseStudentNames("   \n\n"), []);
   assert.equal(parseStudentNames("x".repeat(120))[0].length, 80);
 });
@@ -137,15 +137,15 @@ test("the class marks table has a row per current student and a column per marke
   const student = (id: string, removedAt: string | null = null) => ({ id, classId: "c", fullName: id, sortOrder: 0, removedAt }) as never;
   const result = (quizId: string, studentId: string, answers: Array<number | null>) => ({ quizId, studentId, answers, source: "scan" as const, scannedAt: "" });
   const book = buildGradebook(
-    [student("Aidana"), student("Timur"), student("Gone", "2026-12-01")],
+    [student("Emma"), student("Leo"), student("Gone", "2026-12-01")],
     [quiz("second", "2026-12-20"), quiz("first", "2026-12-10"), quiz("unmarked", "2026-12-22")],
-    [result("first", "Aidana", [0, 1]), result("second", "Aidana", [0, 0]), result("first", "Timur", [1, null]), result("first", "Gone", [0, 1])],
+    [result("first", "Emma", [0, 1]), result("second", "Emma", [0, 0]), result("first", "Leo", [1, null]), result("first", "Gone", [0, 1])],
   );
   assert.deepEqual(book.quizzes.map((q) => q.id), ["first", "second"]);
-  assert.deepEqual(book.rows.map((r) => r.student.id), ["Aidana", "Timur"]);
+  assert.deepEqual(book.rows.map((r) => r.student.id), ["Emma", "Leo"]);
   assert.deepEqual(book.rows[0].scores.map((s) => s && `${s.correct}/${s.total}`), ["2/2", "1/2"]);
   assert.equal(book.rows[0].average, 75);
-  // A quiz Timur has no mark for is an empty cell, not a zero, and does not pull his average down.
+  // A quiz Leo has no mark for is an empty cell, not a zero, and does not pull his average down.
   assert.deepEqual(book.rows[1].scores.map((s) => s && s.correct), [0, null]);
   assert.equal(book.rows[1].average, 0);
   assert.deepEqual(book.averages, [50, 50]);
