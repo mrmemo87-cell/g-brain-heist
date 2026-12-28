@@ -168,7 +168,7 @@ h1{font-size:19pt;margin:0 0 1mm}p.meta{margin:0 0 5mm;font-size:10pt;color:#536
 h2{font-size:12.5pt;margin:6mm 0 2.5mm}table{width:100%;border-collapse:collapse;font-size:10pt}
 th,td{text-align:left;padding:1.8mm 2mm;border-bottom:1px solid #e2e8f0}th{font-size:8.5pt;color:#53637d;text-transform:uppercase;letter-spacing:.05em}
 td.n{text-align:right;font-variant-numeric:tabular-nums}.bar-cell{width:30%}.meter{height:3mm;background:#eef2f7;border-radius:2mm;overflow:hidden}.meter i{display:block;height:100%;background:#0e7490}
-tr.flag td{background:#fff4e5}.tag{display:inline-block;font-size:8pt;font-weight:700;padding:.5mm 2mm;border-radius:2mm;background:#b45309;color:#fff}
+tr.flag td{background:#fff4e5}.ring{position:relative;display:inline-block;padding:0 1.4mm}.ring svg{position:absolute;left:-1.6mm;top:-1.6mm;width:calc(100% + 3.2mm);height:calc(100% + 3.2mm);overflow:visible}.ring path{fill:none;stroke:#c8102e;stroke-width:1.5;stroke-linecap:round;stroke-dasharray:1;vector-effect:non-scaling-stroke}@media screen and (prefers-reduced-motion:no-preference){.ring path{animation:ring-draw .6s cubic-bezier(.6,0,.3,1) both;animation-delay:calc(var(--i,0)*.3s + .4s)}}@keyframes ring-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}.tag{display:inline-block;font-size:8pt;font-weight:700;padding:.5mm 2mm;border-radius:2mm;background:#b45309;color:#fff}
 .note{font-size:9.5pt;color:#53637d;margin-top:3mm}
 .slips{display:grid;grid-template-columns:1fr 1fr;gap:4mm}.slip{border:1px dashed #94a3b8;border-radius:3mm;padding:4mm;break-inside:avoid}
 .slip b{font-size:11.5pt}.slip .s{font-size:20pt;font-weight:700;margin:1mm 0}.slip .w{font-size:9pt;color:#53637d;line-height:1.45}
@@ -210,7 +210,7 @@ export function renderPaperReport(
       .map((count, i) => ({ count, i }))
       .filter((c) => c.i !== q.correct && c.count > 0)
       .sort((a, b) => b.count - a.count)[0];
-    return `<tr class="${st.reteach ? "flag" : ""}"><td class="n">${st.index + 1}</td><td>${escape(q.text.length > 70 ? q.text.slice(0, 69) + "…" : q.text || `Question ${st.index + 1}`)}${st.reteach ? ` <span class="tag">Reteach</span>` : ""}</td><td class="n">${q.correct !== null ? LETTERS[q.correct] : "–"}</td><td class="bar-cell"><div class="meter"><i style="width:${st.percentCorrect}%"></i></div></td><td class="n">${st.percentCorrect}%</td><td class="n">${wrongPick ? `${LETTERS[wrongPick.i]} (${wrongPick.count})` : ""}</td></tr>`;
+    return `<tr class="${st.reteach ? "flag" : ""}"><td class="n">${st.index + 1}</td><td>${escape(q.text.length > 70 ? q.text.slice(0, 69) + "…" : q.text || `Question ${st.index + 1}`)}${st.reteach ? ` <span class="tag">Reteach</span>` : ""}</td><td class="n">${q.correct !== null ? LETTERS[q.correct] : "–"}</td><td class="bar-cell"><div class="meter"><i style="width:${st.percentCorrect}%"></i></div></td><td class="n">${st.reteach ? `<span class="ring" style="--i:${reteach.indexOf(st)}">${st.percentCorrect}%<svg viewBox="0 0 60 30" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M50 6C40 0 10 1 5 12 1 24 30 30 48 25 60 21 58 8 44 4"/></svg></span>` : `${st.percentCorrect}%`}</td><td class="n">${wrongPick ? `${LETTERS[wrongPick.i]} (${wrongPick.count})` : ""}</td></tr>`;
   }).join("");
 
   const classPage = `<section class="page">${head}

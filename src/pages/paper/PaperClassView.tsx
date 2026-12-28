@@ -88,8 +88,8 @@ export default function PaperClassView({ classId, nav }: { classId: string; nav:
                 </tr>
               </thead>
               <tbody>
-                {book.rows.map((row) => (
-                  <tr key={row.student.id}>
+                {book.rows.map((row, rowIndex) => (
+                  <tr key={row.student.id} style={{ "--i": Math.min(rowIndex, 12) } as React.CSSProperties}>
                     <th scope="row">{row.student.fullName}</th>
                     {row.scores.map((sc, i) => <td key={book.quizzes[i].id}>{sc ? <span className="pp-score" aria-label={`${sc.correct} out of ${sc.total}`}>{sc.correct}</span> : <span className="pp-muted" aria-label="Not marked">–</span>}</td>)}
                     <td>{row.average !== null ? <span className="pp-score">{row.average}%</span> : <span className="pp-muted" aria-label="No marks">–</span>}</td>
@@ -146,7 +146,7 @@ export default function PaperClassView({ classId, nav }: { classId: string; nav:
           ))}
         </ol>
         <label htmlFor="pp-paste">Add students</label>
-        <textarea id="pp-paste" rows={5} value={paste} placeholder={"Aidana Asanova\nTimur Bekov\n…"} onChange={(e) => setPaste(e.target.value)} />
+        <textarea id="pp-paste" rows={5} value={paste} placeholder={"Emma Clarke\nLeo Martin\n…"} onChange={(e) => setPaste(e.target.value)} />
         <div className="pp-actions">
           <button type="button" className="pp-btn pp-btn-primary" disabled={busy || fresh.length === 0} onClick={addNames}>
             {fresh.length ? `Add ${fresh.length} student${fresh.length === 1 ? "" : "s"}` : "Add students"}

@@ -10,7 +10,7 @@ export function firstQuizSteps(have: { classes: number; students: number; quizze
   ];
 }
 
-/** Two letters for the round button at the top: "Mr. Sobbi" gives MS, "Aigerim" gives AI. */
+/** Two letters for the round button at the top: "Mr. Sobbi" gives MS, "Sofia" gives SO. */
 export const initials = (name: string): string => {
   const words = name.replace(/[.,]/g, " ").trim().split(/\s+/).filter(Boolean);
   const pair = words.length > 1 ? `${words[0][0]}${words[words.length - 1][0]}` : (words[0] ?? "").slice(0, 2);
