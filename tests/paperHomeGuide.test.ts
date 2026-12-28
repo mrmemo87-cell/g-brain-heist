@@ -17,7 +17,7 @@ test("the first-quiz guide moves one step at a time and ends once a sheet is mar
 
 test("the round button shows two letters from the teacher's name", () => {
   assert.equal(initials("Mr. Sobbi"), "MS");
-  assert.equal(initials("Aigerim"), "AI");
+  assert.equal(initials("Sofia"), "SO");
   assert.equal(initials("  "), "ME");
   assert.equal(initials("Айгерим Асанова"), "АА");
 });

@@ -46,6 +46,60 @@ export function SheetStack({ children, className = "" }: { children: React.React
   );
 }
 
+/**
+ * One pen mark per question after a scan, drawn in turn: a tick when right, a cross when wrong, a short
+ * dash when left blank (or when the quiz has no key for it). Shows at a glance which questions a student missed.
+ */
+export function AnswerMarks({ keys, answers }: { keys: readonly (number | null)[]; answers: readonly (number | null)[] }) {
+  const n = keys.length;
+  if (!n) return null;
+  const kind = keys.map((k, i) => (answers[i] === null || answers[i] === undefined || k === null ? "blank" : answers[i] === k ? "right" : "wrong"));
+  const wrong = kind.flatMap((k, i) => (k === "wrong" ? [`Q${i + 1}`] : []));
+  const blank = kind.flatMap((k, i) => (k === "blank" ? [`Q${i + 1}`] : []));
+  const label = [wrong.length ? `Wrong: ${wrong.join(", ")}` : "No wrong answers", blank.length ? `Blank: ${blank.join(", ")}` : ""].filter(Boolean).join(". ");
+  // The whole row takes about a second, however long the quiz.
+  const step = `${Math.round(Math.min(160, 900 / n))}ms`;
+  return (
+    <ol className="pp-marksrow" aria-label={label}>
+      {kind.map((k, i) => (
+        <li key={i} className={`is-${k}`} aria-hidden="true" style={{ "--i": i, "--step": step } as React.CSSProperties}>
+          <svg viewBox="0 0 20 20">
+            {k === "right" && <path pathLength={1} d="M4 10.5l4 4 8-9" />}
+            {k === "wrong" && <path pathLength={1} d="M5 5l10 10M15 5L5 15" />}
+            {k === "blank" && <path pathLength={1} d="M6 10h8" />}
+          </svg>
+          <span>{i + 1}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** The Print card's preview: a few of the class's named sheets laid out like a hand of cards, then "+N more". */
+export function SheetFan({ names, subtitle }: { names: readonly string[]; subtitle: string }) {
+  const shown = names.slice(0, 4);
+  const more = names.length - shown.length;
+  const label = `Sheets for ${shown.join(", ")}${more > 0 ? ` and ${more} more` : ""}`;
+  return (
+    <div className="pp-fan" role="img" aria-label={label}>
+      {shown.map((name, i) => (
+        // Each sheet sits a name's height lower than the one behind it, so every name stays readable.
+        <div key={`${name}-${i}`} className="pp-fan-sheet" style={{ "--i": i, "--r": `${[-1.2, 0.8, -0.6, 0.5][i]}deg`, left: `${i * 14}px`, top: `${i * 24}px` } as React.CSSProperties}>
+          <b>{name}</b>
+          {i === shown.length - 1 && <small>{subtitle}</small>}
+          <svg className="pp-fan-qr" viewBox="0 0 21 21" aria-hidden="true">
+            <path d="M0 0h7v7H0zM2 2v3h3V2zM14 0h7v7h-7zM16 2v3h3V2zM0 14h7v7H0zM2 16v3h3v-3zM9 0h2v2H9zM9 4h3v3H9zM12 9h2v2h-2zM9 9h2v3H9zM15 9h2v2h-2zM18 10h3v2h-3zM9 14h2v2H9zM12 13h2v4h-2zM15 14h3v2h-3zM19 15h2v3h-2zM9 18h3v3H9zM14 18h3v3h-3zM18 19h1v2h-1z" fillRule="evenodd" />
+          </svg>
+          <svg className="pp-fan-bubbles" viewBox="0 0 92 30" aria-hidden="true">
+            {[0, 1].map((r) => [0, 1, 2, 3].map((c) => <circle key={`${r}${c}`} cx={6 + c * 22} cy={7 + r * 15} r="4.6" />))}
+          </svg>
+        </div>
+      ))}
+      {more > 0 && <span className="pp-fan-more" style={{ left: `${(shown.length - 1) * 14}px`, top: `${(shown.length - 1) * 24 + 112}px` }}>+{more} more</span>}
+    </div>
+  );
+}
+
 export interface TourStep { title: string; text: string }
 export const PAPER_TOUR: TourStep[] = [
   { title: "Fill in the answers", text: "Type your questions, or just tap the right letter for a paper you already have." },
@@ -98,7 +152,7 @@ function Scene({ step }: { step: number }) {
     // Three named sheets land on a pile.
     return (
       <svg className="pp-scene pp-scene-1" viewBox="0 0 240 150" aria-hidden="true">
-        {["Aidana", "Timur", "Laila"].map((name, i) => (
+        {["Emma", "Leo", "Sofia"].map((name, i) => (
           <g key={name} className="pp-drop" style={{ "--d": i, "--r": `${[-5, 3, -1][i]}deg` } as React.CSSProperties}>
             <rect x="72" y="18" width="96" height="118" fill="#fff" stroke={ink} strokeWidth="1.5" />
             <rect x="79" y="25" width="6" height="6" fill={ink} /><rect x="155" y="25" width="6" height="6" fill={ink} />

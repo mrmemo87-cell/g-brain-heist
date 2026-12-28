@@ -22,7 +22,7 @@ import {
 } from "../../../services/paperQuizService";
 import { buildPaperScanSheet } from "../../../services/paperQuizPrint";
 import type { PaperNav } from "./PaperApp";
-import { BubbleMeter, PenCircle } from "./PaperArt";
+import { AnswerMarks, BubbleMeter, PenCircle } from "./PaperArt";
 
 type ItemState = "reading" | "check" | "saving" | "saved" | "error";
 interface ScanItem {
@@ -257,6 +257,7 @@ function ScanCard({ item, filed, onSave }: { item: ScanItem; filed: boolean; onS
         </div>
         <PenCircle className="is-big" label={`${sc.correct} out of ${sc.total}`}>{sc.correct}<small style={{ fontSize: "0.6em" }}>/{sc.total}</small></PenCircle>
       </div>
+      <AnswerMarks keys={quiz.questions.map((q) => q.correct)} answers={answers} />
       {item.state === "saved" && <p><span className="pp-stamp">Saved</span>{item.replaced ? <span className="pp-small pp-muted"> · replaced the earlier mark</span> : null}</p>}
       {item.state === "saving" && <p className="pp-muted">Saving…</p>}
       {item.state === "check" && (
