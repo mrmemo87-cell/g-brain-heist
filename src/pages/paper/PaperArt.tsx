@@ -74,9 +74,22 @@ function Scene({ step }: { step: number }) {
             ))}
           </g>
         ))}
+        {/* A real pencil, point first: graphite, sharpened wood with the scalloped paint edge, three yellow
+            facets (light, mid, shade), metal band and a pink eraser. Drawn lying flat with the point at 0,0,
+            then turned to 45°, so the animation (which moves 0,0) puts the point on each bubble. */}
         <g className="pp-pencil">
-          <path d="M0 0l7-3 34-34 6 6-34 34z" fill="#F4C430" stroke={ink} strokeWidth="1.5" strokeLinejoin="round" />
-          <path d="M0 0l7-3-4-4z" fill={ink} />
+          <g transform="rotate(-45) scale(0.9)">
+            <path d="M6 -1.95 L14 -4.6 L14 4.6 L6 1.95 Z" fill="#EBCB9F" />
+            <rect x="14" y="-4.6" width="31" height="9.2" fill="#F4C430" />
+            <rect x="14" y="-4.6" width="31" height="3.07" fill="#FFDA5C" />
+            <rect x="14" y="1.53" width="31" height="3.07" fill="#D9A21B" />
+            <path d="M14 -4.6 Q16.8 -3.07 14 -1.53 Q16.8 0 14 1.53 Q16.8 3.07 14 4.6 Z" fill="#EBCB9F" stroke={ink} strokeWidth="0.8" strokeLinejoin="round" />
+            <path d="M0 0 L6 -1.95 L6 1.95 Z" fill="#2f343a" />
+            <rect x="45" y="-4.6" width="5.5" height="9.2" fill="#C3C8CF" />
+            <path d="M46.8 -4.6 V4.6 M48.7 -4.6 V4.6" stroke="#8C939C" strokeWidth="0.7" />
+            <path d="M50.5 -4.6 H55 Q56.5 -4.6 56.5 -3 V3 Q56.5 4.6 55 4.6 H50.5 Z" fill="#F08F9A" />
+            <path d="M0 0 L14 -4.6 H50.5 M0 0 L14 4.6 H50.5 M45 -4.6 V4.6 M50.5 -4.6 V4.6 M50.5 -4.6 H55 Q56.5 -4.6 56.5 -3 V3 Q56.5 4.6 55 4.6 H50.5" fill="none" stroke={ink} strokeWidth="1.2" strokeLinejoin="round" />
+          </g>
         </g>
       </svg>
     );

@@ -13,6 +13,7 @@ import {
 } from "../../../services/paperQuizService";
 import type { PaperNav } from "./PaperApp";
 import { BubbleMeter, PenTick, SheetStack } from "./PaperArt";
+import PaperReadyQuizzes from "./PaperReadyQuizzes";
 import { firstQuizSteps, newQuizTitle } from "../../lib/paperGuide";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -195,6 +196,7 @@ export default function PaperHome({ nav }: { nav: PaperNav }) {
               <button type="button" className="pp-btn pp-btn-primary" disabled={busy || !quizClass} onClick={() => void newQuiz()}>New quiz</button>
             </div>
           )}
+          {classes.length > 0 && <PaperReadyQuizzes classId={quizClass} className={className.get(quizClass) ?? ""} nav={nav} />}
         </section>
       </div>
       {error && <p className="pp-error" role="alert">{error}</p>}
