@@ -38,6 +38,8 @@ export interface PrintableTeacherAssignment {
     assignedAt: string;
     dueAt?: string | null;
     className?: string | null;
+    /** Printed on Brains Heist Paper sheets and question papers next to the class. */
+    teacherName?: string | null;
     academicYear?: string | null;
     term?: string | null;
   };
