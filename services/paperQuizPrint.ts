@@ -48,7 +48,7 @@ export function buildPaperScanSheet(quiz: PaperQuiz, sheet: PaperSheet, student:
   };
 }
 
-function packetFor(quiz: PaperQuiz, cls: PaperClass): PaperWorkspace {
+function packetFor(quiz: PaperQuiz, cls: PaperClass, profile?: PaperProfile): PaperWorkspace {
   return {
     assignment: {
       id: quiz.id,
@@ -58,8 +58,10 @@ function packetFor(quiz: PaperQuiz, cls: PaperClass): PaperWorkspace {
       instructions: "Fill one bubble for each question on your answer sheet.",
       assignedAt: new Date().toISOString(),
       className: cls.name,
+      teacherName: profile?.teacherName ?? null,
     },
-    code: quizCode(quiz.id),
+    // No code on Paper prints: the QR code already ties each sheet to its quiz, and a code means nothing to a teacher.
+    code: "",
     formHash: layoutFingerprint(quiz),
     deliveryMode: "paper",
     students: [],
@@ -97,7 +99,13 @@ const sendToPhonePrinter = (win: Window, name: string, paper: PaperProfile["pape
 /** Answers this short sit two to a row, so a small quiz fits on one page. */
 export const SHORT_ANSWER = 36;
 
-const COMPACT_CSS = `.document-card ol.two-up{display:grid;grid-template-columns:1fr 1fr;column-gap:8mm}`;
+const COMPACT_CSS = `.document-card ol.two-up{display:grid;grid-template-columns:1fr 1fr;column-gap:8mm}
+.document-card ol li::marker{font-weight:800;font-size:1.2em;color:#172438}
+.document-card ol li{padding-left:1mm}
+.pack-student{display:flex;flex-direction:column;gap:1mm;margin:5mm 0 4mm;padding:3mm 4mm;border:0.6mm solid #172438;border-radius:2.5mm;max-width:130mm}
+.pack-student .pack-label{font-size:8.5px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#5b6472}
+.pack-student b{font-size:20px;font-weight:800;line-height:1.15}
+.pack-student span:last-child{font-size:13px;color:#172438}`;
 
 /** Puts short answers side by side. Runs before the pages are counted. */
 export function compactAnswers(doc: Document): void {
@@ -138,7 +146,7 @@ export function renderPaperPrint(
   renderSheetPrintWindow(
     win,
     session,
-    packetFor(quiz, cls),
+    packetFor(quiz, cls, profile),
     profile.schoolName || profile.teacherName,
     profile.logoUrl,
     mode === "booklets",
@@ -214,7 +222,7 @@ export function renderPaperReport(
   }).join("");
 
   const classPage = `<section class="page">${head}
-<h1>${escape(quiz.title)}</h1><p class="meta">Class report · ${quiz.questions.length} questions · ${quizCode(quiz.id)}</p>
+<h1>${escape(quiz.title)}</h1><p class="meta">Class report · ${quiz.questions.length} questions</p>
 <div class="tiles"><div class="tile"><b>${marked.length} / ${listed.length}</b><span>Sheets marked</span></div><div class="tile"><b>${avg}%</b><span>Class average</span></div>
 <div class="tile"><b>${scores.length ? Math.max(...scores.map((s) => s.score.percent)) : 0}%</b><span>Highest</span></div><div class="tile"><b>${reteach.length}</b><span>Questions to reteach</span></div></div>
 <h2>Students</h2><table><thead><tr><th>Name</th><th class="n">Mark</th><th class="n">Score</th><th class="n"></th></tr></thead><tbody>${studentRows}</tbody></table>
