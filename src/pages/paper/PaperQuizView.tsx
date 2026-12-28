@@ -93,6 +93,9 @@ export default function PaperQuizView({ quizId, profile, nav }: { quizId: string
   // Save a few seconds after typing stops. Until that save lands, a copy stays on this device.
   useEffect(() => {
     if (!quiz || !dirty) return;
+    // A new quiz opens with one empty question that nobody typed: nothing to keep or save yet. Without this,
+    // that empty card was kept as "unsaved typing" and offered back as soon as the quiz opened.
+    if (same(tidyDraft(openDraft(quiz)), tidyDraft(draft))) return;
     stashPaperDraft(quiz.id, quiz.updatedAt, tidyDraft(draft));
     clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => { void save(); }, 2500);

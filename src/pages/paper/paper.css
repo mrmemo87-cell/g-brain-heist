@@ -393,3 +393,13 @@ ol.pp-names li::before { line-height: 24px; margin-bottom: -5px; }
 @keyframes pp-drop { from { opacity: 0; transform: translateY(-46px) rotate(calc(var(--r) * 3)); } to { opacity: 1; transform: rotate(var(--r)); } }
 @keyframes pp-scan { 0% { opacity: 0; transform: translateY(0); } 12%, 88% { opacity: 0.9; } 100% { opacity: 0; transform: translateY(117px); } }
 @keyframes pp-frame { from { opacity: 0; transform: scale(1.25); } }
+
+/* Ready-made quizzes: a folded list under the "New quiz" button. */
+.pp-ready { margin-top: 0.9rem; border-top: 1px dashed var(--pp-line); padding-top: 0.6rem; }
+.pp-ready > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; color: var(--pp-stamp); }
+.pp-ready-list { list-style: none; margin: 0.4rem 0 0; padding: 0; }
+.pp-ready-list li { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.6rem 0; border-bottom: 1px solid var(--pp-line); }
+.pp-ready-list li > div { min-width: 0; }
+.pp-ready-list b { display: block; }
+.pp-ready-list small { display: block; color: var(--pp-muted); font-size: 0.85rem; }
+.pp-ready-list .pp-btn { flex: none; min-width: 72px; }

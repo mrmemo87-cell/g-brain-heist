@@ -7,6 +7,7 @@
 // re-marks every sheet at once.
 
 import { supabase } from "./supabaseClient";
+import { cleanReadyQuiz, type ReadyQuiz } from "../src/lib/paperReadyQuizzes";
 
 export interface PaperProfile {
   teacherName: string;
@@ -435,6 +436,13 @@ export async function getPaperQuiz(id: string): Promise<PaperQuiz | null> {
   const { data, error } = await supabase.from("paper_quizzes").select(QUIZ_COLUMNS).eq("id", id).maybeSingle();
   fail(error, "This quiz could not load. Refresh and try again.");
   return data ? toQuiz(data as QuizRow) : null;
+}
+
+/** Ready-made quizzes everyone can copy, in their set order. Rows that would not make a printable quiz are left out. */
+export async function listReadyQuizzes(): Promise<ReadyQuiz[]> {
+  const { data, error } = await supabase.from("paper_ready_quizzes").select("id,title,subject,blurb,questions").eq("published", true).order("sort_order");
+  fail(error, "Ready-made quizzes could not load. Refresh and try again.");
+  return ((data ?? []) as unknown[]).map(cleanReadyQuiz).filter((q): q is ReadyQuiz => q !== null);
 }
 
 export async function createPaperQuiz(classId: string, title: string, questions: PaperQuestion[] = [], keyOnly = false): Promise<PaperQuiz> {
