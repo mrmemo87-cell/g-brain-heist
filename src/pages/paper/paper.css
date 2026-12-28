@@ -368,7 +368,7 @@ ol.pp-names li::before { line-height: 24px; margin-bottom: -5px; }
   .pp-scene-3 .pp-write { animation: pp-fade 0.25s ease-out both; animation-delay: calc(var(--d) * 0.5s + 0.3s); }
   .pp-scene-3 .pp-ring { stroke-dasharray: 1; animation: pp-draw 0.8s cubic-bezier(0.6, 0, 0.3, 1) 2.3s both; }
 }
-.pp-scene-0 .pp-pencil { transform: translate(204px, 128px); }
+.pp-scene-0 .pp-pencil { transform: translate(199px, 134px); }
 .pp-scene-1 .pp-drop { transform: rotate(var(--r)); transform-box: fill-box; transform-origin: center; }
 .pp-scene-2 .pp-beam { opacity: 0; }
 /* A photo being read: a red line of light moves over the card. */
@@ -384,11 +384,11 @@ ol.pp-names li::before { line-height: 24px; margin-bottom: -5px; }
 @keyframes pp-fade { from { opacity: 0; } }
 @keyframes pp-pop { from { opacity: 0; transform: scale(0.2); } }
 @keyframes pp-pencil {
-  0% { transform: translate(206px, 24px); }
+  0% { transform: translate(200px, 54px); }
   18%, 26% { transform: translate(118px, 44px); }
   44%, 52% { transform: translate(174px, 80px); }
   70%, 78% { transform: translate(90px, 116px); }
-  100% { transform: translate(204px, 128px); }
+  100% { transform: translate(199px, 134px); }
 }
 @keyframes pp-drop { from { opacity: 0; transform: translateY(-46px) rotate(calc(var(--r) * 3)); } to { opacity: 1; transform: rotate(var(--r)); } }
 @keyframes pp-scan { 0% { opacity: 0; transform: translateY(0); } 12%, 88% { opacity: 0.9; } 100% { opacity: 0; transform: translateY(117px); } }

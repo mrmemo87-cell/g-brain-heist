@@ -13,10 +13,12 @@ body.light-mode .lite-mode-wrapper {
   min-height: 100vh !important;
 }
 
-/* Stop motion without stripping styling */
-body.light-mode *,
-body.light-mode *::before,
-body.light-mode *::after {
+/* Stop motion without stripping styling. Brains Heist Paper (.pp) is left out: its few small drawings
+   (the pencil shading bubbles, sheets landing) explain the tool, and it already stops them itself when the
+   device asks for reduced motion (src/pages/paper/paper.css). */
+body.light-mode *:not(.pp *),
+body.light-mode *:not(.pp *)::before,
+body.light-mode *:not(.pp *)::after {
   animation: none !important;
   transition: none !important;
   will-change: auto !important;
@@ -111,8 +113,8 @@ body.light-mode [class*="progress-bar"] {
 
 /* Allow icons and imagery to render normally without motion */
 body.light-mode img,
-body.light-mode svg,
-body.light-mode svg * {
+body.light-mode svg:not(.pp *),
+body.light-mode svg *:not(.pp *) {
   animation: none !important;
   filter: none !important;
 }
