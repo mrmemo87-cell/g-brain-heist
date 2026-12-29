@@ -211,3 +211,8 @@ begin
     where private.ielts_mock_cbt_can_take(f.code)
        or exists(select 1 from private.ielts_mock_cbt_attempts a where a.student_id = v_actor and a.mock_code = f.code)), '[]'::jsonb);
 end $function$;
+
+-- Access is unchanged: the journey function is internal, the mock list is for signed-in learners.
+revoke all on function public.rpc_ielts_student_journey_entitlement_internal(uuid) from public, anon, authenticated;
+revoke all on function public.rpc_ielts_mock_cbt_home() from public, anon;
+grant execute on function public.rpc_ielts_mock_cbt_home() to authenticated;
