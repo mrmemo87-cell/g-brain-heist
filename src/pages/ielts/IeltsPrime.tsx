@@ -38,7 +38,7 @@ const plans: PlanCard[] = [
     originalPrice: 29,
     discountedPrice: 14.5,
     period: '/month',
-    features: ['Full task access', 'Cancel anytime', 'Best for a short sprint'],
+    features: ['Everything in Prime', 'Cancel any time', 'Good for a short sprint'],
   },
   {
     id: 'quarterly',
@@ -47,7 +47,7 @@ const plans: PlanCard[] = [
     discountedPrice: 34.5,
     period: '/3 months',
     badge: 'Most popular',
-    features: ['Best for exam prep', '3 months of access', 'Save vs monthly'],
+    features: ['Everything in Prime', '3 months of access', 'Costs less than 3 single months'],
   },
   {
     id: 'yearly',
@@ -56,7 +56,7 @@ const plans: PlanCard[] = [
     discountedPrice: 99.5,
     period: '/year',
     badge: 'Best value',
-    features: ['Maximum savings', 'Full year access', 'Long-term progress tracking'],
+    features: ['Everything in Prime', 'A full year of access', 'Lowest price per month'],
   },
 ];
 
@@ -132,19 +132,19 @@ const IeltsPrime: React.FC = () => {
     async function openCheckoutFromUrl() {
       try {
         setError(null);
-        setStatusMessage('Opening secure Paddle checkout…');
+        setStatusMessage('Opening secure card checkout…');
 
         await openPaddleCheckoutForTransaction(transactionId as string);
         trackIeltsFunnelEvent('checkout_opened', { checkout_surface: 'url_transaction' });
 
         if (!cancelled) {
           window.history.replaceState({}, '', `${window.location.origin}/ielts/apply-prime`);
-          setStatusMessage('Complete your secure Paddle checkout to activate Prime.');
+          setStatusMessage('Finish the card payment to open Prime.');
         }
       } catch (err) {
         if (!cancelled) {
           setStatusMessage(null);
-          setError(err instanceof Error ? err.message : 'Could not open Paddle checkout.');
+          setError(err instanceof Error ? err.message : 'Could not open the card checkout. Check your connection and try again.');
         }
       }
     }
@@ -288,7 +288,7 @@ const IeltsPrime: React.FC = () => {
     }
 
     setCheckoutPlan(plan);
-    setStatusMessage('Creating secure Paddle checkout…');
+    setStatusMessage('Preparing secure card checkout…');
     trackIeltsFunnelEvent('checkout_started', { plan, user_type: userType });
 
     try {
@@ -302,10 +302,10 @@ const IeltsPrime: React.FC = () => {
       }
 
       if (result.transaction_id) {
-        setStatusMessage('Opening secure Paddle checkout…');
+        setStatusMessage('Opening secure card checkout…');
         await openPaddleCheckoutForTransaction(result.transaction_id);
         trackIeltsFunnelEvent('checkout_opened', { plan, user_type: userType });
-        setStatusMessage('Complete your secure Paddle checkout to activate Prime.');
+        setStatusMessage('Finish the card payment to open Prime.');
         return;
       }
 
@@ -386,24 +386,6 @@ const IeltsPrime: React.FC = () => {
         </button>
 
         <header style={{ textAlign: 'center', padding: '3rem 0 2rem' }}>
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              background: 'linear-gradient(135deg, #fde68a, #f59e0b)',
-              color: '#111827',
-              borderRadius: 999,
-              padding: '0.45rem 0.9rem',
-              fontWeight: 700,
-              fontSize: '0.78rem',
-              letterSpacing: '0.08em',
-              textTransform: 'uppercase',
-              marginBottom: '1rem',
-            }}
-          >
-            Temporary 50% launch discount
-          </div>
 
           <h1
             style={{
@@ -413,7 +395,7 @@ const IeltsPrime: React.FC = () => {
               fontWeight: 700,
             }}
           >
-            Start IELTS Prime instantly.
+            Unlock the whole IELTS course.
           </h1>
 
           <p
@@ -429,7 +411,7 @@ const IeltsPrime: React.FC = () => {
               ? 'No application form. No waiting. Pay securely with Google Play, and your access activates straight away. Cancel any time in Google Play.'
               : iosNoPurchase
                 ? 'IELTS Prime cannot be bought in the iPhone app yet. If your school gives you IELTS, you already have full access.'
-                : 'No application form. No waiting. Secure checkout powered by Paddle, and your access activates after checkout.'}
+                : 'All 20 units, every vocabulary lesson, instant feedback on your Writing and Speaking, and a full mock test. Pay by card or by local transfer; your access opens as soon as the payment goes through.'}
           </p>
 
           {!isAuthenticated && !iosNoPurchase && (
@@ -514,8 +496,8 @@ const IeltsPrime: React.FC = () => {
                 : 'Checkout received. We’re activating your access now, and you can refresh once if Prime does not appear immediately.'}
             </p>
             <div style={{ display: 'flex', justifyContent: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-              <button type="button" onClick={() => navigate('/ielts')} style={{ border: 'none', borderRadius: '0.85rem', padding: '0.9rem 1.15rem', background: 'linear-gradient(135deg, #22c55e, #16a34a)', color: '#052e16', fontWeight: 700, cursor: 'pointer' }}>Start Prime Tasks</button>
-              <button type="button" onClick={() => navigate('/ielts')} style={{ border: '1px solid rgba(191,219,254,0.45)', borderRadius: '0.85rem', padding: '0.9rem 1.15rem', background: 'rgba(255,255,255,0.08)', color: '#dbeafe', fontWeight: 700, cursor: 'pointer' }}>Back to IELTS Dashboard</button>
+              <button type="button" onClick={() => navigate('/ielts/course')} style={{ border: 'none', borderRadius: '0.85rem', padding: '0.9rem 1.15rem', background: 'linear-gradient(135deg, #22c55e, #16a34a)', color: '#052e16', fontWeight: 700, cursor: 'pointer' }}>Continue the course</button>
+              <button type="button" onClick={() => navigate('/ielts/account')} style={{ border: '1px solid rgba(191,219,254,0.45)', borderRadius: '0.85rem', padding: '0.9rem 1.15rem', background: 'rgba(255,255,255,0.08)', color: '#dbeafe', fontWeight: 700, cursor: 'pointer' }}>My account</button>
             </div>
             <p style={{ margin: '1.25rem 0 0', color: '#bfdbfe', fontSize: '0.9rem' }}>
               If access does not appear immediately, refresh once or contact support.
@@ -584,28 +566,15 @@ const IeltsPrime: React.FC = () => {
                       display: 'flex',
                       alignItems: 'baseline',
                       gap: '0.65rem',
-                      marginBottom: '0.35rem',
+                      marginBottom: '1rem',
                     }}
                   >
-                    <span
-                      style={{
-                        color: '#94a3b8',
-                        textDecoration: 'line-through',
-                        fontSize: '1.15rem',
-                        fontWeight: 700,
-                      }}
-                    >
-                      {formatPrice(plan.originalPrice)}
-                    </span>
                     <span style={{ fontSize: '2.35rem', fontWeight: 700, color: '#fef3c7' }}>
                       {formatPrice(plan.discountedPrice)}
                     </span>
                     <span style={{ color: '#cbd5e1', fontWeight: 700 }}>{plan.period}</span>
                   </div>
 
-                  <p style={{ margin: '0 0 1rem', color: '#fde68a', fontWeight: 700 }}>
-                    50% off at checkout
-                  </p>
                 </>
               )}
 
@@ -641,11 +610,11 @@ const IeltsPrime: React.FC = () => {
                 }}
               >
                 {checkoutPlan === plan.id
-                  ? (playBilling ? 'Opening Google Play…' : 'Opening Paddle…')
+                  ? (playBilling ? 'Opening Google Play…' : 'Opening secure checkout…')
                   : googleLoading
                     ? 'Connecting to Google…'
                     : isAuthenticated
-                      ? (playBilling ? 'Subscribe with Google Play' : 'Checkout with Paddle')
+                      ? (playBilling ? 'Subscribe with Google Play' : 'Pay by card')
                       : 'Sign in with Google to continue'}
               </button>
             </article>
@@ -667,7 +636,7 @@ const IeltsPrime: React.FC = () => {
             marginBottom: '2rem',
           }}
         >
-          <h2 style={{ margin: '0 0 0.8rem', fontWeight: 700 }}>What Prime unlocks</h2>
+          <h2 style={{ margin: '0 0 0.8rem', fontWeight: 700 }}>What you get with Prime</h2>
 
           <div
             style={{
@@ -677,10 +646,10 @@ const IeltsPrime: React.FC = () => {
               color: '#cbd5e1',
             }}
           >
-            <div>📚 Full Reading practice access</div>
-            <div>🎧 Listening practice and test mode</div>
-            <div>✍️ Writing prompts and feedback flow</div>
-            <div>🎤 Speaking practice and review flow</div>
+            <div><b style={{ color: '#fff' }}>All 20 course units</b><br />Lessons with Reading, Listening, Writing and Speaking practice.</div>
+            <div><b style={{ color: '#fff' }}>All 6 vocabulary lessons</b><br />The words and phrases IELTS tests most.</div>
+            <div><b style={{ color: '#fff' }}>Instant feedback</b><br />On your Writing and Speaking, against the four IELTS criteria.</div>
+            <div><b style={{ color: '#fff' }}>A full mock test</b><br />Listening, Reading and Writing against the clock.</div>
           </div>
         </section>
 
@@ -716,7 +685,7 @@ const IeltsPrime: React.FC = () => {
               rel="noreferrer"
               style={{ color: '#bfdbfe', fontWeight: 700 }}
             >
-              Manage your Paddle subscription
+              Manage or cancel your subscription
             </a>
           </section>
         )}

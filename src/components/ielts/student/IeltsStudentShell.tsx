@@ -6,6 +6,7 @@ import { useIeltsAccount, useIeltsAudience } from '../../../lib/ieltsAudience';
 import IeltsShellIcon, { type IeltsShellIconName } from '../IeltsShellIcon';
 import '../../../styles/ielts-navigation.css';
 import '../../../styles/ielts-student-shell.css';
+import '../../../styles/ielts-account.css';
 
 /** Browsers without matchMedia (old webviews, test DOMs) keep a plain, always-visible bar. */
 const useNavMotion: typeof useSmartCollapsedNavigation = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
@@ -105,7 +106,14 @@ export default function IeltsStudentShell({ active, focus, eyebrow, title, lead,
             <span aria-hidden="true">←</span> {focus ? focus.label : 'Brains Heist'}
           </button>
         ) : <span aria-hidden="true" />}
-        <span className="isn-brand" aria-label="Brains Heist IELTS"><span className="isn-mark" aria-hidden="true">IELTS</span><span className="isn-brand-text">Brains Heist</span></span>
+        <span className="isn-top-end">
+          <span className="isn-brand" aria-label="Brains Heist IELTS"><span className="isn-mark" aria-hidden="true">IELTS</span><span className="isn-brand-text">Brains Heist</span></span>
+          {showNav && (
+            <button type="button" className="isn-account" aria-label="Account" title="Account" onClick={() => navigate('/ielts/account')}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" /></svg>
+            </button>
+          )}
+        </span>
       </header>
       {showNav && <IeltsStudentNav active={active} />}
       <main className="isn-main">

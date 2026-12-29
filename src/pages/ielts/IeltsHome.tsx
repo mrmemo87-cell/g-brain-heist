@@ -511,6 +511,15 @@ const IeltsHome: React.FC = () => {
     openTask('/ielts/listening-screener', false);
   };
 
+  // One front door: a signed-out visitor gets the same start page the adverts lead to, not a second, different pitch.
+  const sendToFrontDoor = authResolved && !isAuthenticated && typeof window !== 'undefined' && !window.location.search && !window.location.hash;
+  useEffect(() => {
+    if (!sendToFrontDoor) return;
+    const native = Boolean((window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.());
+    if (native) { navigate('/ielts/start', { replace: true }); return; }
+    try { window.location.replace('/ielts-prep'); } catch { /* stay on this page */ }
+  }, [sendToFrontDoor, navigate]);
+
   const shouldShowDashboardLoading = !authResolved || (isAuthenticated && !isIeltsAdminLandingRole && (
     !profileContextLoaded
     || (!isSchoolStudentWorkspace && (dashboardLoading || (!dashboardLoaded && !dashboardSummary)))

@@ -113,6 +113,7 @@ const IeltsReviewResult = lazyRetry(() => import('./src/pages/ielts/IeltsReviewR
 const SchoolAdminIeltsRoute = lazyRetry(() => import('./components/ielts/SchoolAdminIeltsRoute'), 'SchoolAdminIeltsRoute');
 const IeltsObjectiveResult = lazyRetry(() => import('./src/pages/ielts/IeltsObjectiveResult'), 'IeltsObjectiveResult');
 const IeltsReviewAdminGuard = lazyRetry(() => import('./components/ielts/IeltsReviewAdminGuard'), 'IeltsReviewAdminGuard');
+const IeltsAccount = lazyRetry(() => import('./src/pages/ielts/IeltsAccount'), 'IeltsAccount');
 const IeltsExtraPracticeGuard = lazyRetry(() => import('./src/pages/ielts/IeltsExtraPracticeGuard'), 'IeltsExtraPracticeGuard');
 const BookedDemoPage = lazyRetry(() => import('./src/pages/BookedDemoPage'), 'BookedDemoPage');
 const PaperApp = lazyRetry(() => import('./src/pages/paper/PaperApp'), 'PaperApp');
@@ -855,6 +856,10 @@ const router = createBrowserRouter([
   { path: '/ielts/mocks/marking', element: <ProtectedRoute element={<IeltsMockMarking />} /> },
   { path: '/ielts/mocks/:attemptId', element: <ProtectedRoute element={<IeltsMockTest />} /> },
   { path: '/ielts/growth', element: <ProtectedRoute element={<IeltsGrowthDashboard />} /> },
+  {
+    path: '/ielts/account',
+    element: withIeltsLearnerAccess(<ProtectedRoute element={<IeltsAccount />} />),
+  },
   {
     path: '/ielts/journey',
     element: withIeltsLearnerAccess(<ProtectedRoute element={<SchoolAdminIeltsRoute ieltsTab="ielts-student-progress"><IeltsJourneyDashboard /></SchoolAdminIeltsRoute>} />),

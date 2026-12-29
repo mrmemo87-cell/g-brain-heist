@@ -1,7 +1,7 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.30.0
+**Version:** 1.31.0
 **Effective date:** 2026-12-29\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
@@ -439,6 +439,18 @@ Owner request after a worst-behaviour test of the Speaking practice mock (2026-1
 ### 14.40 Revision record — 1.27.2 (2026-12-10)
 
 Owner question about one student's progress page (2026-12-09), findings confirmed the same day. Section 13.17 student view: mock sections join the Listening and Reading cards, one paper sitting is one column, and the two counters are reworded (Diagnostic Bible 2.8.4 section 15.1A). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
+### 14.47 Revision record — 1.31.0 (2026-12-29)
+
+Owner approval (2026-12-29) after the full product review (stage 1: trust and basics).
+
+- **Account page (`/ielts/account`).** Reached from a person button in the top bar of every tabbed student page. It shows the plan (school, Prime with its renewal date and a manage link, or Free with one button to the Prime plans), the Effects and sound control, help by email, Sign out, and Delete my account. Deleting asks the learner to type DELETE. A school account and a running subscription are refused with a plain reason; an account that cannot be removed at once becomes a recorded request and the learner is told "within 7 days".
+- **Unfinished answers are kept.** Reading, Listening and Writing practice save the learner's answers on the device as they work and give them back after a refresh, with one green line saying so. The saved copy is removed on hand-in, on sign-out and after seven days. Exam mode and the starting checks keep their own server-side saving.
+- **Prime page.** No crossed-out prices and no "launch discount". Buttons say "Pay by card" (web) or "Subscribe with Google Play" (Android app); the word Paddle is not shown to learners. "What you get with Prime" lists exactly: all 20 units, all 6 vocabulary lessons, instant feedback on Writing and Speaking, a full mock test. After payment the two buttons go to the course and to the Account page.
+- **Result page (Reading, Listening).** When the task belongs to a unit or an assignment, the first thing under the title is one button back to it. The task name is readable grey, not pale. The Prime advert states only what Prime gives; "unlimited" is never used.
+- **One front door.** A signed-out visitor who opens `/ielts` with no query is sent to `/ielts-prep` (in the app: `/ielts/start`).
+- **Learners without a school** who open a practice page directly are pointed to their course map, never told their school disabled it.
+- **Acceptance.** `tests/ieltsStageOneDom.test.mjs`, `tests/ieltsDraft.test.mjs` and `tests/ieltsDeleteAccountDatabase.test.mjs`.
 
 ### 14.46 Revision record — 1.30.0 (2026-12-29)
 
