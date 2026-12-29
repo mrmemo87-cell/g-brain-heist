@@ -28,6 +28,7 @@ test('both explanation styles point at the right sentence', () => {
   assert.match(found('B: it did not compare the taste of different coffee beans') ?? '', /^The trial measured waste/);
   assert.match(found('A: reduce waste without making customers wait longer') ?? '', /^The manager wanted/);
   assert.match(found('The passage states that "demand was highest between eight and nine."') ?? '', /^The records showed/);
+  assert.match(found('B: made smaller batches ... wrote down how many cups they sold') ?? '', /^Staff made smaller batches/);
   assert.deepEqual(evidenceQuote('B: how many cups they sold each half hour'), { paragraph: 'B', quote: 'how many cups they sold each half hour' });
 });
 

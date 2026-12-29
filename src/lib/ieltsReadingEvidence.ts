@@ -41,24 +41,37 @@ export function evidenceQuote(explanation: string | null | undefined): { paragra
   return quote ? { paragraph: lettered ? lettered[1] : null, quote } : null;
 }
 
-/** The index of the sentence that best holds the explanation's words, or null when none clearly does. */
-export function findEvidenceSentence(paragraphs: PassageParagraph[], explanation: string | null | undefined): number | null {
-  const evidence = evidenceQuote(explanation);
-  if (!evidence) return null;
-  const wanted = [...new Set(words(evidence.quote))];
+function bestSentence(paragraphs: PassageParagraph[], paragraph: string | null, quote: string): number | null {
+  const wanted = [...new Set(words(quote))];
   if (wanted.length < 2) return null;
-  const inParagraph = evidence.paragraph ? paragraphs.filter((p) => p.label === evidence.paragraph) : [];
+  const inParagraph = paragraph ? paragraphs.filter((p) => p.label === paragraph) : [];
   let bestIndex = -1;
   let bestScore = 0;
   for (const pool of [inParagraph, paragraphs]) {
-    for (const paragraph of pool) {
-      for (const sentence of paragraph.sentences) {
+    for (const candidate of pool) {
+      for (const sentence of candidate.sentences) {
         const have = new Set(words(sentence.text));
         const score = wanted.filter((w) => have.has(w)).length / wanted.length;
         if (score > bestScore) { bestScore = score; bestIndex = sentence.index; }
       }
     }
     if (bestIndex >= 0 && bestScore >= 0.6) return bestIndex;
+  }
+  return null;
+}
+
+/** The index of the sentence that best holds the explanation's words, or null when none clearly does. */
+export function findEvidenceSentence(paragraphs: PassageParagraph[], explanation: string | null | undefined): number | null {
+  const evidence = evidenceQuote(explanation);
+  if (!evidence) return null;
+  const whole = bestSentence(paragraphs, evidence.paragraph, evidence.quote);
+  if (whole !== null) return whole;
+  // "asked large employers ... studied taxi records" quotes two places: the first part that is found is the proof.
+  const parts = evidence.quote.split(/\s*(?:\.{3}|…)\s*/).filter((part) => part.trim().length > 0);
+  if (parts.length < 2) return null;
+  for (const part of parts) {
+    const found = bestSentence(paragraphs, evidence.paragraph, part);
+    if (found !== null) return found;
   }
   return null;
 }

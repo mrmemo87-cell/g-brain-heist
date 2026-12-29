@@ -3,14 +3,15 @@
 .wr-kicker { display: block; color: var(--rd-blue); }
 .wr-page .ls-count { min-width: 3.6rem; }
 .wr-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: .6rem; padding: 0 1rem .6rem; }
-.wr-task { flex: none; display: flex; flex-direction: column; max-height: 46%; border-radius: 20px; background: #EEF2FB; border: 1px solid #D5DEF5; overflow: hidden; }
+.wr-task { flex: none; display: flex; flex-direction: column; max-height: 50%; border-radius: 20px; background: #EEF2FB; border: 1px solid #D5DEF5; overflow: hidden; }
 .wr-task-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 44px; padding: 0 .95rem; border: 0; background: transparent; color: #1E3A8A; font-weight: 700; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
 .wr-task-head:focus-visible, .wr-clear:focus-visible, .wr-editor:focus-visible { outline: 3px solid rgba(23,70,176,.45); outline-offset: -3px; }
 .wr-task-toggle { display: inline-flex; align-items: center; gap: .25rem; letter-spacing: 0; text-transform: none; font-size: .85rem; }
 .wr-task-toggle svg { transition: transform .25s; } .wr-task.is-open .wr-task-toggle svg { transform: rotate(180deg); }
-.wr-task-in { min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 .95rem .9rem; display: grid; gap: .6rem; }
+/* The last 1.5rem fades out, so a long task visibly continues below the fold instead of ending mid-line. */
+.wr-task-in { min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 .95rem 1.6rem; display: grid; gap: .6rem; -webkit-mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent); mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent); }
 /* Folded: the prompt stays in the page for the exam guard, shown as one line. */
-.wr-task.is-folded .wr-task-in { max-height: 1.9rem; overflow: hidden; padding-bottom: .5rem; }
+.wr-task.is-folded .wr-task-in { max-height: 1.9rem; overflow: hidden; padding-bottom: .5rem; -webkit-mask-image: none; mask-image: none; }
 .wr-task.is-folded .wr-prompt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wr-task.is-folded .wr-prompt p { display: inline; }
 .wr-task.is-folded .wr-prompt > :not(p), .wr-task.is-folded .wr-scope, .wr-task.is-folded .wr-tips { display: none; }

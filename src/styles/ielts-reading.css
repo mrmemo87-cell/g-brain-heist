@@ -28,7 +28,7 @@
 .rd-sentence.is-proof { background: var(--rd-mark); box-shadow: 0 0 0 3px var(--rd-mark); color: var(--rd-ink); }
 
 .rd-sheet { flex: none; background: var(--rd-card); border-radius: 26px 26px 0 0; box-shadow: 0 -10px 30px rgba(21,36,58,.14); padding-bottom: env(safe-area-inset-bottom, 0px); max-height: 72%; display: flex; flex-direction: column; }
-.rd-handle { flex: none; display: grid; place-items: center; width: 100%; min-height: 34px; padding: 10px 0 4px; border: 0; background: transparent; cursor: pointer; }
+.rd-handle { flex: none; display: grid; place-items: center; width: 100%; min-height: 44px; padding: 8px 0; border: 0; background: transparent; cursor: pointer; }
 .rd-handle span { display: block; width: 44px; height: 5px; border-radius: 3px; background: #C9C2B1; transition: width .2s; }
 .rd-sheet.is-folded .rd-handle span { width: 64px; background: var(--rd-blue); }
 .rd-sheet-in { display: flex; flex-direction: column; gap: .7rem; padding: .2rem 1.1rem 1.1rem; overflow-y: auto; min-height: 0; }
