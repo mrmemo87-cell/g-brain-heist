@@ -21,6 +21,8 @@ import { buildWritingAttemptPayload } from '../../lib/ieltsPracticeScoring';
 import IeltsPracticeAiFeedback from '../../components/ielts/IeltsPracticeAiFeedback';
 import { useIeltsAudience } from '../../lib/ieltsAudience';
 import { IELTS_DRAFT_RESTORED_NOTE, useIeltsDraft } from '../../lib/ieltsDraft';
+import IeltsWritingTask, { IeltsWritingSkeleton } from '../../components/ielts/writing/IeltsWritingTask';
+import IeltsWritingDone from '../../components/ielts/writing/IeltsWritingDone';
 
 interface WritingTask {
   originality_label?: string | null;
@@ -421,558 +423,108 @@ const WritingPractice: React.FC = () => {
   }, [task?.id]);
 
   if (isLoading || restoring) {
-    return (
-      <div style={{ 
-        minHeight: '100vh', 
-        background: 'linear-gradient(135deg, #15243A 0%, #193E65 55%, #15243A 100%)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center'
-      }}>
-        <img 
-          src="/BRAINS.svg" 
-          alt="Loading..." 
-          style={{ width: '200px', height: '200px', filter: 'drop-shadow(0 0 30px rgba(0, 212, 255, 0.6))' }}
-        />
-      </div>
-    );
+    return <IeltsWritingSkeleton />;
   }
 
   if (!task) {
     return (
-      <div style={{ 
-        minHeight: '100vh', 
-        background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center'
-      }}>
-        <div style={{ textAlign: 'center', color: '#1e293b' }}>
-          <h2 style={{ fontSize: '1.5rem', fontWeight: 'bold', marginBottom: '1rem' }}>Task not found</h2>
-          <button
-            onClick={() => navigate(exitRoute)}
-            style={{
-              padding: '0.5rem 1.5rem',
-              background: '#10b981',
-              color: 'white',
-              border: 'none',
-              borderRadius: '0.5rem',
-              cursor: 'pointer',
-              fontWeight: 500
-            }}
-          >
-            {exitLabel ?? 'Back to Home'}
-          </button>
-        </div>
+      <div className="rd-page rd-empty">
+        <h1>This writing task is not available</h1>
+        <p>It may have been moved, or your connection dropped while it loaded.</p>
+        <button type="button" className="rd-btn rd-btn--next" onClick={() => navigate(exitRoute)}>{exitLabel ?? 'Back to Home'}</button>
       </div>
     );
   }
 
   if ((task?.required_tier ?? 'prime_prep_user') !== 'free' && !isPrimeUser) {
     return (
-      <div style={{ 
-        minHeight: '100vh', 
-        background: 'linear-gradient(135deg, #15243A 0%, #234566 100%)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center'
-      }}>
-        <div style={{ textAlign: 'center', color: '#e2e8f0', maxWidth: '500px', padding: '1.5rem' }}>
-          <h2 style={{ fontSize: '1.5rem', fontWeight: 'bold', marginBottom: '1rem' }}>Prime access required</h2>
-          <p style={{ fontSize: '0.95rem', marginBottom: '1.5rem' }}>
-            Writing feedback and scoring are available to IELTS Prime members. Upgrade to unlock this task.
-          </p>
-          <button
-            onClick={() => navigate('/ielts/apply-prime')}
-            style={{
-              padding: '0.75rem 1.75rem',
-              background: '#22c55e',
-              color: 'white',
-              border: 'none',
-              borderRadius: '0.5rem',
-              cursor: 'pointer',
-              fontWeight: 600
-            }}
-          >
-            Upgrade to Prime
-          </button>
-        </div>
+      <div className="rd-page rd-empty">
+        <h1>This writing task is part of IELTS Prime</h1>
+        <p>Prime opens all 20 units, every vocabulary lesson, instant feedback on your Writing and Speaking, and a full mock test.</p>
+        <button type="button" className="rd-btn rd-btn--next" onClick={() => navigate('/ielts/apply-prime')}>See Prime plans</button>
+        <button type="button" className="rd-btn rd-btn--ghost" onClick={() => navigate(exitRoute)}>{exitLabel ?? 'Back to Home'}</button>
       </div>
     );
   }
 
+  const isTask1 = task.task_type === 'task1';
+  const title = <>{ieltsMaterialTitle(task.display_code, task.title || 'Writing Practice')}<IeltsMaterialProvenance label={task.originality_label}/></>;
+  const taskMinimum = task.minimum_words ?? (/task\s*1/i.test(task.task_type) ? 150 : 250);
+
   if (hasSubmitted) {
     return (
-      <div style={{ 
-        minHeight: '100vh', 
-        background: 'var(--bh-ielts-background)',
-        color: 'var(--bh-ielts-foreground)',
-        fontFamily: 'var(--bh-ielts-font-body)',
-        padding: 'clamp(1rem, 3vw, 2rem)'
-      }}>
-        <div style={{
-          maxWidth: '56rem',
-          margin: '0 auto',
-          background: 'white',
-          borderRadius: '1rem',
-          padding: 'clamp(1.5rem, 4vw, 2.5rem)',
-          boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
-        }}>
-          {/* Submission Header */}
-          <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-            <div style={{
-              width: '3rem',
-              height: '3rem',
-              background: 'var(--bh-ielts-success)',
-              borderRadius: '50%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              margin: '0 auto 1rem'
-            }}>
-              <svg style={{ width: '1.5rem', height: '1.5rem', color: 'white' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-              </svg>
-            </div>
-            <p style={{ color: 'var(--bh-ielts-foreground-muted)', fontWeight: 600, margin: '0 0 0.25rem' }}>{ieltsMaterialTitle(task.display_code, task.title || "Writing Practice")}<IeltsMaterialProvenance label={task.originality_label}/></p>
-            {isAssignmentCompletedBySubmission ? (
-              <>
-                <h1 style={{ fontSize: 'clamp(1.5rem, 5vw, 2rem)', fontWeight: 'bold', color: '#1e293b', marginBottom: '0.5rem' }}>
-                  Writing practice submitted
-                </h1>
-                <p style={{ fontSize: 'clamp(0.9rem, 2.5vw, 1.125rem)', color: '#64748b' }}>
-                  Your response was saved and this assignment item is complete.
-                </p>
-              </>
-            ) : (
-              <>
-                <h1 style={{ fontSize: 'clamp(1.5rem, 5vw, 2rem)', fontWeight: 'bold', color: '#1e293b', marginBottom: '0.5rem' }}>
-                  Writing submitted
-                </h1>
-                <p style={{ fontSize: 'clamp(0.9rem, 2.5vw, 1.125rem)', color: '#64748b' }}>
-                  Your response was saved, but it is too short to complete this assignment.
-                </p>
-                <p style={{ fontSize: 'clamp(0.85rem, 2vw, 1rem)', color: '#475569', marginTop: '0.5rem' }}>
-                  Minimum for assignment completion: {MIN_MEANINGFUL_WORDS} words.
-                </p>
-              </>
-            )}
+      <IeltsWritingDone
+        title={title}
+        headline={isAssignmentCompletedBySubmission ? 'Writing practice submitted' : 'Writing submitted'}
+        lines={isAssignmentCompletedBySubmission
+          ? ['Your response was saved and this assignment item is complete.']
+          : ['Your response was saved, but it is too short to complete this assignment.', `Minimum for assignment completion: ${MIN_MEANINGFUL_WORDS} words.`]}
+        nextLabel={exitLabel ? `Continue: ${exitLabel}` : 'Back to IELTS Home'}
+        onNext={() => navigate(exitRoute)}
+        stats={[
+          { label: 'Word Count', value: String(wordCount), hint: `Assignment completion minimum: ${MIN_MEANINGFUL_WORDS}` },
+          ...(timeElapsed >= 60 ? [{ label: 'Time spent', value: formatTime(timeElapsed), hint: 'Recommended: 20-40 min' }] : []),
+          { label: 'Task word minimum', value: String(taskMinimum), hint: 'Recommended target words' },
+        ]}
+        response={(submittedText ?? answer) || null}
+        wordCount={wordCount}
+        sample={task.sample_answer ? { open: showSample, onToggle: () => setShowSample(!showSample), text: task.sample_answer } : null}
+        footer={!isPrimeUser && (
+          <aside className="rr-prime">
+            <p>With Prime you get instant feedback on this answer against the four IELTS Writing criteria.</p>
+            <button type="button" onClick={() => navigate('/ielts/apply-prime')}>See Prime plans</button>
+          </aside>
+        )}
+      >
+        {lastAttemptId && hasFinalizedReview ? (
+          <div className="wr-teacher">
+            <span>Your teacher's feedback is ready.</span>
+            <button type="button" onClick={() => navigate(`/ielts/review-result/writing/${encodeURIComponent(lastAttemptId)}`)}>View teacher review result</button>
           </div>
-
-          {lastAttemptId && hasFinalizedReview ? (
-            <div style={{ background: 'var(--bh-ielts-secondary)', border: '1px solid var(--bh-ielts-border)', borderRadius: '0.75rem', padding: '1rem', marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
-              <span style={{ color: 'var(--bh-ielts-foreground)', fontWeight: 600 }}>Your teacher's feedback is ready.</span>
-              <button
-                type="button"
-                onClick={() => navigate(`/ielts/review-result/writing/${encodeURIComponent(lastAttemptId)}`)}
-                style={{ background: 'var(--bh-ielts-primary)', color: 'white', border: 'none', borderRadius: '0.5rem', padding: '0.625rem 1rem', cursor: 'pointer', fontWeight: 700 }}
-              >
-                View teacher review result
-              </button>
-            </div>
-          ) : lastAttemptId && ieltsAudience === 'school' ? (
-            <div style={{ background: 'var(--bh-ielts-secondary)', border: '1px solid var(--bh-ielts-border)', borderRadius: '0.75rem', padding: '1rem', marginBottom: '1rem' }}>
-              <span style={{ color: '#1e3a8a', fontWeight: 600 }}>Teacher feedback will appear here after finalization.</span>
-            </div>
-          ) : null}
-
-          {(submittedText ?? answer) ? (
-            <details style={{ background: 'white', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1rem', marginBottom: '1rem' }}>
-              <summary style={{ cursor: 'pointer', fontWeight: 700, color: '#1e293b' }}>Your response ({wordCount} words)</summary>
-              <div style={{ whiteSpace: 'pre-wrap', color: '#0f172a', marginTop: '0.75rem', lineHeight: 1.6 }}>{submittedText ?? answer}</div>
-            </details>
-          ) : null}
-          {lastAttemptId && <IeltsPracticeAiFeedback attemptId={lastAttemptId} mode="student" autoStart={wordCount >= 50} teacherBand={teacherBand} />}
-
-          <AssignmentCompletionStatus
-            context={assignmentContext}
-            progress={assignmentProgress}
-            completionError={assignmentCompletionError}
-            onNavigate={navigate}
-          />
-
-          {/* Submission Summary */}
-          <div style={{
-            background: 'var(--bh-ielts-surface-muted)',
-            border: '1px solid var(--bh-ielts-border)',
-            borderRadius: '0.75rem',
-            padding: 'clamp(1rem, 3vw, 1.5rem)',
-            marginBottom: '1.5rem'
-          }}>
-            <h3 style={{ fontSize: 'clamp(0.875rem, 2.5vw, 1rem)', fontWeight: '600', color: 'var(--bh-ielts-foreground)', marginBottom: '1rem' }}>Your submission</h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '1rem' }}>
-              <div style={{ background: 'white', borderRadius: '0.5rem', padding: 'clamp(0.75rem, 2vw, 1rem)' }}>
-                <div style={{ fontSize: 'clamp(0.75rem, 2vw, 0.875rem)', color: '#64748b' }}>Word Count</div>
-                <div style={{ fontSize: 'clamp(1.25rem, 4vw, 1.5rem)', fontWeight: 'bold', color: 'var(--bh-ielts-foreground)' }}>
-                  {wordCount}
-                </div>
-                <div style={{ fontSize: 'clamp(0.625rem, 1.5vw, 0.75rem)', color: '#94a3b8' }}>Assignment completion minimum: {MIN_MEANINGFUL_WORDS}</div>
-              </div>
-              {timeElapsed >= 60 && <div style={{ background: 'white', borderRadius: '0.5rem', padding: 'clamp(0.75rem, 2vw, 1rem)' }}>
-                <div style={{ fontSize: 'clamp(0.75rem, 2vw, 0.875rem)', color: '#64748b' }}>Time spent</div>
-                <div style={{ fontSize: 'clamp(1.25rem, 4vw, 1.5rem)', fontWeight: 'bold', color: 'var(--bh-ielts-foreground)' }}>{formatTime(timeElapsed)}</div>
-                <div style={{ fontSize: 'clamp(0.625rem, 1.5vw, 0.75rem)', color: '#64748b' }}>Recommended: 20-40 min</div>
-              </div>}
-              <div style={{ background: 'white', borderRadius: '0.5rem', padding: 'clamp(0.75rem, 2vw, 1rem)' }}>
-                <div style={{ fontSize: 'clamp(0.75rem, 2vw, 0.875rem)', color: '#64748b' }}>Task word minimum</div>
-                <div style={{ fontSize: 'clamp(1.25rem, 4vw, 1.5rem)', fontWeight: 'bold', color: 'var(--bh-ielts-foreground)' }}>{task.minimum_words??(/task\s*1/i.test(task.task_type)?150:250)}</div>
-                <div style={{ fontSize: 'clamp(0.625rem, 1.5vw, 0.75rem)', color: '#94a3b8' }}>Recommended target words</div>
-              </div>
-            </div>
-          </div>
-
-          {/* Sample Answer */}
-          {task.sample_answer && (
-            <div style={{ marginBottom: '1.5rem' }}>
-              <button
-                onClick={() => setShowSample(!showSample)}
-                style={{
-                  width: '100%',
-                  padding: '0.875rem 1.5rem',
-                  background: 'var(--bh-ielts-surface)',
-                  color: 'var(--bh-ielts-primary)',
-                  border: '1px solid var(--bh-ielts-border)',
-                  borderRadius: '0.5rem',
-                  cursor: 'pointer',
-                  fontWeight: 600
-                }}
-              >
-                {showSample ? 'Hide sample answer' : 'View a sample answer'}
-              </button>
-              
-              {showSample && (
-                <div style={{
-                  marginTop: '1rem',
-                  background: '#fffbeb',
-                  border: '1px solid #fcd34d',
-                  borderRadius: '0.75rem',
-                  padding: '1.5rem'
-                }}>
-                  <h4 style={{ fontSize: '1rem', fontWeight: '600', color: '#92400e', marginBottom: '0.75rem' }}>
-                    Example response · not a guaranteed band
-                  </h4>
-                  <div style={{ color: '#78350f', whiteSpace: 'pre-wrap', lineHeight: 1.75 }}>
-                    {task.sample_answer}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {!isPrimeUser && (
-            <div style={{
-              background: 'linear-gradient(135deg, #1e40af 0%, #7c3aed 100%)',
-              borderRadius: '0.75rem',
-              padding: '1.5rem',
-              marginBottom: '1.5rem',
-              textAlign: 'center',
-              color: 'white'
-            }}>
-              <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>⭐</div>
-              <h3 style={{ fontSize: '1.25rem', fontWeight: 'bold', marginBottom: '0.5rem' }}>
-                Upgrade to Prime
-              </h3>
-              <p style={{ fontSize: '0.875rem', opacity: 0.9, marginBottom: '1rem' }}>
-                With Prime you get instant feedback on this answer against the four IELTS Writing criteria.
-              </p>
-              <button
-                onClick={() => navigate('/ielts/apply-prime')}
-                style={{
-                  padding: '0.75rem 2rem',
-                  background: 'white',
-                  color: '#1e40af',
-                  border: 'none',
-                  borderRadius: '0.5rem',
-                  cursor: 'pointer',
-                  fontWeight: 700,
-                  fontSize: '0.875rem'
-                }}
-              >
-                🚀 Get Expert Feedback
-              </button>
-            </div>
-          )}
-
-          <button
-            onClick={() => navigate(exitRoute)}
-            style={{
-              width: '100%',
-              padding: '0.875rem 2rem',
-              background: 'var(--bh-ielts-primary)',
-              color: 'white',
-              border: 'none',
-              borderRadius: '0.5rem',
-              cursor: 'pointer',
-              fontWeight: '600',
-              fontSize: '1rem'
-            }}
-          >
-            {exitLabel ? `← ${exitLabel}` : '← Back to IELTS Home'}
-          </button>
-        </div>
-      </div>
+        ) : lastAttemptId && ieltsAudience === 'school' ? (
+          <div className="wr-teacher"><span>Teacher feedback will appear here after finalization.</span></div>
+        ) : null}
+        {lastAttemptId && <IeltsPracticeAiFeedback attemptId={lastAttemptId} mode="student" autoStart={wordCount >= 50} teacherBand={teacherBand} />}
+        <AssignmentCompletionStatus
+          context={assignmentContext}
+          progress={assignmentProgress}
+          completionError={assignmentCompletionError}
+          onNavigate={navigate}
+        />
+      </IeltsWritingDone>
     );
   }
 
   return (
-    <div style={{ 
-      minHeight: '100vh', 
-      background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)',
-      padding: 'clamp(0.75rem, 2vw, 1rem)'
-    }}>
-      <div style={{ maxWidth: '80rem', margin: '0 auto' }}>
-        {/* Header */}
-        <div style={{
-          background: 'white',
-          borderRadius: '1rem',
-          padding: 'clamp(1rem, 3vw, 1.5rem)',
-          marginBottom: '1rem',
-          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '1rem'
-        }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
-            <div style={{ flex: 1, minWidth: '200px' }}>
-              <div style={{ fontSize: 'clamp(0.75rem, 2vw, 0.875rem)', color: '#10b981', marginBottom: '0.25rem' }}>
-                IELTS Writing - {task.task_type === 'task1' ? 'Task 1' : 'Task 2'}
-              </div>
-              <h1 style={{ fontSize: 'clamp(1.25rem, 4vw, 1.875rem)', fontWeight: 'bold', color: '#1e293b', marginBottom: '0.25rem' }}>
-                {ieltsMaterialTitle(task.display_code, task.title || 'Writing Practice')}<IeltsMaterialProvenance label={task.originality_label}/>
-              </h1>
-              <div style={{ display: 'flex', gap: '0.5rem', fontSize: 'clamp(0.7rem, 2vw, 0.875rem)', color: '#64748b', flexWrap: 'wrap' }}>
-                <span>Target: {task.bands_target}</span>
-                <span>•</span>
-                <span>Min words: {getMinWords()}</span>
-              </div>
-            </div>
-            <button
-              onClick={() => navigate(exitRoute)}
-              style={{
-                padding: '0.5rem 1rem',
-                background: '#f1f5f9',
-                color: '#475569',
-                border: '1px solid #e2e8f0',
-                borderRadius: '0.5rem',
-                cursor: 'pointer',
-                fontSize: 'clamp(0.75rem, 2vw, 0.875rem)'
-              }}
-            >
-              Exit
-            </button>
-          </div>
-        </div>
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 'clamp(1rem, 2vw, 1.5rem)' }}>
-          {/* Task Prompt - Left Side */}
-          <div>
-            <div style={{
-              background: 'white',
-              borderRadius: '1rem',
-              padding: 'clamp(1rem, 3vw, 1.5rem)',
-              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
-            }}>
-              <h2 style={{ fontSize: 'clamp(1rem, 3vw, 1.25rem)', fontWeight: 'bold', color: '#1e293b', marginBottom: '1rem' }}>📋 Task</h2>{task.practice_scope&&<p style={{color:'#475569',marginBottom:16}}>{task.practice_scope}</p>}
-              
-              <div
-                ref={promptContainerRef}
-                style={{
-                background: '#f8fafc',
-                border: '1px solid #e2e8f0',
-                borderRadius: '0.75rem',
-                padding: 'clamp(0.75rem, 2vw, 1.25rem)',
-                marginBottom: '1.5rem',
-                overflowX: 'auto'
-              }}>
-                <pre style={{ 
-                  color: '#334155', 
-                  lineHeight: 1.75, 
-                  whiteSpace: 'pre-wrap', 
-                  fontFamily: 'ui-monospace, SFMono-Regular, monospace', 
-                  fontSize: 'clamp(0.75rem, 2vw, 0.875rem)',
-                  margin: 0
-                }}>{task.prompt}</pre>{task.chart&&<IeltsPracticeChart chart={task.chart}/>}
-              </div>
-
-              {/* Timer & Stats */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                <div style={{
-                  background: 'linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%)',
-                  border: '1px solid #6ee7b7',
-                  borderRadius: '0.5rem',
-                  padding: 'clamp(0.75rem, 2vw, 1rem)'
-                }}>
-                  <div style={{ fontSize: 'clamp(0.75rem, 2vw, 0.875rem)', color: '#065f46', marginBottom: '0.25rem' }}>Time Elapsed</div>
-                  <div style={{ fontSize: 'clamp(1.5rem, 5vw, 2rem)', fontWeight: 'bold', color: '#059669' }}>{formatTime(timeElapsed)}</div>
-                  <div style={{ fontSize: 'clamp(0.625rem, 1.5vw, 0.75rem)', color: '#6b7280', marginTop: '0.25rem' }}>
-                    Recommended: {task.task_type === 'task1' ? '20 minutes' : '40 minutes'}
-                  </div>
-                </div>
-
-                <div style={{
-                  background: wordCount >= getMinWords() ? 'linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%)' : 'linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)',
-                  border: `1px solid ${wordCount >= getMinWords() ? '#6ee7b7' : '#f59e0b'}`,
-                  borderRadius: '0.5rem',
-                  padding: 'clamp(0.75rem, 2vw, 1rem)'
-                }}>
-                  <div style={{ fontSize: 'clamp(0.75rem, 2vw, 0.875rem)', color: wordCount >= getMinWords() ? '#065f46' : '#92400e', marginBottom: '0.25rem' }}>
-                    Word Count
-                  </div>
-                  <div style={{ fontSize: '2rem', fontWeight: 'bold', color: wordCount >= getMinWords() ? '#059669' : '#b45309' }}>
-                    {wordCount}
-                  </div>
-                  <div style={{ fontSize: '0.75rem', color: '#6b7280', marginTop: '0.25rem' }}>
-                    Minimum required: {getMinWords()} words
-                  </div>
-                  {/* Progress bar */}
-                  <div style={{ 
-                    marginTop: '0.5rem', 
-                    width: '100%', 
-                    background: '#e2e8f0', 
-                    borderRadius: '9999px', 
-                    height: '0.5rem' 
-                  }}>
-                    <div
-                      style={{
-                        height: '0.5rem',
-                        borderRadius: '9999px',
-                        transition: 'width 0.3s',
-                        background: wordCount >= getMinWords() ? '#22c55e' : '#10b981',
-                        width: `${Math.min(100, (wordCount / getMinWords()) * 100)}%`
-                      }}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Tips */}
-              <div style={{
-                marginTop: '1.5rem',
-                background: 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)',
-                border: '1px solid #93c5fd',
-                borderRadius: '0.75rem',
-                padding: '1rem'
-              }}>
-                <h3 style={{ fontSize: '0.875rem', fontWeight: '600', color: '#1e40af', marginBottom: '0.5rem' }}>💡 Writing Tips</h3>
-                <ul style={{ fontSize: '0.75rem', color: '#1e3a5f', listStyle: 'none', padding: 0, margin: 0 }}>
-                  {task.task_type === 'task1' ? (
-                    <>
-                      <li style={{ marginBottom: '0.25rem' }}>• Summarize the main trends/features</li>
-                      <li style={{ marginBottom: '0.25rem' }}>• Make comparisons where relevant</li>
-                      <li style={{ marginBottom: '0.25rem' }}>• Include specific data/figures</li>
-                      <li>• Don't give your opinion</li>
-                    </>
-                  ) : (
-                    <>
-                      <li style={{ marginBottom: '0.25rem' }}>• Plan your essay structure first</li>
-                      <li style={{ marginBottom: '0.25rem' }}>• Include an introduction and conclusion</li>
-                      <li style={{ marginBottom: '0.25rem' }}>• Support your points with examples</li>
-                      <li>• Use a range of vocabulary</li>
-                    </>
-                  )}
-                </ul>
-              </div>
-            </div>
-          </div>
-
-          {/* Writing Area - Right Side */}
-          <div>
-            <div style={{
-              background: 'white',
-              borderRadius: '1rem',
-              padding: '1.5rem',
-              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)'
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
-                <h2 style={{ fontSize: '1.25rem', fontWeight: 'bold', color: '#1e293b' }}>✍️ Your Essay</h2>
-                <div style={{
-                  padding: '0.375rem 0.75rem',
-                  borderRadius: '9999px',
-                  fontSize: '0.875rem',
-                  fontWeight: 500,
-                  background: wordCount >= getMinWords() ? '#dcfce7' : '#fef3c7',
-                  color: wordCount >= getMinWords() ? '#166534' : '#92400e',
-                  border: `1px solid ${wordCount >= getMinWords() ? '#86efac' : '#fcd34d'}`
-                }}>
-                  {wordCount} / {getMinWords()} words
-                </div>
-              </div>
-
-              {draft.restored && (
-                <div role="status" style={{ margin: '0 0 0.75rem', padding: '0.6rem 0.85rem', borderRadius: 10, background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#065f46', fontSize: '0.9rem', display: 'flex', gap: '0.75rem', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span>{IELTS_DRAFT_RESTORED_NOTE}</span>
-                  <button type="button" onClick={draft.dismissRestored} style={{ border: 0, background: 'transparent', color: '#065f46', fontWeight: 700, cursor: 'pointer' }}>OK</button>
-                </div>
-              )}
-              <textarea
-                ref={editorRef}
-                value={answer}
-                onChange={(e) => setAnswer(e.target.value)}
-                placeholder={`Start writing your ${task.task_type === 'task1' ? 'report' : 'essay'} here...
-
-Remember to:
-- Address all parts of the task
-- Organize your ideas clearly
-- Use a range of vocabulary and grammar
-- Check your spelling and punctuation`}
-                style={{
-                  width: '100%',
-                  height: '500px',
-                  padding: '1.5rem',
-                  background: '#f8fafc',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: '0.75rem',
-                  color: '#1e293b',
-                  fontSize: '1rem',
-                  lineHeight: 1.75,
-                  resize: 'none',
-                  boxSizing: 'border-box'
-                }}
-              />
-
-              {/* Action Buttons */}
-              <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem' }}>
-                <button
-                  onClick={() => setAnswer('')}
-                  style={{
-                    padding: '0.75rem 1.5rem',
-                    background: '#f1f5f9',
-                    color: '#475569',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: '0.5rem',
-                    cursor: 'pointer'
-                  }}
-                >
-                  Clear
-                </button>
-                <button
-                  onClick={() => handleSubmit()}
-                  disabled={submitMutation.isPending || wordCount < 50}
-                  style={{
-                    flex: 1,
-                    padding: '0.75rem 1.5rem',
-                    background: submitMutation.isPending || wordCount < 50 ? '#9ca3af' : 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                    color: 'white',
-                    border: 'none',
-                    borderRadius: '0.5rem',
-                    cursor: submitMutation.isPending || wordCount < 50 ? 'not-allowed' : 'pointer',
-                    fontWeight: 'bold'
-                  }}
-                >
-                  {submitMutation.isPending ? 'Submitting...' : 'Submit for Review'}
-                </button>
-              </div>
-
-              {wordCount < 50 && (
-                <p style={{ marginTop: '0.75rem', fontSize: '0.875rem', color: '#f59e0b' }}>
-                  ⚠️ Please write at least 50 words before submitting.
-                </p>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <IeltsWritingTask
+      kicker={`IELTS Writing · ${isTask1 ? 'Task 1' : 'Task 2'}`}
+      title={title}
+      scope={task.practice_scope}
+      prompt={task.prompt}
+      chart={task.chart ? <IeltsPracticeChart chart={task.chart}/> : null}
+      promptRef={promptContainerRef}
+      editorRef={editorRef}
+      tips={isTask1
+        ? ['Summarize the main trends/features', 'Make comparisons where relevant', 'Include specific data/figures', "Don't give your opinion"]
+        : ['Plan your essay structure first', 'Include an introduction and conclusion', 'Support your points with examples', 'Use a range of vocabulary']}
+      answer={answer}
+      onAnswer={setAnswer}
+      wordCount={wordCount}
+      minWords={getMinWords()}
+      handInFloor={50}
+      elapsed={formatTime(timeElapsed)}
+      onSubmit={() => handleSubmit()}
+      submitting={submitMutation.isPending}
+      exitLabel={exitLabel ?? 'Back to IELTS Home'}
+      onExit={() => navigate(exitRoute)}
+      kind={isTask1 ? 'report' : 'essay'}
+      notice={draft.restored && (
+        <span className="rd-notice" role="status">
+          <span>{IELTS_DRAFT_RESTORED_NOTE}</span>
+          <button type="button" onClick={draft.dismissRestored}>OK</button>
+        </span>
+      )}
+    />
   );
 };
 
