@@ -1,7 +1,7 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.37.0
+**Version:** 1.38.0
 **Effective date:** 2026-12-29\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
@@ -439,6 +439,20 @@ Owner request after a worst-behaviour test of the Speaking practice mock (2026-1
 ### 14.40 Revision record — 1.27.2 (2026-12-10)
 
 Owner question about one student's progress page (2026-12-09), findings confirmed the same day. Section 13.17 student view: mock sections join the Listening and Reading cards, one paper sitting is one column, and the two counters are reworded (Diagnostic Bible 2.8.4 section 15.1A). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
+### 14.55 Revision record — 1.38.0 (2026-12-30)
+
+Interface languages, step 2 of 3, under the owner's go-ahead ("اوك", 2026-12-30) and the rules of 1.37.0.
+
+- **Translated in this step**: Reading (task and result), Listening (task and result), Writing (task and the page after hand-in), Speaking (task and the page after hand-in), their loading, "not available" and Prime-only screens, the skills summary of a set and the school-assignment status block.
+- **Test material stays English and reads left to right inside an Arabic page** (`ENGLISH_CONTENT`): the passage, questions, answer options, typed answers, cue card, task prompts and scope lines, charts, sample answers, the learner's own essay, skill names and tips. "True · False · Not given" and "You should say:" are the words of the test and stay English.
+- **Counts need no plural forms.** Sentences with a number are written as a label and a number ("Верно: 3. Нужно разобрать: 3.", "أخطاؤك: 3"), so they are right for every number in Russian and Arabic. In English "You have 2 unanswered question(s)." became "Unanswered questions: 2."
+- **Clocks, scores and word counts keep Western digits and left-to-right order** in every language.
+- **The feedback card stays English in this step**, marked as English content: the feedback is about the learner's English, and the card is rebuilt and translated as the next stage 2 item.
+- `IeltsLocaleContext` is the light module components read the language from; pages are wrapped with `withIeltsLocale` from `IeltsLocale`.
+- The language choice stays closed (1.37.0) until Home and Course are translated (step 3).
+- **Checked** in English, Russian and Arabic, at 390 and 1366 px, on every task learners can reach: 11 Reading, 6 Listening, 11 Writing (through hand-in), 13 Speaking (with a test microphone through recording and hand-in), with automatic checks for sideways scroll, cut text, small targets, page direction and any sentence left in English outside test material.
+- **Not tested**: a real phone, real audio, a real microphone; the wording has not been read by a second person.
 
 ### 14.54 Revision record — 1.37.0 (2026-12-30)
 

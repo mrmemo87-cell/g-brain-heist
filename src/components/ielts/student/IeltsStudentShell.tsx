@@ -4,7 +4,7 @@ import { useSmartCollapsedNavigation } from '../../../hooks/useSmartCollapsedNav
 import { openSet, openTargeted, useIeltsStudentWork } from './useIeltsStudentWork';
 import { useIeltsAccount, useIeltsAudience } from '../../../lib/ieltsAudience';
 import IeltsShellIcon, { type IeltsShellIconName } from '../IeltsShellIcon';
-import { localeAttributes, useIeltsLocale } from '../../../i18n/ielts/IeltsLocale';
+import { localeAttributes, useIeltsLocale } from '../../../i18n/ielts/IeltsLocaleContext';
 import type { IeltsMessageKey } from '../../../i18n/ielts/messages';
 import '../../../styles/ielts-navigation.css';
 import '../../../styles/ielts-student-shell.css';

@@ -2,7 +2,7 @@ import React from 'react';
 import type { EffectsChoice } from '../../lib/appEffects';
 import { setEffectsChoice, setSoundOn, useAppEffects } from '../../native/effects/effectsStore';
 
-import { useIeltsLocale } from '../../i18n/ielts/IeltsLocale';
+import { useIeltsLocale } from '../../i18n/ielts/IeltsLocaleContext';
 import type { IeltsMessageKey } from '../../i18n/ielts/messages';
 const CHOICES: Array<{ id: EffectsChoice; label: IeltsMessageKey; hint: IeltsMessageKey }> = [
   { id: 'auto', label: 'Auto', hint: 'Best for this phone' },

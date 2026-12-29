@@ -1,4 +1,5 @@
 import IeltsMaterialProvenance from "../../components/ielts/IeltsMaterialProvenance";
+import { ENGLISH_CONTENT, useIeltsLocale, useLocaleAttributes, withIeltsLocale } from '../../i18n/ielts/IeltsLocale';
 import { ieltsMaterialTitle } from "../../../services/ieltsMaterialCode";
 import '../../styles/ielts-design-system.css';
 import React, { useState, useRef, useEffect } from 'react';
@@ -53,6 +54,8 @@ interface ListeningQuestion {
 const emptyAnswers = (value: Record<number, string>) => !Object.values(value).some((v) => String(v ?? '').trim());
 
 const ListeningPractice: React.FC = () => {
+  const { t, known } = useIeltsLocale();
+  const pageAttributes = useLocaleAttributes();
   const { setId } = useParams<{ setId: string }>();
   const navigate = useNavigate();
   // Opened from the self-paced course? Then every exit returns to that unit.
@@ -344,7 +347,7 @@ const ListeningPractice: React.FC = () => {
             });
           }
         } catch (completionError) {
-          itemCompletionError = completionError instanceof Error ? completionError.message : 'Unable to mark assignment item completed.';
+          itemCompletionError = completionError instanceof Error ? completionError.message : t('Unable to mark assignment item completed.');
         }
       }
 
@@ -440,21 +443,21 @@ const ListeningPractice: React.FC = () => {
 
   if (!listeningSet || !questions || questions.length === 0) {
     return (
-      <div className="rd-page rd-empty">
-        <h1>No listening content available for this task</h1>
-        <p>This task may have been moved, or your connection dropped while it loaded. Go back and open another task.</p>
-        <button type="button" className="rd-btn rd-btn--next" onClick={() => navigate(exitRoute)}>{exitLabel ?? 'Back to Home'}</button>
+      <div className="rd-page rd-empty" {...pageAttributes}>
+        <h1>{t('No listening content available for this task')}</h1>
+        <p>{t('This task may have been moved, or your connection dropped while it loaded. Go back and open another task.')}</p>
+        <button type="button" className="rd-btn rd-btn--next" onClick={() => navigate(exitRoute)}>{exitLabel ? known(exitLabel) : t('Back to Home')}</button>
       </div>
     );
   }
 
   if ((listeningSet?.required_tier ?? 'prime_prep_user') !== 'free' && !isPrimeUser) {
     return (
-      <div className="rd-page rd-empty">
-        <h1>This listening set is part of IELTS Prime</h1>
-        <p>Prime opens all 20 units, every vocabulary lesson, instant feedback on your Writing and Speaking, and a full mock test.</p>
-        <button type="button" className="rd-btn rd-btn--next" onClick={() => navigate('/ielts/apply-prime')}>See Prime plans</button>
-        <button type="button" className="rd-btn rd-btn--ghost" onClick={() => navigate(exitRoute)}>{exitLabel ?? 'Back to Home'}</button>
+      <div className="rd-page rd-empty" {...pageAttributes}>
+        <h1>{t('This listening set is part of IELTS Prime')}</h1>
+        <p>{t('Prime opens all 20 units, every vocabulary lesson, instant feedback on your Writing and Speaking, and a full mock test.')}</p>
+        <button type="button" className="rd-btn rd-btn--next" onClick={() => navigate('/ielts/apply-prime')}>{t('See Prime plans')}</button>
+        <button type="button" className="rd-btn rd-btn--ghost" onClick={() => navigate(exitRoute)}>{exitLabel ? known(exitLabel) : t('Back to Home')}</button>
       </div>
     );
   }
@@ -469,14 +472,14 @@ const ListeningPractice: React.FC = () => {
     const isPartialAssignedSubmission = assignmentContext.isAssignedPractice && answeredCountAtSubmit > 0 && answeredCountAtSubmit < totalQuestions;
     const assignmentSubmissionNotice = assignmentContext.isAssignedPractice
       ? (answeredCountAtSubmit === 0
-        ? 'Submitted with no answers recorded.'
+        ? t('Submitted with no answers recorded.')
         : (answeredCountAtSubmit < totalQuestions
-          ? `Answered ${answeredCountAtSubmit}/${totalQuestions}. Complete all questions to finish this assignment item.`
+          ? t('Answered {answered}/{total}. Complete all questions to finish this assignment item.', { answered: answeredCountAtSubmit, total: totalQuestions })
           : null))
       : null;
     const warning = !isMeaningfulSubmission
-      ? 'Submitted with no answers recorded.'
-      : isPartialAssignedSubmission ? `Answered ${answeredCountAtSubmit} of ${totalQuestions}.` : null;
+      ? t('Submitted with no answers recorded.')
+      : isPartialAssignedSubmission ? t('Answered {answered} of {total}.', { answered: answeredCountAtSubmit, total: totalQuestions }) : null;
     // Answer Review (Practice-only fallback; assigned/exam controlled by settings)
     const items: ReadingResultItem[] | null = assignmentContext.isAssignedPractice ? null : questions.map((q: ListeningQuestion) => {
       const reviewed = keyFor(q.id);
@@ -484,7 +487,7 @@ const ListeningPractice: React.FC = () => {
       return {
         id: q.id,
         body: q.body,
-        typeLabel: optionsOf(q).length > 0 ? 'Multiple choice' : 'Write the answer',
+        typeLabel: optionsOf(q).length > 0 ? t('Multiple choice') : t('Write the answer'),
         yourAnswer: String(answers[q.id] ?? '').trim(),
         correctAnswer: Array.isArray(correctAnswer) ? correctAnswer.join(' / ') : String(correctAnswer ?? ''),
         isCorrect: reviewed?.is_correct ?? false,
@@ -498,8 +501,8 @@ const ListeningPractice: React.FC = () => {
         correct={results.correct}
         total={results.total}
         warning={warning}
-        note="Practice result only — this score is not a verified IELTS readiness band."
-        nextLabel={exitLabel ? `Continue: ${exitLabel}` : 'Back to IELTS Home'}
+        note={t('Practice result only — this score is not a verified IELTS readiness band.')}
+        nextLabel={exitLabel ? t('Continue: {label}', { label: known(exitLabel) }) : t('Back to IELTS Home')}
         onNext={() => navigate(exitRoute)}
         items={items}
         paragraphs={[]}
@@ -508,8 +511,8 @@ const ListeningPractice: React.FC = () => {
           <IeltsPracticeSkillResults review={review} />
           {!isPrimeUser && (
             <aside className="rdr-prime">
-              <p>Prime opens all 20 units, every vocabulary lesson, instant feedback on your Writing and Speaking, and a full mock test.</p>
-              <button type="button" onClick={() => navigate('/ielts/apply-prime')}>See Prime plans</button>
+              <p>{t('Prime opens all 20 units, every vocabulary lesson, instant feedback on your Writing and Speaking, and a full mock test.')}</p>
+              <button type="button" onClick={() => navigate('/ielts/apply-prime')}>{t('See Prime plans')}</button>
             </aside>
           )}
         </>}
@@ -526,7 +529,7 @@ const ListeningPractice: React.FC = () => {
   }
 
   const hasAudio = Boolean(listeningSet.audio_url && !listeningSet.audio_url.startsWith('/audio/'));
-  const sectionNames = groupedQuestions.map((_: ListeningQuestion[], idx: number) => listeningSet.section_label?.trim() || `Section ${idx + 1}`);
+  const sectionNames = groupedQuestions.map((_: ListeningQuestion[], idx: number) => listeningSet.section_label?.trim() || t('Section {n}', { n: idx + 1 }));
 
   return (
     <IeltsListeningTask
@@ -539,15 +542,15 @@ const ListeningPractice: React.FC = () => {
       audio={hasAudio ? (
         <audio ref={attachAudio} preload="metadata">
           <source src={listeningSet.audio_url} type="audio/mpeg" />
-          Your browser does not support the audio element.
+          {t('Your browser does not support the audio element.')}
         </audio>
       ) : null}
-      instructions={listeningSet.instructions?.trim() || 'Answer the questions as you listen to the recording.'}
+      instructions={listeningSet.instructions?.trim() ? <span {...ENGLISH_CONTENT}>{listeningSet.instructions.trim()}</span> : t('Answer the questions as you listen to the recording.')}
       example={listeningSet.example_prompt?.trim() && listeningSet.example_answer?.trim() ? { prompt: listeningSet.example_prompt, answer: listeningSet.example_answer } : null}
       sections={sectionNames}
       section={currentSection}
       onSection={(index) => { if (index >= 0 && index < groupedQuestions.length) { setShowSubmitWithBlanksPrompt(false); setCurrentSection(index); } }}
-      rangeLabel={listeningSet.question_range_label?.trim() || `Questions ${currentSection * 10 + 1} - ${Math.min((currentSection + 1) * 10, questions.length)}`}
+      rangeLabel={listeningSet.question_range_label?.trim() || t('Questions {from} - {to}', { from: currentSection * 10 + 1, to: Math.min((currentSection + 1) * 10, questions.length) })}
       questions={(groupedQuestions[currentSection] ?? []).map((q: ListeningQuestion, idx: number) => ({ id: q.id, number: currentSection * 10 + idx + 1, body: q.body, options: optionsOf(q) }))}
       answers={answers}
       answered={answeredNow}
@@ -555,22 +558,22 @@ const ListeningPractice: React.FC = () => {
       onAnswer={handleAnswer}
       onSubmit={handleSubmit}
       submitting={submitMutation.isPending}
-      exitLabel={exitLabel ?? 'Back to IELTS Home'}
+      exitLabel={exitLabel ? known(exitLabel) : t('Back to IELTS Home')}
       onExit={() => navigate(exitRoute)}
       notice={draft.restored && (
         <span className="rd-notice" role="status">
-          <span>{IELTS_DRAFT_RESTORED_NOTE}</span>
-          <button type="button" onClick={draft.dismissRestored}>OK</button>
+          <span>{known(IELTS_DRAFT_RESTORED_NOTE)}</span>
+          <button type="button" onClick={draft.dismissRestored}>{t('OK')}</button>
         </span>
       )}
       prompt={showSubmitWithBlanksPrompt && (
         <div className="rd-prompt" role="alert">
           <span>
-            You have {questions.length - answeredNow} unanswered question(s).{assignmentContext.isAssignedPractice ? ' You can submit now, but this assignment item will not be completed until all questions are answered.' : ' There is no penalty for a guess in IELTS.'}
+            {t('Unanswered questions: {n}.', { n: questions.length - answeredNow })} {assignmentContext.isAssignedPractice ? t('You can submit now, but this assignment item will not be completed until all questions are answered.') : t('There is no penalty for a guess in IELTS.')}
           </span>
           <div>
-            <button type="button" onClick={() => setShowSubmitWithBlanksPrompt(false)}>Go back and answer</button>
-            <button type="button" className="is-main" onClick={() => { setShowSubmitWithBlanksPrompt(false); submitNow(); }}>Submit anyway</button>
+            <button type="button" onClick={() => setShowSubmitWithBlanksPrompt(false)}>{t('Go back and answer')}</button>
+            <button type="button" className="is-main" onClick={() => { setShowSubmitWithBlanksPrompt(false); submitNow(); }}>{t('Submit anyway')}</button>
           </div>
         </div>
       )}
@@ -578,4 +581,4 @@ const ListeningPractice: React.FC = () => {
   );
 };
 
-export default ListeningPractice;
+export default withIeltsLocale(ListeningPractice);

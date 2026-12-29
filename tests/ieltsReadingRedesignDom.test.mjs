@@ -18,7 +18,7 @@ test('the question sheet folds without losing the passage, and every control is 
  assert.match(task,/className="rd-handle" onClick=\{\(\) => setOpen\(\(v\) => !v\)\} aria-expanded=\{open\}/);
  assert.match(css,/\.rd-sheet\.is-folded \.rd-fold \{ display: none; \}/);
  assert.match(css,/@media \(min-width: 900px\)[\s\S]*\.rd-handle \{ display: none; \}/);
- assert.match(task,/aria-label=\{`Question \$\{i \+ 1\}\$\{answered\[i\] \? ', answered' : ', not answered'\}`\}/);
+ assert.match(task,/answered\[i\] \? t\('Question \{n\}, answered', \{ n: i \+ 1 \}\) : t\('Question \{n\}, not answered', \{ n: i \+ 1 \}\)/);
  assert.match(task,/role="radio" aria-checked=\{answer === option\}/);
  for(const min of ['.rd-icon-btn','.rd-option','.rd-btn'])assert.match(css,new RegExp(min.replace('.','\\.')+' \\{[^}]*(?:min-height|height): (?:44|52|54)px'),min);
  assert.match(css,/@media \(prefers-reduced-motion: reduce\) \{\s*\.rd-page \*, \.rdr-page \* \{ transition: none !important; animation: none !important; \}/);
@@ -35,5 +35,5 @@ test('the result leads with the next step, then each mistake with the proving se
  assert.match(result,/\{proof && <blockquote className="rdr-quote/);assert.match(result,/You marked a different sentence\./);
  assert.match(result,/\{item\.correctAnswer && <span className="rdr-chip rdr-chip--key">/);
  assert.match(page,/assignmentContext\.isAssignedPractice \? null : questions\.map/,'assigned work still follows the teacher’s answer settings');
- assert.match(page,/note="Practice result only — this score is not a verified IELTS readiness band\."/);
+ assert.match(page,/note=\{t\('Practice result only — this score is not a verified IELTS readiness band\.'\)\}/);
 });

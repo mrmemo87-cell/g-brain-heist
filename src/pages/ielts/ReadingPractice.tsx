@@ -1,4 +1,5 @@
 import IeltsMaterialProvenance from "../../components/ielts/IeltsMaterialProvenance";
+import { useIeltsLocale, useLocaleAttributes, withIeltsLocale } from '../../i18n/ielts/IeltsLocale';
 import { ieltsMaterialTitle } from "../../../services/ieltsMaterialCode";
 import '../../styles/ielts-design-system.css';
 import React, { useState, useEffect, useMemo } from 'react';
@@ -34,6 +35,8 @@ interface Answer {
 const emptyAnswers = (value: Record<number, string>) => !Object.values(value).some((v) => String(v ?? '').trim());
 
 const ReadingPractice: React.FC = () => {
+  const { t, known } = useIeltsLocale();
+  const pageAttributes = useLocaleAttributes();
   const { setId } = useParams<{ setId: string }>();
   const navigate = useNavigate();
   // Opened from the self-paced course? Then every exit returns to that unit.
@@ -137,7 +140,7 @@ const ReadingPractice: React.FC = () => {
             });
           }
         } catch (error) {
-          itemCompletionError = error instanceof Error ? error.message : 'Unable to mark assignment item completed.';
+          itemCompletionError = error instanceof Error ? error.message : t('Unable to mark assignment item completed.');
         }
       }
 
@@ -236,26 +239,26 @@ const ReadingPractice: React.FC = () => {
 
   if (!currentSet || !questions || questions.length === 0) {
     return (
-      <div className="rd-page rd-empty">
-        <h1>This reading task is not available</h1>
-        <p>It may have been moved, or your connection dropped while it loaded.</p>
-        <button type="button" className="rd-btn rd-btn--next" onClick={() => navigate(exitRoute)}>{exitLabel ?? 'Back to Home'}</button>
+      <div className="rd-page rd-empty" {...pageAttributes}>
+        <h1>{t('This reading task is not available')}</h1>
+        <p>{t('It may have been moved, or your connection dropped while it loaded.')}</p>
+        <button type="button" className="rd-btn rd-btn--next" onClick={() => navigate(exitRoute)}>{exitLabel ? known(exitLabel) : t('Back to Home')}</button>
       </div>
     );
   }
 
   if (!canAccessRequiredTier(currentSet.required_tier)) {
     return (
-      <div className="rd-page rd-empty">
-        <h1>This reading set is part of IELTS Prime</h1>
-        <p>Prime opens all 20 units, every vocabulary lesson, instant feedback on your Writing and Speaking, and a full mock test.</p>
-        <button type="button" className="rd-btn rd-btn--next" onClick={() => navigate('/ielts/apply-prime')}>See Prime plans</button>
-        <button type="button" className="rd-btn rd-btn--ghost" onClick={() => navigate(exitRoute)}>{exitLabel ?? 'Back to Home'}</button>
+      <div className="rd-page rd-empty" {...pageAttributes}>
+        <h1>{t('This reading set is part of IELTS Prime')}</h1>
+        <p>{t('Prime opens all 20 units, every vocabulary lesson, instant feedback on your Writing and Speaking, and a full mock test.')}</p>
+        <button type="button" className="rd-btn rd-btn--next" onClick={() => navigate('/ielts/apply-prime')}>{t('See Prime plans')}</button>
+        <button type="button" className="rd-btn rd-btn--ghost" onClick={() => navigate(exitRoute)}>{exitLabel ? known(exitLabel) : t('Back to Home')}</button>
       </div>
     );
   }
 
-  const typeLabel = (q: IELTSReadingQuestion) => ({ true_false_ng: 'True / False / Not given', multiple_choice: 'Multiple choice', fill_blank: 'Fill the gap' } as Record<string, string>)[String(q.question_type ?? '')] ?? 'Question';
+  const typeLabel = (q: IELTSReadingQuestion) => (q.question_type === 'true_false_ng' ? 'True / False / Not given' : q.question_type === 'multiple_choice' ? t('Multiple choice') : q.question_type === 'fill_blank' ? t('Fill the gap') : t('Question'));
   const title = <>{ieltsMaterialTitle(currentSet.display_code, currentSet.title)}<IeltsMaterialProvenance label={currentSet.originality_label}/></>;
 
   if (showResults) {
@@ -264,14 +267,14 @@ const ReadingPractice: React.FC = () => {
     const isPartialAssignedSubmission = assignmentContext.isAssignedPractice && answeredCountAtSubmit > 0 && answeredCountAtSubmit < totalQuestions;
     const assignmentSubmissionNotice = assignmentContext.isAssignedPractice
       ? (answeredCountAtSubmit === 0
-        ? 'Submitted with no answers recorded.'
+        ? t('Submitted with no answers recorded.')
         : (answeredCountAtSubmit < totalQuestions
-          ? `Answered ${answeredCountAtSubmit}/${totalQuestions}. Complete all questions to finish this assignment item.`
+          ? t('Answered {answered}/{total}. Complete all questions to finish this assignment item.', { answered: answeredCountAtSubmit, total: totalQuestions })
           : null))
       : null;
     const warning = !isMeaningfulSubmission
-      ? 'Submitted with no answers recorded.'
-      : isPartialAssignedSubmission ? `Answered ${answeredCountAtSubmit} of ${totalQuestions}.` : null;
+      ? t('Submitted with no answers recorded.')
+      : isPartialAssignedSubmission ? t('Answered {answered} of {total}.', { answered: answeredCountAtSubmit, total: totalQuestions }) : null;
     // Answer Review (Practice-only fallback; assigned/exam controlled by settings)
     const items: ReadingResultItem[] | null = assignmentContext.isAssignedPractice ? null : questions.map((q: IELTSReadingQuestion) => {
       const reviewed = keyFor(q.id);
@@ -293,8 +296,8 @@ const ReadingPractice: React.FC = () => {
         correct={results.correct}
         total={results.total}
         warning={warning}
-        note="Practice result only — this score is not a verified IELTS readiness band."
-        nextLabel={exitLabel ? `Continue: ${exitLabel}` : 'Back to IELTS Home'}
+        note={t('Practice result only — this score is not a verified IELTS readiness band.')}
+        nextLabel={exitLabel ? t('Continue: {label}', { label: known(exitLabel) }) : t('Back to IELTS Home')}
         onNext={() => navigate(exitRoute)}
         items={items}
         paragraphs={paragraphs}
@@ -303,8 +306,8 @@ const ReadingPractice: React.FC = () => {
           <IeltsPracticeSkillResults review={review} />
           {!isPrimeUser && (
             <aside className="rdr-prime">
-              <p>Prime opens all 20 units, every vocabulary lesson, instant feedback on your Writing and Speaking, and a full mock test.</p>
-              <button type="button" onClick={() => navigate('/ielts/apply-prime')}>See Prime plans</button>
+              <p>{t('Prime opens all 20 units, every vocabulary lesson, instant feedback on your Writing and Speaking, and a full mock test.')}</p>
+              <button type="button" onClick={() => navigate('/ielts/apply-prime')}>{t('See Prime plans')}</button>
             </aside>
           )}
         </>}
@@ -343,22 +346,22 @@ const ReadingPractice: React.FC = () => {
       onGo={(i) => { if (i >= 0 && i < questions.length) { setShowSubmitWithBlanksPrompt(false); setCurrentQuestionIndex(i); } }}
       onSubmit={handleSubmit}
       submitting={submitMutation.isPending}
-      exitLabel={exitLabel ?? 'Back to IELTS Home'}
+      exitLabel={exitLabel ? known(exitLabel) : t('Back to IELTS Home')}
       onExit={() => navigate(exitRoute)}
       notice={draft.restored && (
         <span className="rd-notice" role="status">
-          <span>{IELTS_DRAFT_RESTORED_NOTE}</span>
-          <button type="button" onClick={draft.dismissRestored}>OK</button>
+          <span>{known(IELTS_DRAFT_RESTORED_NOTE)}</span>
+          <button type="button" onClick={draft.dismissRestored}>{t('OK')}</button>
         </span>
       )}
       prompt={showSubmitWithBlanksPrompt && (
         <div className="rd-prompt" role="alert">
           <span>
-            You have {unanswered} unanswered question(s).{assignmentContext.isAssignedPractice ? ' You can submit now, but this assignment item will not be completed until all questions are answered.' : ' There is no penalty for a guess in IELTS.'}
+            {t('Unanswered questions: {n}.', { n: unanswered })} {assignmentContext.isAssignedPractice ? t('You can submit now, but this assignment item will not be completed until all questions are answered.') : t('There is no penalty for a guess in IELTS.')}
           </span>
           <div>
-            <button type="button" onClick={() => setShowSubmitWithBlanksPrompt(false)}>Go back and answer</button>
-            <button type="button" className="is-main" onClick={() => { setShowSubmitWithBlanksPrompt(false); submitNow(); }}>Submit anyway</button>
+            <button type="button" onClick={() => setShowSubmitWithBlanksPrompt(false)}>{t('Go back and answer')}</button>
+            <button type="button" className="is-main" onClick={() => { setShowSubmitWithBlanksPrompt(false); submitNow(); }}>{t('Submit anyway')}</button>
           </div>
         </div>
       )}
@@ -366,4 +369,4 @@ const ReadingPractice: React.FC = () => {
   );
 };
 
-export default ReadingPractice;
+export default withIeltsLocale(ReadingPractice);

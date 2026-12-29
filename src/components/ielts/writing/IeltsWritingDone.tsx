@@ -1,4 +1,5 @@
 import React from 'react';
+import { ENGLISH_CONTENT, useIeltsLocale, useLocaleAttributes } from '../../../i18n/ielts/IeltsLocaleContext';
 import '../../../styles/ielts-reading.css';
 import '../../../styles/ielts-writing.css';
 
@@ -19,8 +20,10 @@ type Props = {
 
 /** After hand-in (IELTS Visual & UX Bible §16.3): what happened, one next step, then feedback and the learner's own words. */
 export default function IeltsWritingDone({ title, headline, lines, nextLabel, onNext, stats, response, wordCount, children, sample, footer }: Props) {
+  const { t } = useIeltsLocale();
+  const pageAttributes = useLocaleAttributes();
   return (
-    <div className="rdr-page" data-ielts-writing-done="">
+    <div className="rdr-page" data-ielts-writing-done="" {...pageAttributes}>
       <header className="rdr-hero">
         <div className="rdr-score">
           <span className="wrp-tick" aria-hidden="true">
@@ -40,21 +43,21 @@ export default function IeltsWritingDone({ title, headline, lines, nextLabel, on
       <main className="rdr-main">
         {children}
         <dl className="wrp-stats">
-          {stats.map((s) => <div key={s.label}><dt>{s.label}</dt><dd>{s.value}</dd>{s.hint && <small>{s.hint}</small>}</div>)}
+          {stats.map((s) => <div key={s.label}><dt>{s.label}</dt><dd dir="ltr">{s.value}</dd>{s.hint && <small>{s.hint}</small>}</div>)}
         </dl>
         {response && (
           <details className="rdr-rights wrp-response">
-            <summary>Your response ({wordCount} words)</summary>
-            <div className="wrp-response-text notranslate" lang="en" translate="no">{response}</div>
+            <summary>{t('Your response ({n} words)', { n: wordCount })}</summary>
+            <div className="wrp-response-text notranslate" {...ENGLISH_CONTENT}>{response}</div>
           </details>
         )}
         {sample && (
           <section className="wrp-sample">
-            <button type="button" className="rdr-more" onClick={sample.onToggle} aria-expanded={sample.open}>{sample.open ? 'Hide sample answer' : 'View a sample answer'}</button>
+            <button type="button" className="rdr-more" onClick={sample.onToggle} aria-expanded={sample.open}>{sample.open ? t('Hide sample answer') : t('View a sample answer')}</button>
             {sample.open && (
               <div className="rdr-quote wrp-sample-text">
-                <b>Example response · not a guaranteed band</b>
-                <div className="notranslate" lang="en" translate="no">{sample.text}</div>
+                <b>{t('Example response · not a guaranteed band')}</b>
+                <div className="notranslate" {...ENGLISH_CONTENT}>{sample.text}</div>
               </div>
             )}
           </section>

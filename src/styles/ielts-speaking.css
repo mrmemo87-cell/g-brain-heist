@@ -58,3 +58,7 @@
   .spk-page .rd-top, .spk-body, .spk-dock { width: 100%; max-width: 46rem; margin-inline: auto; }
   .spk-body { padding-inline: 0; }
 }
+
+/* Arabic: clock values read left to right but sit on the same side as their labels. */
+[dir="rtl"] .spk-times dd { text-align: right; }
+[dir="rtl"] .spk-kicker, [dir="rtl"] .spk-live-label, [dir="rtl"] .spk-times dt { letter-spacing: 0; }
