@@ -460,19 +460,19 @@ const WritingPractice: React.FC = () => {
         wordCount={wordCount}
         sample={task.sample_answer ? { open: showSample, onToggle: () => setShowSample(!showSample), text: task.sample_answer } : null}
         footer={!isPrimeUser && (
-          <aside className="rr-prime">
+          <aside className="rdr-prime">
             <p>With Prime you get instant feedback on this answer against the four IELTS Writing criteria.</p>
             <button type="button" onClick={() => navigate('/ielts/apply-prime')}>See Prime plans</button>
           </aside>
         )}
       >
         {lastAttemptId && hasFinalizedReview ? (
-          <div className="wr-teacher">
+          <div className="wrp-teacher">
             <span>Your teacher's feedback is ready.</span>
             <button type="button" onClick={() => navigate(`/ielts/review-result/writing/${encodeURIComponent(lastAttemptId)}`)}>View teacher review result</button>
           </div>
         ) : lastAttemptId && ieltsAudience === 'school' ? (
-          <div className="wr-teacher"><span>Teacher feedback will appear here after finalization.</span></div>
+          <div className="wrp-teacher"><span>Teacher feedback will appear here after finalization.</span></div>
         ) : null}
         {lastAttemptId && <IeltsPracticeAiFeedback attemptId={lastAttemptId} mode="student" autoStart={wordCount >= 50} teacherBand={teacherBand} />}
         <AssignmentCompletionStatus

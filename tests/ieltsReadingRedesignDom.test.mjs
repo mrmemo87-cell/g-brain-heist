@@ -21,7 +21,7 @@ test('the question sheet folds without losing the passage, and every control is 
  assert.match(task,/aria-label=\{`Question \$\{i \+ 1\}\$\{answered\[i\] \? ', answered' : ', not answered'\}`\}/);
  assert.match(task,/role="radio" aria-checked=\{answer === option\}/);
  for(const min of ['.rd-icon-btn','.rd-option','.rd-btn'])assert.match(css,new RegExp(min.replace('.','\\.')+' \\{[^}]*(?:min-height|height): (?:44|52|54)px'),min);
- assert.match(css,/@media \(prefers-reduced-motion: reduce\) \{\s*\.rd-page \*, \.rr-page \* \{ transition: none !important; animation: none !important; \}/);
+ assert.match(css,/@media \(prefers-reduced-motion: reduce\) \{\s*\.rd-page \*, \.rdr-page \* \{ transition: none !important; animation: none !important; \}/);
 });
 test('hand-in warns about blanks for every learner and shows progress on the button',()=>{
  const h=page.slice(page.indexOf('const handleSubmit'),page.indexOf('// Scored by the database'));
@@ -30,10 +30,10 @@ test('hand-in warns about blanks for every learner and shows progress on the but
  assert.match(task,/'rd-btn rd-btn--go' \+ \(submitting \? ' is-busy' : ''\)/);assert.match(task,/aria-busy=\{submitting\}/);
 });
 test('the result leads with the next step, then each mistake with the proving sentence',()=>{
- assert.ok(result.indexOf('className="rr-next"')<result.indexOf('rr-list'));
+ assert.ok(result.indexOf('className="rdr-next"')<result.indexOf('rdr-list'));
  assert.match(result,/const proofIndex = findEvidenceSentence\(paragraphs, item\.explanation\)/);
- assert.match(result,/\{proof && <blockquote className="rr-quote/);assert.match(result,/You marked a different sentence\./);
- assert.match(result,/\{item\.correctAnswer && <span className="rr-chip rr-chip--key">/);
+ assert.match(result,/\{proof && <blockquote className="rdr-quote/);assert.match(result,/You marked a different sentence\./);
+ assert.match(result,/\{item\.correctAnswer && <span className="rdr-chip rdr-chip--key">/);
  assert.match(page,/assignmentContext\.isAssignedPractice \? null : questions\.map/,'assigned work still follows the teacher’s answer settings');
  assert.match(page,/note="Practice result only — this score is not a verified IELTS readiness band\."/);
 });

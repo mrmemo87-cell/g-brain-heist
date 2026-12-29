@@ -10,9 +10,9 @@ test('the Writing page is built from the shared screens, with no hand-styled mar
 test('the exam guard still watches the prompt and the editor, folded or not',()=>{
  assert.match(page,/promptRef=\{promptContainerRef\}\s+editorRef=\{editorRef\}/);
  assert.match(page,/ExamGuard\.start\(\{\s*promptContainer: promptContainerRef\.current,\s*editor: editorRef\.current,/);
- assert.match(task,/<div ref=\{promptRef\} className="wr-prompt/);assert.match(task,/ref=\{editorRef\}\s+className="wr-editor/);
+ assert.match(task,/<div ref=\{promptRef\} className="wrp-prompt/);assert.match(task,/ref=\{editorRef\}\s+className="wrp-editor/);
  assert.doesNotMatch(task,/taskOpen &&|taskOpen \? </,'the prompt is hidden with CSS, never unmounted');
- assert.match(css,/\.wr-task\.is-folded \.wr-task-in \{ max-height: 1\.9rem; overflow: hidden;/);
+ assert.match(css,/\.wrp-task\.is-folded \.wrp-task-in \{ max-height: 1\.9rem; overflow: hidden;/);
 });
 test('an essay cannot be deleted with one tap, and short work cannot be handed in',()=>{
  assert.match(task,/if \(clearArmed\) \{ onAnswer\(''\); setClearArmed\(false\); \} else setClearArmed\(true\);/);
@@ -22,11 +22,11 @@ test('an essay cannot be deleted with one tap, and short work cannot be handed i
 });
 test('words, time and hand-in say what they are',()=>{
  assert.match(task,/aria-label=\{`\$\{wordCount\} words of at least \$\{minWords\}`\}/);assert.match(task,/aria-label=\{`Time spent \$\{elapsed\}`\}/);
- assert.match(task,/<label className="rd-sr" htmlFor="wr-editor">/);assert.match(task,/aria-expanded=\{taskOpen\}/);
- assert.match(css,/\.wr-task-head \{[^}]*min-height: 44px/);assert.match(css,/\.wr-clear \{[^}]*min-height: 44px/);
+ assert.match(task,/<label className="rd-sr" htmlFor="wrp-editor">/);assert.match(task,/aria-expanded=\{taskOpen\}/);
+ assert.match(css,/\.wrp-task-head \{[^}]*min-height: 44px/);assert.match(css,/\.wrp-clear \{[^}]*min-height: 44px/);
 });
 test('after hand-in the next step leads, and feedback rules are unchanged',()=>{
- assert.ok(done.indexOf('className="rr-next"')<done.indexOf('className="rr-main"'));
+ assert.ok(done.indexOf('className="rdr-next"')<done.indexOf('className="rdr-main"'));
  assert.match(page,/<IeltsPracticeAiFeedback attemptId=\{lastAttemptId\} mode="student" autoStart=\{wordCount >= 50\} teacherBand=\{teacherBand\} \/>/);
  assert.match(page,/Your teacher's feedback is ready\./);assert.match(page,/Teacher feedback will appear here after finalization\./);
  assert.match(done,/Example response · not a guaranteed band/);
@@ -37,6 +37,6 @@ test('every Task 1 is treated as Task 1, and a typed table keeps its columns',()
  assert.match(page,/const getMinWords = \(\) => task\?\.minimum_words \?\? \(\/task\\s\*1\/i\.test\(task\?\.task_type \?\? ''\) \? 150 : 250\);/);
  assert.doesNotMatch(page,/task_type === 'task1'/);
  assert.match(task,/const figureAt = prompt\.search\(\/\^\.\*\[━─│┼█\]\.\*\$\/m\);/);assert.match(task,/const promptFigure = figureAt > 0 && !chart \?/);
- assert.match(css,/\.wr-ascii pre \{[^}]*font-family: ui-monospace[^}]*white-space: pre;/);assert.match(css,/\.wr-ascii \{[^}]*overflow-x: auto/);
+ assert.match(css,/\.wrp-ascii pre \{[^}]*font-family: ui-monospace[^}]*white-space: pre;/);assert.match(css,/\.wrp-ascii \{[^}]*overflow-x: auto/);
  assert.match(task,/hasFigure \? 'Show the chart' : 'Show'/);
 });

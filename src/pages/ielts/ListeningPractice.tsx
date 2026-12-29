@@ -507,7 +507,7 @@ const ListeningPractice: React.FC = () => {
         footer={<>
           <IeltsPracticeSkillResults review={review} />
           {!isPrimeUser && (
-            <aside className="rr-prime">
+            <aside className="rdr-prime">
               <p>Prime opens all 20 units, every vocabulary lesson, instant feedback on your Writing and Speaking, and a full mock test.</p>
               <button type="button" onClick={() => navigate('/ielts/apply-prime')}>See Prime plans</button>
             </aside>

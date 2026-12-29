@@ -1,66 +1,66 @@
 /* IELTS Writing practice (IELTS Visual & UX Bible §16.3). Builds on ielts-reading.css and ielts-listening.css tokens; prefix wr-. */
-.wr-page { height: 100vh; height: 100dvh; }
-.wr-kicker { display: block; color: var(--rd-blue); }
-.wr-page .ls-count { min-width: 3.6rem; }
-.wr-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: .6rem; padding: 0 1rem .6rem; }
-.wr-task { flex: none; display: flex; flex-direction: column; max-height: 50%; border-radius: 20px; background: #EEF2FB; border: 1px solid #D5DEF5; overflow: hidden; }
-.wr-task-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 44px; padding: 0 .95rem; border: 0; background: transparent; color: #1E3A8A; font-weight: 700; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
-.wr-task-head:focus-visible, .wr-clear:focus-visible, .wr-editor:focus-visible { outline: 3px solid rgba(23,70,176,.45); outline-offset: -3px; }
-.wr-task-toggle { display: inline-flex; align-items: center; gap: .25rem; letter-spacing: 0; text-transform: none; font-size: .85rem; }
-.wr-task-toggle svg { transition: transform .25s; } .wr-task.is-open .wr-task-toggle svg { transform: rotate(180deg); }
+.wrp-page { height: 100vh; height: 100dvh; }
+.wrp-kicker { display: block; color: var(--rd-blue); }
+.wrp-page .ls-count { min-width: 3.6rem; }
+.wrp-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: .6rem; padding: 0 1rem .6rem; }
+.wrp-task { flex: none; display: flex; flex-direction: column; max-height: 50%; border-radius: 20px; background: #EEF2FB; border: 1px solid #D5DEF5; overflow: hidden; }
+.wrp-task-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 44px; padding: 0 .95rem; border: 0; background: transparent; color: #1E3A8A; font-weight: 700; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+.wrp-task-head:focus-visible, .wrp-clear:focus-visible, .wrp-editor:focus-visible { outline: 3px solid rgba(23,70,176,.45); outline-offset: -3px; }
+.wrp-task-toggle { display: inline-flex; align-items: center; gap: .25rem; letter-spacing: 0; text-transform: none; font-size: .85rem; }
+.wrp-task-toggle svg { transition: transform .25s; } .wrp-task.is-open .wrp-task-toggle svg { transform: rotate(180deg); }
 /* The last 1.5rem fades out, so a long task visibly continues below the fold instead of ending mid-line. */
-.wr-task-in { min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 .95rem 1.6rem; display: grid; gap: .6rem; -webkit-mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent); mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent); }
+.wrp-task-in { min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 .95rem 1.6rem; display: grid; gap: .6rem; -webkit-mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent); mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent); }
 /* Folded: the prompt stays in the page for the exam guard, shown as one line. */
-.wr-task.is-folded .wr-task-in { max-height: 1.9rem; overflow: hidden; padding-bottom: .5rem; -webkit-mask-image: none; mask-image: none; }
-.wr-task.is-folded .wr-prompt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wr-task.is-folded .wr-prompt p { display: inline; }
-.wr-task.is-folded .wr-prompt > :not(p), .wr-task.is-folded .wr-scope, .wr-task.is-folded .wr-tips { display: none; }
-.wr-task.has-figure { max-height: 64%; }
-.wr-prompt p:not(:last-child) { margin-bottom: .7rem; }
-.wr-prompt figure { padding: .5rem; border-radius: 14px; background: #fff; border: 1px solid #D5DEF5; }
-.wr-ascii { margin-top: .7rem; padding: .7rem; border-radius: 14px; background: #fff; border: 1px solid #D5DEF5; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.wr-ascii pre { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .74rem; line-height: 1.5; color: #22304A; white-space: pre; }
-.wr-ascii:focus-visible { outline: 3px solid rgba(23,70,176,.45); outline-offset: 2px; }
-.wr-scope { margin: 0; font-size: .85rem; color: #33415F; line-height: 1.4; }
-.wr-prompt { color: var(--rd-ink); font-size: 1rem; font-weight: 500; line-height: 1.5; }
-.wr-prompt p { margin: 0; white-space: pre-wrap; }
-.wr-tips summary { min-height: 44px; display: flex; align-items: center; font-size: .86rem; font-weight: 700; color: #1E3A8A; cursor: pointer; }
-.wr-tips ul { margin: 0; padding: 0 0 0 1.1rem; display: grid; gap: .25rem; font-size: .88rem; line-height: 1.4; color: #33415F; }
-.wr-paper { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; border-radius: 20px; background: var(--rd-card); border: 1px solid #E3DDCF; box-shadow: 0 1px 2px rgba(21,36,58,.05); overflow: hidden; }
-.wr-paper .rd-notice { margin: .7rem .7rem 0; }
-.wr-editor { flex: 1; min-height: 8rem; width: 100%; resize: none; border: 0; background: transparent; padding: 1rem 1.05rem 2.6rem; font-family: var(--bh-ielts-font-body, 'IBM Plex Sans', system-ui, sans-serif); font-size: 1.05rem; line-height: 1.7; color: #22304A; }
-.wr-editor::placeholder { color: #8C8676; }
-.wr-clear { position: absolute; right: .5rem; bottom: .35rem; min-height: 44px; padding: 0 .7rem; border: 0; border-radius: 12px; background: rgba(255,253,248,.92); color: #6B5B3E; font-size: .82rem; font-weight: 600; cursor: pointer; transition: background-color .2s, color .2s; }
-.wr-clear.is-armed { background: #B91C1C; color: #fff; }
-.wr-foot { flex-wrap: wrap; align-items: center; gap: .5rem .9rem; }
-.wr-words { flex: 1 1 8rem; min-width: 0; display: grid; gap: .3rem; }
-.wr-words-top { display: flex; align-items: baseline; gap: .35rem; font-variant-numeric: tabular-nums; } .wr-words-top b { font-size: 1.3rem; line-height: 1; } .wr-words-top span { font-size: .82rem; color: #6B5B3E; }
-.wr-words-track { height: 6px; border-radius: 3px; background: var(--rd-line); overflow: hidden; }
-.wr-words-track span { display: block; height: 100%; border-radius: 3px; background: #F28C28; transition: width .3s, background-color .3s; }
-.wr-words.is-reached .wr-words-track span { background: #1F8A5B; } .wr-words.is-reached .wr-words-top b { color: #14603F; }
-.wr-foot .rd-btn--go { flex: 0 0 auto; min-width: 8.5rem; }
-.wr-foot .rd-btn--go:disabled:not(.is-busy) { background: #D9D3C3; color: #6F6857; cursor: not-allowed; }
-.wr-floor { flex: 1 0 100%; margin: 0; font-size: .82rem; color: #8A5A00; }
-.wr-sk-task { height: 9rem; border-radius: 20px; flex: none; } .wr-sk-paper { flex: 1; border-radius: 20px; }
+.wrp-task.is-folded .wrp-task-in { max-height: 1.9rem; overflow: hidden; padding-bottom: .5rem; -webkit-mask-image: none; mask-image: none; }
+.wrp-task.is-folded .wrp-prompt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wrp-task.is-folded .wrp-prompt p { display: inline; }
+.wrp-task.is-folded .wrp-prompt > :not(p), .wrp-task.is-folded .wrp-scope, .wrp-task.is-folded .wrp-tips { display: none; }
+.wrp-task.has-figure { max-height: 64%; }
+.wrp-prompt p:not(:last-child) { margin-bottom: .7rem; }
+.wrp-prompt figure { padding: .5rem; border-radius: 14px; background: #fff; border: 1px solid #D5DEF5; }
+.wrp-ascii { margin-top: .7rem; padding: .7rem; border-radius: 14px; background: #fff; border: 1px solid #D5DEF5; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.wrp-ascii pre { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .74rem; line-height: 1.5; color: #22304A; white-space: pre; }
+.wrp-ascii:focus-visible { outline: 3px solid rgba(23,70,176,.45); outline-offset: 2px; }
+.wrp-scope { margin: 0; font-size: .85rem; color: #33415F; line-height: 1.4; }
+.wrp-prompt { color: var(--rd-ink); font-size: 1rem; font-weight: 500; line-height: 1.5; }
+.wrp-prompt p { margin: 0; white-space: pre-wrap; }
+.wrp-tips summary { min-height: 44px; display: flex; align-items: center; font-size: .86rem; font-weight: 700; color: #1E3A8A; cursor: pointer; }
+.wrp-tips ul { margin: 0; padding: 0 0 0 1.1rem; display: grid; gap: .25rem; font-size: .88rem; line-height: 1.4; color: #33415F; }
+.wrp-paper { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; border-radius: 20px; background: var(--rd-card); border: 1px solid #E3DDCF; box-shadow: 0 1px 2px rgba(21,36,58,.05); overflow: hidden; }
+.wrp-paper .rd-notice { margin: .7rem .7rem 0; }
+.wrp-editor { flex: 1; min-height: 8rem; width: 100%; resize: none; border: 0; background: transparent; padding: 1rem 1.05rem 2.6rem; font-family: var(--bh-ielts-font-body, 'IBM Plex Sans', system-ui, sans-serif); font-size: 1.05rem; line-height: 1.7; color: #22304A; }
+.wrp-editor::placeholder { color: #8C8676; }
+.wrp-clear { position: absolute; right: .5rem; bottom: .35rem; min-height: 44px; padding: 0 .7rem; border: 0; border-radius: 12px; background: rgba(255,253,248,.92); color: #6B5B3E; font-size: .82rem; font-weight: 600; cursor: pointer; transition: background-color .2s, color .2s; }
+.wrp-clear.is-armed { background: #B91C1C; color: #fff; }
+.wrp-foot { flex-wrap: wrap; align-items: center; gap: .5rem .9rem; }
+.wrp-words { flex: 1 1 8rem; min-width: 0; display: grid; gap: .3rem; }
+.wrp-words-top { display: flex; align-items: baseline; gap: .35rem; font-variant-numeric: tabular-nums; } .wrp-words-top b { font-size: 1.3rem; line-height: 1; } .wrp-words-top span { font-size: .82rem; color: #6B5B3E; }
+.wrp-words-track { height: 6px; border-radius: 3px; background: var(--rd-line); overflow: hidden; }
+.wrp-words-track span { display: block; height: 100%; border-radius: 3px; background: #F28C28; transition: width .3s, background-color .3s; }
+.wrp-words.is-reached .wrp-words-track span { background: #1F8A5B; } .wrp-words.is-reached .wrp-words-top b { color: #14603F; }
+.wrp-foot .rd-btn--go { flex: 0 0 auto; min-width: 8.5rem; }
+.wrp-foot .rd-btn--go:disabled:not(.is-busy) { background: #D9D3C3; color: #6F6857; cursor: not-allowed; }
+.wrp-floor { flex: 1 0 100%; margin: 0; font-size: .82rem; color: #8A5A00; }
+.wrp-sk-task { height: 9rem; border-radius: 20px; flex: none; } .wrp-sk-paper { flex: 1; border-radius: 20px; }
 
 /* after hand-in */
-.wr-tick { flex: none; display: grid; place-items: center; width: 76px; height: 76px; border-radius: 999px; background: #1F8A5B; color: #fff; }
-.wr-stats { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .6rem; }
-.wr-stats > div { padding: .8rem .9rem; border-radius: 16px; background: var(--rd-card); border: 1px solid #E3DDCF; display: grid; gap: .1rem; }
-.wr-stats dt { font-size: .78rem; color: #6B5B3E; } .wr-stats dd { margin: 0; font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; } .wr-stats small { font-size: .74rem; color: #6B5B3E; line-height: 1.3; }
-.wr-response { margin-top: 0; } .wr-response-text { padding: 0 0 .9rem; white-space: pre-wrap; font-family: 'IBM Plex Serif', Georgia, serif; font-size: .98rem; line-height: 1.65; color: #22304A; }
-.wr-sample { display: grid; gap: .6rem; } .wr-sample-text { display: grid; gap: .5rem; white-space: pre-wrap; } .wr-sample-text b { font-family: var(--bh-ielts-font-body, 'IBM Plex Sans', system-ui, sans-serif); font-size: .8rem; color: #5C4300; }
-.wr-teacher { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; padding: .9rem 1rem; border-radius: 16px; background: #EEF2FB; border: 1px solid #D5DEF5; color: #1E3A8A; font-weight: 600; font-size: .94rem; }
-.wr-teacher button { min-height: 44px; padding: 0 1rem; border: 0; border-radius: 14px; background: var(--rd-blue); color: #fff; font-weight: 700; cursor: pointer; }
+.wrp-tick { flex: none; display: grid; place-items: center; width: 76px; height: 76px; border-radius: 999px; background: #1F8A5B; color: #fff; }
+.wrp-stats { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .6rem; }
+.wrp-stats > div { padding: .8rem .9rem; border-radius: 16px; background: var(--rd-card); border: 1px solid #E3DDCF; display: grid; gap: .1rem; }
+.wrp-stats dt { font-size: .78rem; color: #6B5B3E; } .wrp-stats dd { margin: 0; font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; } .wrp-stats small { font-size: .74rem; color: #6B5B3E; line-height: 1.3; }
+.wrp-response { margin-top: 0; } .wrp-response-text { padding: 0 0 .9rem; white-space: pre-wrap; font-family: 'IBM Plex Serif', Georgia, serif; font-size: .98rem; line-height: 1.65; color: #22304A; }
+.wrp-sample { display: grid; gap: .6rem; } .wrp-sample-text { display: grid; gap: .5rem; white-space: pre-wrap; } .wrp-sample-text b { font-family: var(--bh-ielts-font-body, 'IBM Plex Sans', system-ui, sans-serif); font-size: .8rem; color: #5C4300; }
+.wrp-teacher { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; padding: .9rem 1rem; border-radius: 16px; background: #EEF2FB; border: 1px solid #D5DEF5; color: #1E3A8A; font-weight: 600; font-size: .94rem; }
+.wrp-teacher button { min-height: 44px; padding: 0 1rem; border: 0; border-radius: 14px; background: var(--rd-blue); color: #fff; font-weight: 700; cursor: pointer; }
 
 @media (min-width: 900px) {
-  .wr-body { flex-direction: row; gap: 1.25rem; max-width: 1180px; width: 100%; margin: 0 auto; padding: 0 1.5rem 1rem; }
-  .wr-task { flex: 0 0 26rem; max-height: none; align-self: flex-start; max-height: 100%; }
-  .wr-task-head { cursor: default; } .wr-task-toggle { display: none; }
-  .wr-task.is-folded .wr-task-in { max-height: none; overflow-y: auto; padding-bottom: .9rem; }
-  .wr-task.is-folded .wr-prompt { white-space: normal; } .wr-task.is-folded .wr-prompt p { display: block; }
-  .wr-task.is-folded .wr-prompt > :not(p), .wr-task.is-folded .wr-scope, .wr-task.is-folded .wr-tips { display: revert; }
-  .wr-task.has-figure { flex-basis: 34rem; max-height: 100%; }
-  .wr-page .rd-top, .wr-foot { max-width: 1180px; width: 100%; margin-inline: auto; padding-inline: 1.5rem; }
-  .wr-foot { border: 1px solid #E3DDCF; border-radius: 22px 22px 0 0; }
+  .wrp-body { flex-direction: row; gap: 1.25rem; max-width: 1180px; width: 100%; margin: 0 auto; padding: 0 1.5rem 1rem; }
+  .wrp-task { flex: 0 0 26rem; max-height: none; align-self: flex-start; max-height: 100%; }
+  .wrp-task-head { cursor: default; } .wrp-task-toggle { display: none; }
+  .wrp-task.is-folded .wrp-task-in { max-height: none; overflow-y: auto; padding-bottom: .9rem; }
+  .wrp-task.is-folded .wrp-prompt { white-space: normal; } .wrp-task.is-folded .wrp-prompt p { display: block; }
+  .wrp-task.is-folded .wrp-prompt > :not(p), .wrp-task.is-folded .wrp-scope, .wrp-task.is-folded .wrp-tips { display: revert; }
+  .wrp-task.has-figure { flex-basis: 34rem; max-height: 100%; }
+  .wrp-page .rd-top, .wrp-foot { max-width: 1180px; width: 100%; margin-inline: auto; padding-inline: 1.5rem; }
+  .wrp-foot { border: 1px solid #E3DDCF; border-radius: 22px 22px 0 0; }
 }
