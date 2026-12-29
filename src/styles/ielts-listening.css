@@ -1,0 +1,50 @@
+/* IELTS Listening practice (IELTS Visual & UX Bible §16.2). Builds on ielts-reading.css; class prefix ls-. */
+.ls-page { height: 100vh; height: 100dvh; }
+.ls-title { flex: 1; min-width: 0; margin: 0; font-size: .7rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #6B5B3E; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ls-count { flex: none; min-width: 3.4rem; text-align: center; padding: .5rem .7rem; border-radius: 999px; background: var(--rd-ink); color: #FFFDF8; font-weight: 700; font-size: .88rem; font-variant-numeric: tabular-nums; }
+
+.ls-player { flex: none; display: flex; align-items: center; gap: .9rem; margin: 0 1rem .6rem; padding: .85rem 1rem; border-radius: 22px; background: var(--rd-ink); color: #FFFDF8; box-shadow: 0 10px 24px rgba(21,36,58,.18); }
+.ls-play { flex: none; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 999px; border: 0; background: var(--rd-gold); color: var(--rd-ink); cursor: pointer; transition: transform .15s, background-color .25s, box-shadow .25s; box-shadow: 0 0 0 0 rgba(245,184,61,.5); }
+.ls-play:not(:disabled):active { transform: scale(.95); }
+.ls-play:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.ls-play:disabled { cursor: default; }
+.ls-player.is-ready .ls-play { animation: ls-pulse 2s ease-out infinite; }
+.ls-player.is-playing .ls-play { background: #2C3D63; color: var(--rd-gold); }
+.ls-player.is-done .ls-play { background: #1F8A5B; color: #fff; }
+@keyframes ls-pulse { 0% { box-shadow: 0 0 0 0 rgba(245,184,61,.55); } 100% { box-shadow: 0 0 0 16px rgba(245,184,61,0); } }
+.ls-bars { display: flex; align-items: center; gap: 4px; height: 26px; }
+.ls-bars i { display: block; width: 4px; height: 100%; border-radius: 2px; background: currentColor; transform-origin: center; animation: ls-bar 1s ease-in-out infinite; }
+.ls-bars i:nth-child(2) { animation-delay: -.25s; } .ls-bars i:nth-child(3) { animation-delay: -.5s; } .ls-bars i:nth-child(4) { animation-delay: -.75s; }
+@keyframes ls-bar { 0%, 100% { transform: scaleY(.35); } 50% { transform: scaleY(1); } }
+.ls-meter { flex: 1; min-width: 0; display: grid; gap: .35rem; }
+.ls-time { font-variant-numeric: tabular-nums; font-size: 1.15rem; line-height: 1; } .ls-time span { color: #9FB3E0; font-size: .9rem; }
+.ls-track { height: 6px; border-radius: 3px; background: #2C3D63; overflow: hidden; }
+.ls-track span { display: block; height: 100%; border-radius: 3px; background: var(--rd-gold); transition: width .4s linear; }
+.ls-msg { margin: 0; font-size: .8rem; line-height: 1.35; color: #C7D2EA; }
+.ls-player audio { display: none; }
+.ls-missing { display: grid; gap: .25rem; font-size: .86rem; line-height: 1.4; color: #FFD9CC; } .ls-missing b { color: #fff; font-size: .95rem; }
+
+.ls-body { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: .4rem 1rem 1.25rem; display: flex; flex-direction: column; gap: .8rem; }
+.ls-brief { display: grid; gap: .5rem; padding: .8rem .9rem; border-radius: 16px; background: #EEF2FB; color: #1E3A8A; font-size: .92rem; font-weight: 500; line-height: 1.45; }
+.ls-brief p { margin: 0; }
+.ls-example { color: var(--rd-ink); font-weight: 400; } .ls-example span { display: block; font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--rd-blue); }
+.ls-tabs { display: flex; gap: .4rem; flex-wrap: wrap; }
+.ls-tab { min-height: 44px; padding: 0 1rem; border-radius: 999px; border: 2px solid var(--rd-line); background: transparent; color: var(--rd-ink); font-weight: 700; font-size: .9rem; cursor: pointer; transition: background-color .2s, color .2s, border-color .2s; }
+.ls-tab.is-on { background: var(--rd-ink); border-color: var(--rd-ink); color: #FFFDF8; }
+.ls-range { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; }
+.ls-range h1 { margin: 0; font-size: 1.1rem; font-weight: 700; } .ls-range span { font-size: .82rem; color: #6B5B3E; }
+.ls-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .65rem; }
+.ls-q { display: flex; gap: .75rem; padding: .9rem; border-radius: 20px; background: var(--rd-card); border: 1px solid #E3DDCF; transition: border-color .25s; }
+.ls-q.is-answered { border-color: #B9C8EE; }
+.ls-num { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 999px; background: #EEF1F7; color: #33415F; font-weight: 700; font-size: .88rem; transition: background-color .25s, color .25s; }
+.ls-q.is-answered .ls-num { background: var(--rd-blue); color: #fff; }
+.ls-q-in { flex: 1; min-width: 0; display: grid; gap: .6rem; }
+.ls-q-text { margin: 0; padding-top: .25rem; font-size: 1rem; font-weight: 600; line-height: 1.4; }
+.ls-foot { flex: none; display: flex; gap: .6rem; padding: .7rem 1rem calc(.8rem + env(safe-area-inset-bottom, 0px)); background: var(--rd-card); border-top: 1px solid #E3DDCF; box-shadow: 0 -8px 24px rgba(21,36,58,.08); }
+.ls-foot .rd-btn--go, .ls-foot .rd-btn--next { flex: 1; }
+.ls-sk-play { width: 60px; height: 60px; border-radius: 999px; flex: none; } .ls-sk-q { height: 110px; border-radius: 20px; }
+
+@media (min-width: 900px) {
+  .ls-player, .ls-body, .ls-foot { width: 100%; max-width: 46rem; margin-inline: auto; }
+  .ls-body { padding-inline: 0; } .ls-foot { border: 1px solid #E3DDCF; border-radius: 22px 22px 0 0; }
+}

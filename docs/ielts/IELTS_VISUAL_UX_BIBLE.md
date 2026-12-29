@@ -1,7 +1,7 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.32.0
+**Version:** 1.33.0
 **Effective date:** 2026-12-29\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
@@ -439,6 +439,17 @@ Owner request after a worst-behaviour test of the Speaking practice mock (2026-1
 ### 14.40 Revision record — 1.27.2 (2026-12-10)
 
 Owner question about one student's progress page (2026-12-09), findings confirmed the same day. Section 13.17 student view: mock sections join the Listening and Reading cards, one paper sitting is one column, and the two counters are reworded (Diagnostic Bible 2.8.4 section 15.1A). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
+### 14.49 Revision record — 1.33.0 (2026-12-29)
+
+Stage 2, second page, under the owner's approval of 1.32.0's look ("ok", 2026-12-29).
+
+- **Listening practice is rebuilt in the Reading look** (`IeltsListeningTask`, `ielts-listening.css`, on top of `ielts-reading.css`). No inline styles and no emoji remain on the page.
+- **The player is pinned.** A navy bar under the top bar holds one round gold button, the time, a progress line and the status line. Its words, and whether the button can be pressed, still come only from the single-play rules (`listeningPlayerPresentation`): heard once, no seeking, resume only after an interruption. Before play the button pulses gently; while playing it shows four moving bars; at the end a tick.
+- **Questions scroll under it** as cards with a numbered badge that turns blue once answered. The top bar shows the count of answers; sections are pills.
+- **Hand in stays at the bottom** and says how many are answered. Blanks are named before hand-in for every learner. Loading shows the page's shape.
+- **Result** is the Reading result without a passage: score ring, one next step, each mistake with the right answer and the explanation when there is one. "Show me why" appears only when there is something to show.
+- **Acceptance.** `tests/ieltsListeningRedesignDom.test.mjs`. Rendered checks: sample data at 390 and 1366 px. Not yet checked with real audio on a phone.
 
 ### 14.48 Revision record — 1.32.0 (2026-12-29)
 
