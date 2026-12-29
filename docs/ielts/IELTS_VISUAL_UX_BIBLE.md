@@ -1,7 +1,7 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.33.0
+**Version:** 1.34.0
 **Effective date:** 2026-12-29\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
@@ -439,6 +439,20 @@ Owner request after a worst-behaviour test of the Speaking practice mock (2026-1
 ### 14.40 Revision record — 1.27.2 (2026-12-10)
 
 Owner question about one student's progress page (2026-12-09), findings confirmed the same day. Section 13.17 student view: mock sections join the Listening and Reading cards, one paper sitting is one column, and the two counters are reworded (Diagnostic Bible 2.8.4 section 15.1A). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
+### 14.50 Revision record — 1.34.0 (2026-12-29)
+
+Stage 2, third page, under the owner's go-ahead ("OK go ahead", 2026-12-29).
+
+- **Writing practice is rebuilt in the Reading look** (`IeltsWritingTask`, `IeltsWritingDone`, `ielts-writing.css`). No inline styles and no emoji remain on the page.
+- **The task folds; the page is the paper.** On a phone the task sits in a blue card that folds to one line so the essay has the screen; it stays in the page for the exam guard. "Before you write" holds the four tips. From 900 px the task and the paper sit side by side and nothing folds.
+- **Words, time and hand-in stay in view.** The top bar shows the time spent. The bottom bar shows the word count against the task minimum with a line that turns from orange to green when the minimum is reached, and the Hand in button. Under 50 words the button is off and says why.
+- **No one-tap delete.** "Clear" is replaced by "Start again", which needs a second tap within four seconds.
+- **After hand-in**: a navy header with a tick, what happened, and one gold next step; then teacher feedback (when it exists), the practice feedback card, the word and time figures, the learner's own response (folded) and the sample answer.
+- **Task 1 figures.** A drawn chart (with its table of exact values) sits in the task card, which is taller when there is a figure and says "Show the chart" when folded. Older prompts that carry their table and bars as typed characters keep fixed-width type and scroll sideways, so the columns stay aligned.
+- **Every Task 1 is Task 1.** "Task 1 Academic" and "Task 1 General" were shown as Task 2 with a 250-word minimum; they now show Task 1, 150 words (or the reviewed task's own minimum), "report" or "letter", and tips that fit a letter.
+- **Unchanged**: the exam guard, the 50-word floor, the assignment completion rules, when feedback starts, and every governed sentence.
+- **Acceptance.** `tests/ieltsWritingRedesignDom.test.mjs`. Rendered checks: sample data at 390 and 1366 px. Not yet checked with a phone keyboard open.
 
 ### 14.49 Revision record — 1.33.0 (2026-12-29)
 
