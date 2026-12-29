@@ -16,6 +16,7 @@ import { stopBackgroundMusic, resumeBackgroundMusic } from '../../../services/au
 import { buildListeningAttemptPayload, toRawScoreResult } from '../../lib/ieltsPracticeScoring';
 import { listeningPlayerPresentation, pauseMeansInterruption } from '../../lib/ieltsListeningPlayer';
 import { IeltsListeningBars } from '../../components/ielts/IeltsMotion';
+import { IELTS_DRAFT_RESTORED_NOTE, useIeltsDraft } from '../../lib/ieltsDraft';
 
 interface ListeningSet {
   originality_label?: string | null;
@@ -48,6 +49,8 @@ interface ListeningQuestion {
   explanation?: string | null;
 }
 
+const emptyAnswers = (value: Record<number, string>) => !Object.values(value).some((v) => String(v ?? '').trim());
+
 const ListeningPractice: React.FC = () => {
   const { setId } = useParams<{ setId: string }>();
   const navigate = useNavigate();
@@ -60,6 +63,7 @@ const ListeningPractice: React.FC = () => {
   
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [showResults, setShowResults] = useState(false);
+  const draft = useIeltsDraft(setId ? `listening:${setId}` : null, answers, setAnswers, { active: !showResults, isEmpty: emptyAnswers });
   const [startTime] = useState(Date.now());
   const [audioPlayed, setAudioPlayed] = useState(false);
   const [audioStarted, setAudioStarted] = useState(false);
@@ -353,6 +357,7 @@ const ListeningPractice: React.FC = () => {
       setAssignmentCompletionError(data.itemCompletionError);
       setIsMeaningfulSubmission(data.answeredCount > 0);
       setAnsweredCountAtSubmit(data.answeredCount);
+      draft.clear();
       setShowResults(true);
     },
   });
@@ -570,6 +575,15 @@ const ListeningPractice: React.FC = () => {
             submissionNotice={assignmentSubmissionNotice}
             onNavigate={navigate}
           />
+          {exitLabel && (
+            <button
+              type="button"
+              onClick={() => navigate(exitRoute)}
+              style={{ width: '100%', margin: '0 0 1.25rem', padding: '0.95rem 1.25rem', background: '#1746B0', color: '#fff', border: 'none', borderRadius: '0.75rem', cursor: 'pointer', fontWeight: 700, fontSize: '1rem' }}
+            >
+              {`Continue: ${exitLabel} →`}
+            </button>
+          )}
 
           {/* Score Display */}
           <div style={{
@@ -764,7 +778,7 @@ const ListeningPractice: React.FC = () => {
                 Upgrade to Prime
               </h3>
               <p style={{ fontSize: '0.875rem', opacity: 0.9, marginBottom: '1rem' }}>
-                Get unlimited practice tests, AI-powered feedback, and personalized study plans
+                Prime opens all 20 units, every vocabulary lesson, instant feedback on your Writing and Speaking, and a full mock test.
               </p>
               <button
                 onClick={() => navigate('/ielts/apply-prime')}
@@ -779,7 +793,7 @@ const ListeningPractice: React.FC = () => {
                   fontSize: '0.875rem'
                 }}
               >
-                🚀 Unlock Full Access
+                See Prime plans
               </button>
             </div>
           )}
@@ -854,6 +868,12 @@ const ListeningPractice: React.FC = () => {
           </div>
         </div>
 
+        {draft.restored && (
+          <div role="status" style={{ margin: '0 0 0.75rem', padding: '0.6rem 0.85rem', borderRadius: 10, background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#065f46', fontSize: '0.9rem', display: 'flex', gap: '0.75rem', alignItems: 'center', justifyContent: 'space-between' }}>
+            <span>{IELTS_DRAFT_RESTORED_NOTE}</span>
+            <button type="button" onClick={draft.dismissRestored} style={{ border: 0, background: 'transparent', color: '#065f46', fontWeight: 700, cursor: 'pointer' }}>OK</button>
+          </div>
+        )}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 'clamp(1rem, 2vw, 1.5rem)' }}>
           {/* Audio Player - Left Side */}
           <div>

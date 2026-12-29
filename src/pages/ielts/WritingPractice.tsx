@@ -20,6 +20,7 @@ import { logIeltsViolation } from '../../../services/ieltsViolationService';
 import { buildWritingAttemptPayload } from '../../lib/ieltsPracticeScoring';
 import IeltsPracticeAiFeedback from '../../components/ielts/IeltsPracticeAiFeedback';
 import { useIeltsAudience } from '../../lib/ieltsAudience';
+import { IELTS_DRAFT_RESTORED_NOTE, useIeltsDraft } from '../../lib/ieltsDraft';
 
 interface WritingTask {
   originality_label?: string | null;
@@ -40,6 +41,8 @@ interface WritingTask {
 
 const MAX_EXAM_GUARD_VIOLATIONS = 3;
 const MIN_MEANINGFUL_WORDS = 50;
+
+const emptyText = (value: string) => !value.trim();
 
 const WritingPractice: React.FC = () => {
   const { taskId } = useParams<{ taskId: string }>();
@@ -265,6 +268,7 @@ const WritingPractice: React.FC = () => {
       return { attempt: result, progress, itemCompletionError, canComplete };
     },
     onSuccess: (data) => {
+      draft.clear();
       setLastAttemptId(data.attempt?.id);
       setAssignmentProgress(data.progress);
       setAssignmentCompletionError(data.itemCompletionError);
@@ -280,6 +284,7 @@ const WritingPractice: React.FC = () => {
   // ExamGuard's auto-submit callback is created once per task, so it must read the latest text from a ref.
   // Before 2026-11-21 it read the text from the first render (empty), and auto-submitted essays were saved blank
   // with 0 words. An empty answer is never submitted, not even by auto-submit; the database also refuses it.
+  const draft = useIeltsDraft(taskId ? `writing:${taskId}` : null, answer, setAnswer, { active: !hasSubmitted && !restoring, isEmpty: emptyText });
   const latestRef = useRef({ answer, wordCount, timeElapsed });
   latestRef.current = { answer, wordCount, timeElapsed };
   const handleSubmit = (_forceSubmit = false) => {
@@ -668,7 +673,7 @@ const WritingPractice: React.FC = () => {
                 Upgrade to Prime
               </h3>
               <p style={{ fontSize: '0.875rem', opacity: 0.9, marginBottom: '1rem' }}>
-                Get AI-powered essay scoring, detailed band breakdown, and expert feedback on your writing
+                With Prime you get instant feedback on this answer against the four IELTS Writing criteria.
               </p>
               <button
                 onClick={() => navigate('/ielts/apply-prime')}
@@ -893,6 +898,12 @@ const WritingPractice: React.FC = () => {
                 </div>
               </div>
 
+              {draft.restored && (
+                <div role="status" style={{ margin: '0 0 0.75rem', padding: '0.6rem 0.85rem', borderRadius: 10, background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#065f46', fontSize: '0.9rem', display: 'flex', gap: '0.75rem', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span>{IELTS_DRAFT_RESTORED_NOTE}</span>
+                  <button type="button" onClick={draft.dismissRestored} style={{ border: 0, background: 'transparent', color: '#065f46', fontWeight: 700, cursor: 'pointer' }}>OK</button>
+                </div>
+              )}
               <textarea
                 ref={editorRef}
                 value={answer}

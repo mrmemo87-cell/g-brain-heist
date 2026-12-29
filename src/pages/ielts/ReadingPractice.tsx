@@ -21,11 +21,14 @@ import { ieltsPracticeExit } from './ieltsPracticeExit';
 import { ieltsCourseUnitRoute, readIeltsCourseUnitFromSearch } from '../../../services/ieltsCourseService';
 import type { IELTSReadingQuestion } from '../../../types';
 import { toRawScoreResult } from '../../lib/ieltsPracticeScoring';
+import { IELTS_DRAFT_RESTORED_NOTE, useIeltsDraft } from '../../lib/ieltsDraft';
 
 interface Answer {
   questionId: number;
   answer: string;
 }
+
+const emptyAnswers = (value: Record<number, string>) => !Object.values(value).some((v) => String(v ?? '').trim());
 
 const ReadingPractice: React.FC = () => {
   const { setId } = useParams<{ setId: string }>();
@@ -41,6 +44,7 @@ const ReadingPractice: React.FC = () => {
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [startTime] = useState(Date.now());
   const [showResults, setShowResults] = useState(false);
+  const draft = useIeltsDraft(setId ? `reading:${setId}` : null, answers, setAnswers, { active: !showResults, isEmpty: emptyAnswers });
   const [userTier, setUserTier] = useState('free');
   const isPrimeUser = isIeltsPrime({ tier: userTier });
 
@@ -142,6 +146,7 @@ const ReadingPractice: React.FC = () => {
       setAssignmentCompletionError(data.itemCompletionError);
       setIsMeaningfulSubmission(data.answeredCount > 0);
       setAnsweredCountAtSubmit(data.answeredCount);
+      draft.clear();
       setShowResults(true);
     },
   });
@@ -348,7 +353,7 @@ const ReadingPractice: React.FC = () => {
             <h1 style={{ fontSize: 'clamp(1.5rem, 5vw, 2rem)', fontWeight: 'bold', color: '#1e293b', marginBottom: '0.5rem' }}>
               Practice Completed
             </h1>
-            <p>{ieltsMaterialTitle(currentSet.display_code, currentSet.title)}<IeltsMaterialProvenance label={currentSet.originality_label}/></p>
+            <p style={{ color: '#475569', margin: 0 }}>{ieltsMaterialTitle(currentSet.display_code, currentSet.title)}<IeltsMaterialProvenance label={currentSet.originality_label}/></p>
           </div>
 
           <AssignmentCompletionStatus
@@ -358,6 +363,15 @@ const ReadingPractice: React.FC = () => {
             submissionNotice={assignmentSubmissionNotice}
             onNavigate={navigate}
           />
+          {exitLabel && (
+            <button
+              type="button"
+              onClick={() => navigate(exitRoute)}
+              style={{ width: '100%', margin: '0 0 1.25rem', padding: '0.95rem 1.25rem', background: '#1746B0', color: '#fff', border: 'none', borderRadius: '0.75rem', cursor: 'pointer', fontWeight: 700, fontSize: '1rem' }}
+            >
+              {`Continue: ${exitLabel} →`}
+            </button>
+          )}
           
           {/* Score Display */}
           <div style={{
@@ -552,7 +566,7 @@ const ReadingPractice: React.FC = () => {
                 Upgrade to Prime
               </h3>
               <p style={{ fontSize: '0.875rem', opacity: 0.9, marginBottom: '1rem' }}>
-                Get unlimited practice tests, AI-powered essay feedback, speaking evaluations, and personalized study plans
+                Prime opens all 20 units, every vocabulary lesson, instant feedback on your Writing and Speaking, and a full mock test.
               </p>
               <button
                 onClick={() => navigate('/ielts/apply-prime')}
@@ -567,7 +581,7 @@ const ReadingPractice: React.FC = () => {
                   fontSize: '0.875rem'
                 }}
               >
-                🚀 Unlock Full Access
+                See Prime plans
               </button>
             </div>
           )}
@@ -642,6 +656,12 @@ const ReadingPractice: React.FC = () => {
           </div>
         </div>
 
+        {draft.restored && (
+          <div role="status" style={{ margin: '0 0 0.75rem', padding: '0.6rem 0.85rem', borderRadius: 10, background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#065f46', fontSize: '0.9rem', display: 'flex', gap: '0.75rem', alignItems: 'center', justifyContent: 'space-between' }}>
+            <span>{IELTS_DRAFT_RESTORED_NOTE}</span>
+            <button type="button" onClick={draft.dismissRestored} style={{ border: 0, background: 'transparent', color: '#065f46', fontWeight: 700, cursor: 'pointer' }}>OK</button>
+          </div>
+        )}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 'clamp(1rem, 2vw, 1.5rem)' }}>
           {/* Passage */}
           <div style={{
