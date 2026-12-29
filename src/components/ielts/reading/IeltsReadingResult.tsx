@@ -52,12 +52,11 @@ function Mistake({ item, n, paragraphs, markedProof, startOpen }: { item: Readin
         <span className="rr-chip rr-chip--you">You: <b className="notranslate">{item.yourAnswer || 'no answer'}</b></span>
         {item.correctAnswer && <span className="rr-chip rr-chip--key">Answer: <b className="notranslate">{item.correctAnswer}</b></span>}
       </p>
-      {open ? (
+      {!(proof || why) ? null : open ? (
         <>
           {proof && <blockquote className="rr-quote notranslate" lang="en" translate="no">{proof}</blockquote>}
           {proofNote && <p className="rr-note">{proofNote}</p>}
           {why && <p className="rr-why notranslate" lang="en" translate="no">{why}</p>}
-          {!proof && !item.explanation && <p className="rr-why">Read the question again next to the passage before you move on.</p>}
         </>
       ) : (
         <button type="button" className="rr-more" onClick={() => setOpen(true)}>Show me why</button>

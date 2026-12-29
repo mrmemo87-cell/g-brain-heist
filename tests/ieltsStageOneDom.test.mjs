@@ -25,10 +25,8 @@ test('the Prime page shows plain prices and plain words',()=>{
  assert.match(p,/navigate\('\/ielts\/course'\)[^\n]*Continue the course/);assert.match(p,/navigate\('\/ielts\/account'\)[^\n]*My account/);
 });
 test('the result page leads with the way back and never promises unlimited practice',()=>{
- const l=read('src/pages/ielts/ListeningPractice.tsx');
- assert.match(l,/\{`Continue: \$\{exitLabel\} →`\}/);assert.ok(l.indexOf('Continue: ${exitLabel}')<l.indexOf('Score Display'),'Listening: the next step comes before the score');
- // Reading (1.32.0): the next step is the gold button inside the score header, above everything else.
- assert.match(read('src/pages/ielts/ReadingPractice.tsx'),/nextLabel=\{exitLabel \? `Continue: \$\{exitLabel\}` : 'Back to IELTS Home'\}/);
+ // Reading (1.32.0) and Listening (1.33.0): the next step is the gold button inside the score header, above everything else.
+ for(const f of ['ReadingPractice','ListeningPractice'])assert.match(read(`src/pages/ielts/${f}.tsx`),/nextLabel=\{exitLabel \? `Continue: \$\{exitLabel\}` : 'Back to IELTS Home'\}/);
  const r=read('src/components/ielts/reading/IeltsReadingResult.tsx');assert.ok(r.indexOf('className="rr-next"')<r.indexOf('className="rr-main"'));
  for(const file of ['ReadingPractice','ListeningPractice','WritingPractice'])assert.doesNotMatch(read(`src/pages/ielts/${file}.tsx`),/unlimited|AI-powered/i,file);
 });
