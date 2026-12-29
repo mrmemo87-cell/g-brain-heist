@@ -9,7 +9,7 @@ test('speaking submit button and completion path require minimum duration', () =
   const speakingPractice = read('src/pages/ielts/SpeakingPractice.tsx');
 
   assert.match(speakingPractice, /const isSubmissionEligible = Boolean\(audioBlob\) && recordingDuration >= MIN_RECORDING_SECONDS;/, 'submit eligibility must require recording + minimum duration');
-  assert.match(speakingPractice, /disabled=\{submitMutation\.isPending \|\| !isSubmissionEligible\}/, 'submit button must stay disabled below minimum');
+  assert.match(speakingPractice, /const submitDisabled = submitMutation\.isPending \|\| !isSubmissionEligible;[\s\S]*submitDisabled=\{submitDisabled\}/, 'submit button must stay disabled below minimum');
   assert.match(speakingPractice, /if \(recordingDuration >= MIN_RECORDING_SECONDS\) \{[\s\S]*rpcIeltsPracticeMarkItemCompleted/, 'assignment completion must be gated by minimum duration');
 });
 

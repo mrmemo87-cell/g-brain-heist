@@ -1,0 +1,60 @@
+/* IELTS Speaking practice (IELTS Visual & UX Bible §16.4). Builds on ielts-reading.css and ielts-listening.css; prefix sp-. */
+.spk-page { height: 100vh; height: 100dvh; }
+.spk-kicker { display: block; color: var(--rd-blue); }
+.spk-body { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: .2rem 1rem 1.25rem; display: flex; flex-direction: column; gap: .8rem; }
+.spk-card { display: grid; gap: .9rem; padding: 1.1rem 1.1rem 1.2rem; border-radius: 22px; background: var(--rd-card); border: 1px solid #E3DDCF; box-shadow: 0 1px 2px rgba(21,36,58,.05), 0 12px 24px -18px rgba(21,36,58,.35); }
+.spk-scope { margin: 0; font-size: .82rem; color: #6B5B3E; line-height: 1.4; }
+.spk-prompt { margin: 0; font-size: 1.15rem; font-weight: 600; line-height: 1.42; color: var(--rd-ink); white-space: pre-wrap; }
+.spk-block h2 { margin: 0 0 .45rem; font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--rd-blue); }
+.spk-points { margin: 0; padding: 0; list-style: none; display: grid; gap: .4rem; }
+.spk-points li { position: relative; padding-left: 1.1rem; font-size: 1rem; line-height: 1.45; color: #22304A; }
+.spk-points li::before { content: ""; position: absolute; left: .1rem; top: .6em; width: 6px; height: 6px; border-radius: 999px; background: #F28C28; }
+.spk-questions { margin: 0; padding: 0; list-style: none; display: grid; gap: .55rem; }
+.spk-questions li { display: flex; gap: .65rem; align-items: flex-start; font-size: 1rem; line-height: 1.45; color: #22304A; }
+.spk-questions li span { flex: none; display: grid; place-items: center; width: 26px; height: 26px; margin-top: .05rem; border-radius: 999px; background: #EEF1F7; color: #33415F; font-size: .8rem; font-weight: 700; }
+.spk-times { margin: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
+.spk-times > div { flex: 1 1 6.5rem; padding: .6rem .75rem; border-radius: 14px; background: #EEF2FB; }
+.spk-times dt { font-size: .72rem; color: #33415F; line-height: 1.3; } .spk-times dd { margin: .1rem 0 0; font-size: 1.1rem; font-weight: 700; font-variant-numeric: tabular-nums; color: #1E3A8A; }
+.spk-note { margin: 0; font-size: .84rem; line-height: 1.4; color: var(--rd-soft); }
+.spk-tips { border-radius: 16px; background: transparent; border: 1px dashed var(--rd-line); padding: 0 .9rem; }
+.spk-tips summary { min-height: 44px; display: flex; align-items: center; font-size: .88rem; font-weight: 700; color: var(--rd-ink); cursor: pointer; }
+.spk-tips ul { margin: 0; padding: 0 0 .8rem 1.1rem; display: grid; gap: .3rem; font-size: .88rem; line-height: 1.4; color: var(--rd-soft); }
+
+.spk-dock { flex: none; align-self: stretch; margin: 0; padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px)); border-radius: 26px 26px 0 0; background: var(--rd-ink); color: #FFFDF8; box-shadow: 0 -12px 30px rgba(21,36,58,.22); display: grid; gap: .7rem; transition: background-color .35s; }
+.spk-dock.is-recording { background: #3A1414; }
+.spk-ready { display: flex; align-items: center; gap: 1rem; }
+.spk-ready b { display: block; font-size: 1.1rem; } .spk-ready span { display: block; margin-top: .15rem; font-size: .86rem; line-height: 1.4; color: #C7D2EA; }
+.spk-mic { flex: none; display: grid; place-items: center; width: 72px; height: 72px; border-radius: 999px; border: 0; background: var(--rd-gold); color: var(--rd-ink); cursor: pointer; animation: ls-pulse 2s ease-out infinite; transition: transform .15s; }
+.spk-mic:active { transform: scale(.95); }
+.spk-mic:focus-visible, .spk-stop:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.spk-live { display: grid; justify-items: center; gap: .45rem; text-align: center; }
+.spk-live-label { margin: 0; display: flex; align-items: center; gap: .5rem; font-size: .74rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #C7D2EA; }
+.spk-dock.is-recording .spk-live-label { color: #FFC9C9; }
+.spk-dot { display: block; width: 10px; height: 10px; border-radius: 999px; background: #FF5A5A; animation: spk-blink 1.2s ease-in-out infinite; }
+@keyframes spk-blink { 50% { opacity: .25; } }
+.spk-live-time { margin: 0; font-size: 3rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.spk-track { position: relative; width: 100%; height: 6px; border-radius: 3px; background: rgba(255,255,255,.16); }
+.spk-track span { display: block; height: 100%; border-radius: 3px; background: var(--rd-gold); transition: width .9s linear; }
+.spk-track--rec span { background: #FF7A7A; } .spk-track--rec.is-reached span { background: #5BD39A; }
+.spk-track i { position: absolute; top: -4px; width: 2px; height: 14px; background: #fff; border-radius: 1px; opacity: .85; }
+.spk-live-msg { margin: 0; font-size: .86rem; line-height: 1.4; color: #DDE4F3; }
+.spk-stop { display: inline-flex; align-items: center; justify-content: center; gap: .6rem; width: 100%; min-height: 56px; border: 0; border-radius: 18px; background: #fff; color: #7A1010; font-size: 1.05rem; font-weight: 700; cursor: pointer; }
+.spk-stop i { display: block; width: 14px; height: 14px; border-radius: 3px; background: #C81E1E; }
+.spk-done { display: grid; gap: .6rem; }
+.spk-done-head { margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; } .spk-done-head span { font-size: .88rem; color: #C7D2EA; font-variant-numeric: tabular-nums; }
+.spk-done audio { width: 100%; height: 44px; border-radius: 12px; }
+.spk-preview-off { margin: 0; padding: .65rem .8rem; border-radius: 12px; background: #FFF3C9; color: #5C4300; font-size: .88rem; line-height: 1.4; }
+.spk-done-rule { margin: 0; font-size: .8rem; color: #C7D2EA; }
+.spk-error { margin: 0; padding: .65rem .8rem; border-radius: 12px; background: #FDE2E2; color: #7A1010; font-size: .88rem; line-height: 1.4; }
+.spk-actions { display: grid; grid-template-columns: auto 1fr; gap: .6rem; }
+.spk-actions .rd-btn--ghost { background: transparent; border-color: rgba(255,255,255,.35); color: #FFFDF8; }
+.spk-actions .rd-btn--ghost.spk-armed { background: #B91C1C; border-color: #B91C1C; }
+.spk-actions .rd-btn--go { font-size: .98rem; line-height: 1.25; padding: .4rem 1rem; }
+.spk-actions .rd-btn--go:disabled:not(.is-busy) { background: #3B4A6B; color: #C7D2EA; cursor: not-allowed; }
+.spk-sk-card { height: 14rem; border-radius: 22px; } .spk-sk-dock { height: 72px; border-radius: 18px; opacity: .25; }
+
+@media (max-width: 380px) { .spk-actions { grid-template-columns: 1fr; } }
+@media (min-width: 900px) {
+  .spk-page .rd-top, .spk-body, .spk-dock { width: 100%; max-width: 46rem; margin-inline: auto; }
+  .spk-body { padding-inline: 0; }
+}

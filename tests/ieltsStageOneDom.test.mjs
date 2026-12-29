@@ -27,7 +27,7 @@ test('the Prime page shows plain prices and plain words',()=>{
 test('the result page leads with the way back and never promises unlimited practice',()=>{
  // Reading (1.32.0) and Listening (1.33.0): the next step is the gold button inside the score header, above everything else.
  for(const f of ['ReadingPractice','ListeningPractice'])assert.match(read(`src/pages/ielts/${f}.tsx`),/nextLabel=\{exitLabel \? `Continue: \$\{exitLabel\}` : 'Back to IELTS Home'\}/);
- const r=read('src/components/ielts/reading/IeltsReadingResult.tsx');assert.ok(r.indexOf('className="rr-next"')<r.indexOf('className="rr-main"'));
+ const r=read('src/components/ielts/reading/IeltsReadingResult.tsx');assert.ok(r.indexOf('className="rdr-next"')<r.indexOf('className="rdr-main"'));
  for(const file of ['ReadingPractice','ListeningPractice','WritingPractice'])assert.doesNotMatch(read(`src/pages/ielts/${file}.tsx`),/unlimited|AI-powered/i,file);
 });
 test('a signed-out visitor gets one front door, and a learner without a school is never blamed on a school',()=>{
