@@ -308,19 +308,8 @@ const WritingPractice: React.FC = () => {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const getWordCountColor = () => {
-    if (task?.task_type === 'task1') {
-      if (wordCount >= 150) return 'text-green-400';
-      if (wordCount >= 120) return 'text-yellow-400';
-      return 'text-red-400';
-    } else {
-      if (wordCount >= 250) return 'text-green-400';
-      if (wordCount >= 200) return 'text-yellow-400';
-      return 'text-red-400';
-    }
-  };
-
-  const getMinWords = () => task?.task_type === 'task1' ? 150 : 250;
+  // "task1", "Task 1 Academic" and "Task 1 General" are all Task 1: 150 words unless the reviewed task sets its own minimum.
+  const getMinWords = () => task?.minimum_words ?? (/task\s*1/i.test(task?.task_type ?? '') ? 150 : 250);
 
   useEffect(() => {
     if (!task || !promptContainerRef.current || !editorRef.current) {
@@ -447,7 +436,8 @@ const WritingPractice: React.FC = () => {
     );
   }
 
-  const isTask1 = task.task_type === 'task1';
+  const isTask1 = /task\s*1/i.test(task.task_type);
+  const isLetter = isTask1 && /general/i.test(task.task_type);
   const title = <>{ieltsMaterialTitle(task.display_code, task.title || 'Writing Practice')}<IeltsMaterialProvenance label={task.originality_label}/></>;
   const taskMinimum = task.minimum_words ?? (/task\s*1/i.test(task.task_type) ? 150 : 250);
 
@@ -504,9 +494,11 @@ const WritingPractice: React.FC = () => {
       chart={task.chart ? <IeltsPracticeChart chart={task.chart}/> : null}
       promptRef={promptContainerRef}
       editorRef={editorRef}
-      tips={isTask1
-        ? ['Summarize the main trends/features', 'Make comparisons where relevant', 'Include specific data/figures', "Don't give your opinion"]
-        : ['Plan your essay structure first', 'Include an introduction and conclusion', 'Support your points with examples', 'Use a range of vocabulary']}
+      tips={isLetter
+        ? ['Cover every bullet point in the task', 'Match your tone to the reader', 'Open and close the letter properly', 'Say why you are writing in the first lines']
+        : isTask1
+          ? ['Summarize the main trends/features', 'Make comparisons where relevant', 'Include specific data/figures', "Don't give your opinion"]
+          : ['Plan your essay structure first', 'Include an introduction and conclusion', 'Support your points with examples', 'Use a range of vocabulary']}
       answer={answer}
       onAnswer={setAnswer}
       wordCount={wordCount}
@@ -517,7 +509,7 @@ const WritingPractice: React.FC = () => {
       submitting={submitMutation.isPending}
       exitLabel={exitLabel ?? 'Back to IELTS Home'}
       onExit={() => navigate(exitRoute)}
-      kind={isTask1 ? 'report' : 'essay'}
+      kind={isLetter ? 'letter' : isTask1 ? 'report' : 'essay'}
       notice={draft.restored && (
         <span className="rd-notice" role="status">
           <span>{IELTS_DRAFT_RESTORED_NOTE}</span>

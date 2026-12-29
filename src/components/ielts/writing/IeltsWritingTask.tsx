@@ -25,7 +25,7 @@ type Props = {
   exitLabel: string;
   onExit: () => void;
   notice?: React.ReactNode;
-  kind: 'report' | 'essay';
+  kind: 'report' | 'essay' | 'letter';
 };
 
 /**
@@ -34,6 +34,12 @@ type Props = {
  */
 export default function IeltsWritingTask(props: Props) {
   const { kicker, title, scope, prompt, chart, promptRef, editorRef, tips, answer, onAnswer, wordCount, minWords, handInFloor, elapsed, onSubmit, submitting, exitLabel, onExit, notice, kind } = props;
+  // Older Task 1 prompts carry their table and bars as typed characters: keep those lines in fixed-width type so the
+  // columns stay aligned, and let them scroll sideways on a phone. A task with a drawn chart shows the chart instead.
+  const figureAt = prompt.search(/^.*[━─│┼█].*$/m);
+  const promptText = (figureAt > 0 ? prompt.slice(0, figureAt) : prompt).trim();
+  const promptFigure = figureAt > 0 && !chart ? prompt.slice(figureAt).replace(/\r/g, '').trimEnd() : null;
+  const hasFigure = Boolean(chart || promptFigure);
   const [taskOpen, setTaskOpen] = useState(true);
   const [clearArmed, setClearArmed] = useState(false);
   const share = Math.min(1, wordCount / Math.max(1, minWords));
@@ -58,18 +64,23 @@ export default function IeltsWritingTask(props: Props) {
       </header>
 
       <main className="wr-body">
-        <section className={'wr-task' + (taskOpen ? ' is-open' : ' is-folded')} aria-label="Task">
+        <section className={'wr-task' + (taskOpen ? ' is-open' : ' is-folded') + (hasFigure ? ' has-figure' : '')} aria-label="Task">
           <button type="button" className="wr-task-head" onClick={() => setTaskOpen((v) => !v)} aria-expanded={taskOpen}>
             <span>The task</span>
-            <span className="wr-task-toggle">{taskOpen ? 'Fold' : 'Show'}
+            <span className="wr-task-toggle">{taskOpen ? 'Fold' : hasFigure ? 'Show the chart' : 'Show'}
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
             </span>
           </button>
           <div className="wr-task-in">
             {scope && <p className="wr-scope">{scope}</p>}
             <div ref={promptRef} className="wr-prompt ielts-question notranslate" lang="en" translate="no">
-              <p>{prompt}</p>
+              <p>{promptText}</p>
               {chart}
+              {promptFigure && (
+                <div className="wr-ascii" tabIndex={0} role="region" aria-label="Data for this task (scroll sideways)">
+                  <pre>{promptFigure}</pre>
+                </div>
+              )}
             </div>
             {tips.length > 0 && (
               <details className="wr-tips">

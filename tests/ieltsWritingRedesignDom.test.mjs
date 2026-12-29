@@ -32,3 +32,11 @@ test('after hand-in the next step leads, and feedback rules are unchanged',()=>{
  assert.match(done,/Example response · not a guaranteed band/);
  assert.match(page,/`Minimum for assignment completion: \$\{MIN_MEANINGFUL_WORDS\} words\.`/);
 });
+test('every Task 1 is treated as Task 1, and a typed table keeps its columns',()=>{
+ assert.match(page,/const isTask1 = \/task\\s\*1\/i\.test\(task\.task_type\);/);assert.match(page,/const isLetter = isTask1 && \/general\/i\.test\(task\.task_type\);/);
+ assert.match(page,/const getMinWords = \(\) => task\?\.minimum_words \?\? \(\/task\\s\*1\/i\.test\(task\?\.task_type \?\? ''\) \? 150 : 250\);/);
+ assert.doesNotMatch(page,/task_type === 'task1'/);
+ assert.match(task,/const figureAt = prompt\.search\(\/\^\.\*\[━─│┼█\]\.\*\$\/m\);/);assert.match(task,/const promptFigure = figureAt > 0 && !chart \?/);
+ assert.match(css,/\.wr-ascii pre \{[^}]*font-family: ui-monospace[^}]*white-space: pre;/);assert.match(css,/\.wr-ascii \{[^}]*overflow-x: auto/);
+ assert.match(task,/hasFigure \? 'Show the chart' : 'Show'/);
+});

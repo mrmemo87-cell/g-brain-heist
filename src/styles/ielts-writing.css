@@ -14,6 +14,12 @@
 .wr-task.is-folded .wr-prompt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wr-task.is-folded .wr-prompt p { display: inline; }
 .wr-task.is-folded .wr-prompt > :not(p), .wr-task.is-folded .wr-scope, .wr-task.is-folded .wr-tips { display: none; }
+.wr-task.has-figure { max-height: 64%; }
+.wr-prompt p:not(:last-child) { margin-bottom: .7rem; }
+.wr-prompt figure { padding: .5rem; border-radius: 14px; background: #fff; border: 1px solid #D5DEF5; }
+.wr-ascii { margin-top: .7rem; padding: .7rem; border-radius: 14px; background: #fff; border: 1px solid #D5DEF5; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.wr-ascii pre { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .74rem; line-height: 1.5; color: #22304A; white-space: pre; }
+.wr-ascii:focus-visible { outline: 3px solid rgba(23,70,176,.45); outline-offset: 2px; }
 .wr-scope { margin: 0; font-size: .85rem; color: #33415F; line-height: 1.4; }
 .wr-prompt { color: var(--rd-ink); font-size: 1rem; font-weight: 500; line-height: 1.5; }
 .wr-prompt p { margin: 0; white-space: pre-wrap; }
@@ -53,6 +59,7 @@
   .wr-task.is-folded .wr-task-in { max-height: none; overflow-y: auto; padding-bottom: .9rem; }
   .wr-task.is-folded .wr-prompt { white-space: normal; } .wr-task.is-folded .wr-prompt p { display: block; }
   .wr-task.is-folded .wr-prompt > :not(p), .wr-task.is-folded .wr-scope, .wr-task.is-folded .wr-tips { display: revert; }
+  .wr-task.has-figure { flex-basis: 34rem; max-height: 100%; }
   .wr-page .rd-top, .wr-foot { max-width: 1180px; width: 100%; margin-inline: auto; padding-inline: 1.5rem; }
   .wr-foot { border: 1px solid #E3DDCF; border-radius: 22px 22px 0 0; }
 }

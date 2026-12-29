@@ -449,6 +449,8 @@ Stage 2, third page, under the owner's go-ahead ("OK go ahead", 2026-12-29).
 - **Words, time and hand-in stay in view.** The top bar shows the time spent. The bottom bar shows the word count against the task minimum with a line that turns from orange to green when the minimum is reached, and the Hand in button. Under 50 words the button is off and says why.
 - **No one-tap delete.** "Clear" is replaced by "Start again", which needs a second tap within four seconds.
 - **After hand-in**: a navy header with a tick, what happened, and one gold next step; then teacher feedback (when it exists), the practice feedback card, the word and time figures, the learner's own response (folded) and the sample answer.
+- **Task 1 figures.** A drawn chart (with its table of exact values) sits in the task card, which is taller when there is a figure and says "Show the chart" when folded. Older prompts that carry their table and bars as typed characters keep fixed-width type and scroll sideways, so the columns stay aligned.
+- **Every Task 1 is Task 1.** "Task 1 Academic" and "Task 1 General" were shown as Task 2 with a 250-word minimum; they now show Task 1, 150 words (or the reviewed task's own minimum), "report" or "letter", and tips that fit a letter.
 - **Unchanged**: the exam guard, the 50-word floor, the assignment completion rules, when feedback starts, and every governed sentence.
 - **Acceptance.** `tests/ieltsWritingRedesignDom.test.mjs`. Rendered checks: sample data at 390 and 1366 px. Not yet checked with a phone keyboard open.
 
