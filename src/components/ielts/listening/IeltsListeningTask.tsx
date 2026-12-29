@@ -1,6 +1,7 @@
 import React from 'react';
 import type { ListeningPlayerPresentation } from '../../../lib/ieltsListeningPlayer';
 import '../../../styles/ielts-reading.css';
+import { ENGLISH_CONTENT, useIeltsLocale, useLocaleAttributes } from '../../../i18n/ielts/IeltsLocaleContext';
 import '../../../styles/ielts-listening.css';
 
 export interface ListeningTaskQuestion { id: number; number: number; body: string; options: string[] }
@@ -15,7 +16,7 @@ type Props = {
   onPlay: () => void;
   /** The <audio> element, or null when the set has no usable recording. */
   audio: React.ReactNode | null;
-  instructions: string;
+  instructions: React.ReactNode;
   example?: { prompt: string; answer: string } | null;
   sections: string[];
   section: number;
@@ -45,23 +46,25 @@ const clock = (seconds: number) => {
  */
 export default function IeltsListeningTask(props: Props) {
   const { title, player, playing, currentTime, duration, onPlay, audio, instructions, example, sections, section, onSection, rangeLabel, questions, answers, answered, total, onAnswer, onSubmit, submitting, exitLabel, onExit, notice, prompt } = props;
+  const { t, known } = useIeltsLocale();
+  const pageAttributes = useLocaleAttributes();
   const share = duration > 0 ? Math.min(1, currentTime / duration) : 0;
   const lastSection = section >= sections.length - 1;
   const state = player.icon === '✓' ? 'done' : playing ? 'playing' : player.action === 'resume' ? 'paused' : 'ready';
   return (
-    <div className="rd-page ls-page" data-ielts-listening-task="">
+    <div className="rd-page ls-page" data-ielts-listening-task="" {...pageAttributes}>
       <header className="rd-top">
         <button type="button" className="rd-icon-btn" onClick={onExit} aria-label={exitLabel} title={exitLabel}>
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
         </button>
-        <p className="ls-title notranslate">{title}</p>
-        <span className="ls-count" aria-label={`${answered} of ${total} answered`}>{answered}/{total}</span>
+        <p className="ls-title notranslate" {...ENGLISH_CONTENT}>{title}</p>
+        <span className="ls-count" dir="ltr" aria-label={t('{answered} of {total} answered', { answered, total })}>{answered}/{total}</span>
       </header>
 
-      <section className={`ls-player is-${state}`} aria-label="Recording">
+      <section className={`ls-player is-${state}`} aria-label={t('Recording')}>
         {audio ? (
           <>
-            <button type="button" className="ls-play" onClick={onPlay} disabled={!player.enabled} data-audio-action={player.action} aria-label={player.ariaLabel}>
+            <button type="button" className="ls-play" onClick={onPlay} disabled={!player.enabled} data-audio-action={player.action} aria-label={known(player.ariaLabel)}>
               {state === 'done' ? (
                 <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 13l4 4L19 7" /></svg>
               ) : state === 'playing' ? (
@@ -71,16 +74,16 @@ export default function IeltsListeningTask(props: Props) {
               )}
             </button>
             <div className="ls-meter">
-              <div className="ls-time"><b>{clock(currentTime)}</b>{duration > 0 && <span> / {clock(duration)}</span>}</div>
-              <div className="ls-track" role="progressbar" aria-label="Recording progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)}><span style={{ width: `${share * 100}%` }} /></div>
-              <p className="ls-msg" role="status" aria-live="polite">{player.message}</p>
+              <div className="ls-time" dir="ltr"><b>{clock(currentTime)}</b>{duration > 0 && <span> / {clock(duration)}</span>}</div>
+              <div className="ls-track" role="progressbar"  aria-label={t('Recording progress')} dir="ltr" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)}><span style={{ width: `${share * 100}%` }} /></div>
+              <p className="ls-msg" role="status" aria-live="polite">{known(player.message)}</p>
             </div>
             {audio}
           </>
         ) : (
           <div className="ls-missing" role="alert">
-            <b>Audio Not Available</b>
-            <span>The recording for this task has not been uploaded yet. Go back and choose another task, or tell us from your Account page.</span>
+            <b>{t('Audio Not Available')}</b>
+            <span>{t('The recording for this task has not been uploaded yet. Go back and choose another task, or tell us from your Account page.')}</span>
           </div>
         )}
       </section>
@@ -89,16 +92,16 @@ export default function IeltsListeningTask(props: Props) {
         {notice}
         <div className="ls-brief">
           <p>{instructions}</p>
-          {example && <p className="ls-example"><span>Example</span><b>{example.prompt}</b>: {example.answer}</p>}
+          {example && <p className="ls-example"><span>{t('Example')}</span><span {...ENGLISH_CONTENT}><b>{example.prompt}</b>: {example.answer}</span></p>}
         </div>
         {sections.length > 1 && (
-          <div className="ls-tabs" role="tablist" aria-label="Sections">
+          <div className="ls-tabs" role="tablist" aria-label={t('Sections')}>
             {sections.map((label, i) => (
               <button key={i} type="button" role="tab" aria-selected={i === section} className={'ls-tab' + (i === section ? ' is-on' : '')} onClick={() => onSection(i)}>{label}</button>
             ))}
           </div>
         )}
-        <div className="ls-range"><h1>{sections[section]} Questions</h1><span>{rangeLabel}</span></div>
+        <div className="ls-range"><h1>{t('{section} Questions', { section: sections[section] })}</h1><span>{rangeLabel}</span></div>
         <ol className="ls-list">
           {questions.map((q) => {
             const value = answers[q.id] ?? '';
@@ -106,9 +109,9 @@ export default function IeltsListeningTask(props: Props) {
               <li key={q.id} className={'ls-q' + (String(value).trim() ? ' is-answered' : '')}>
                 <span className="ls-num" aria-hidden="true">{q.number}</span>
                 <div className="ls-q-in">
-                  <p className="ls-q-text ielts-question notranslate" lang="en" translate="no" id={`ls-q-${q.id}`}>{q.body}</p>
+                  <p className="ls-q-text ielts-question notranslate" {...ENGLISH_CONTENT} id={`ls-q-${q.id}`}>{q.body}</p>
                   {q.options.length > 0 ? (
-                    <div className="rd-options" role="radiogroup" aria-labelledby={`ls-q-${q.id}`}>
+                    <div className="rd-options" role="radiogroup" aria-labelledby={`ls-q-${q.id}`} {...ENGLISH_CONTENT}>
                       {q.options.map((option, i) => (
                         <button key={option} type="button" role="radio" aria-checked={value === option} className={'rd-option notranslate' + (value === option ? ' is-on' : '')} onClick={() => onAnswer(q.id, option)}>
                           <span className="rd-badge" aria-hidden="true">{String.fromCharCode(65 + i)}</span>
@@ -118,8 +121,8 @@ export default function IeltsListeningTask(props: Props) {
                     </div>
                   ) : (
                     <label className="rd-write">
-                      <span className="rd-sr">Answer to question {q.number}</span>
-                      <input type="text" value={value} onChange={(e) => onAnswer(q.id, e.target.value)} placeholder="Type your answer" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="next" />
+                      <span className="rd-sr">{t('Answer to question {n}', { n: q.number })}</span>
+                      <input type="text" dir="ltr" lang="en" value={value} onChange={(e) => onAnswer(q.id, e.target.value)} placeholder={t('Type your answer')} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="next" />
                     </label>
                   )}
                 </div>
@@ -131,13 +134,13 @@ export default function IeltsListeningTask(props: Props) {
       </main>
 
       <footer className="ls-foot">
-        {section > 0 && <button type="button" className="rd-btn rd-btn--ghost" onClick={() => onSection(section - 1)}>Back</button>}
+        {section > 0 && <button type="button" className="rd-btn rd-btn--ghost" onClick={() => onSection(section - 1)}>{t('Back')}</button>}
         {lastSection ? (
           <button type="button" className={'rd-btn rd-btn--go' + (submitting ? ' is-busy' : '')} onClick={onSubmit} disabled={submitting} aria-busy={submitting}>
-            <span>{submitting ? 'Marking your answers…' : `Hand in · ${answered} of ${total} answered`}</span>
+            <span>{submitting ? t('Marking your answers…') : t('Hand in · {answered} of {total} answered', { answered, total })}</span>
           </button>
         ) : (
-          <button type="button" className="rd-btn rd-btn--next" onClick={() => onSection(section + 1)}>Next section</button>
+          <button type="button" className="rd-btn rd-btn--next" onClick={() => onSection(section + 1)}>{t('Next section')}</button>
         )}
       </footer>
     </div>
@@ -145,8 +148,10 @@ export default function IeltsListeningTask(props: Props) {
 }
 
 export function IeltsListeningSkeleton() {
+  const { t } = useIeltsLocale();
+  const pageAttributes = useLocaleAttributes();
   return (
-    <div className="rd-page ls-page" aria-busy="true" aria-label="Loading the listening task">
+    <div className="rd-page ls-page" aria-busy="true" aria-label={t('Loading the listening task')} {...pageAttributes}>
       <header className="rd-top"><span className="rd-sk rd-sk--dot" /><span className="rd-sk rd-sk--bar" /><span className="rd-sk rd-sk--dot" /></header>
       <div className="ls-player"><span className="rd-sk ls-sk-play" /><div className="ls-meter"><span className="rd-sk rd-sk--line" style={{ width: '35%' }} /><span className="rd-sk rd-sk--bar" style={{ flex: 'none' }} /></div></div>
       <main className="ls-body">{[0, 1, 2].map((i) => <span key={i} className="rd-sk ls-sk-q" />)}</main>

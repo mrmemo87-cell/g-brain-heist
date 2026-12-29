@@ -105,7 +105,7 @@ export default function IeltsPracticeAiFeedback({ attemptId, mode, skill = 'writ
   const fields = view?.fields;
 
   return (
-    <section aria-labelledby="practice-ai-feedback" className={`pf-panel pf-panel--${skill}`} data-audience={independent ? 'independent' : 'school'}>
+    <section aria-labelledby="practice-ai-feedback" lang="en" dir="ltr" className={`pf-panel pf-panel--${skill}`} data-audience={independent ? 'independent' : 'school'}>
       <header className="pf-head">
         <span className="pf-spark" aria-hidden="true">{skill === 'speaking' ? '🎙️' : '✍️'}</span>
         <div>

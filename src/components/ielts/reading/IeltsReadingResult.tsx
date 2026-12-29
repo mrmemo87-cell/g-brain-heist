@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { PassageParagraph } from '../../../lib/ieltsReadingEvidence';
 import { evidenceQuote, findEvidenceSentence, sentenceText } from '../../../lib/ieltsReadingEvidence';
+import { ENGLISH_CONTENT, useIeltsLocale, useLocaleAttributes } from '../../../i18n/ielts/IeltsLocaleContext';
 import '../../../styles/ielts-reading.css';
 
 export interface ReadingResultItem {
@@ -37,29 +38,30 @@ const R = 38;
 const C = 2 * Math.PI * R;
 
 function Mistake({ item, n, paragraphs, markedProof, startOpen }: { item: ReadingResultItem; n: number; paragraphs: PassageParagraph[]; markedProof: number | undefined; startOpen: boolean }) {
+  const { t } = useIeltsLocale();
   const [open, setOpen] = useState(startOpen);
   const proofIndex = findEvidenceSentence(paragraphs, item.explanation);
   const proof = sentenceText(paragraphs, proofIndex);
   // "B: the quoted words" only repeats the highlighted sentence: say where the proof is instead.
   const letter = proof ? evidenceQuote(item.explanation)?.paragraph ?? null : null;
-  const why = letter ? `The proof is in paragraph ${letter}.` : item.explanation;
-  const proofNote = proofIndex === null || markedProof === undefined ? null : markedProof === proofIndex ? 'You marked this sentence. The proof was right; read it once more against the question.' : 'You marked a different sentence.';
+  const why = letter ? t('The proof is in paragraph {letter}.', { letter }) : item.explanation;
+  const proofNote = proofIndex === null || markedProof === undefined ? null : markedProof === proofIndex ? t('You marked this sentence. The proof was right; read it once more against the question.') : t('You marked a different sentence.');
   return (
     <li className="rdr-card">
-      <p className="rdr-card-kicker">Question {n} · {item.typeLabel}</p>
-      <h3 className="rdr-card-q notranslate" lang="en" translate="no">{item.body}</h3>
+      <p className="rdr-card-kicker">{t('Question {n} · {type}', { n, type: item.typeLabel })}</p>
+      <h3 className="rdr-card-q notranslate" {...ENGLISH_CONTENT}>{item.body}</h3>
       <p className="rdr-chips">
-        <span className="rdr-chip rdr-chip--you">You: <b className="notranslate">{item.yourAnswer || 'no answer'}</b></span>
-        {item.correctAnswer && <span className="rdr-chip rdr-chip--key">Answer: <b className="notranslate">{item.correctAnswer}</b></span>}
+        <span className="rdr-chip rdr-chip--you">{t('You:')} {item.yourAnswer ? <b className="notranslate" {...ENGLISH_CONTENT}>{item.yourAnswer}</b> : <b>{t('no answer')}</b>}</span>
+        {item.correctAnswer && <span className="rdr-chip rdr-chip--key">{t('Answer:')} <b className="notranslate" {...ENGLISH_CONTENT}>{item.correctAnswer}</b></span>}
       </p>
       {!(proof || why) ? null : open ? (
         <>
-          {proof && <blockquote className="rdr-quote notranslate" lang="en" translate="no">{proof}</blockquote>}
+          {proof && <blockquote className="rdr-quote notranslate" {...ENGLISH_CONTENT}>{proof}</blockquote>}
           {proofNote && <p className="rdr-note">{proofNote}</p>}
-          {why && <p className="rdr-why notranslate" lang="en" translate="no">{why}</p>}
+          {why && (letter ? <p className="rdr-why">{why}</p> : <p className="rdr-why notranslate" {...ENGLISH_CONTENT}>{why}</p>)}
         </>
       ) : (
-        <button type="button" className="rdr-more" onClick={() => setOpen(true)}>Show me why</button>
+        <button type="button" className="rdr-more" onClick={() => setOpen(true)}>{t('Show me why')}</button>
       )}
     </li>
   );
@@ -67,16 +69,18 @@ function Mistake({ item, n, paragraphs, markedProof, startOpen }: { item: Readin
 
 /** The Reading result (IELTS Visual & UX Bible §16): the score, one next step, then each mistake with its proof. */
 export default function IeltsReadingResult({ title, correct, total, warning, note, nextLabel, onNext, items, paragraphs, proofs, children, footer }: Props) {
+  const { t } = useIeltsLocale();
+  const pageAttributes = useLocaleAttributes();
   const wrong = Math.max(total - correct, 0);
   const share = total > 0 ? correct / total : 0;
-  const headline = warning ?? (total === 0 ? 'Handed in.' : wrong === 0 ? `All ${total} right.` : correct === 0 ? `None right yet. ${wrong} to look at.` : `${correct} right. ${wrong} to look at.`);
+  const headline = warning ?? (total === 0 ? t('Handed in.') : wrong === 0 ? t('All {total} right.', { total }) : correct === 0 ? t('None right yet. {wrong} to look at.', { wrong }) : t('{correct} right. {wrong} to look at.', { correct, wrong }));
   const mistakes = (items ?? []).map((item, i) => ({ item, n: i + 1 })).filter((x) => !x.item.isCorrect);
   const rights = (items ?? []).map((item, i) => ({ item, n: i + 1 })).filter((x) => x.item.isCorrect);
   return (
-    <div className="rdr-page" data-ielts-reading-result="">
+    <div className="rdr-page" data-ielts-reading-result="" {...pageAttributes}>
       <header className="rdr-hero">
         <div className="rdr-score">
-          <svg role="img" aria-label={`${correct} of ${total} correct`} width="92" height="92" viewBox="0 0 92 92">
+          <svg role="img" aria-label={t('{correct} of {total} correct', { correct, total })} width="92" height="92" viewBox="0 0 92 92">
             <circle cx="46" cy="46" r={R} fill="none" className="rdr-ring-track" strokeWidth="9" />
             <circle cx="46" cy="46" r={R} fill="none" className="rdr-ring" strokeWidth="9" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - share)} transform="rotate(-90 46 46)" />
             <text x="46" y="54" textAnchor="middle" className="rdr-ring-text">{correct}/{total}</text>
@@ -98,8 +102,8 @@ export default function IeltsReadingResult({ title, correct, total, warning, not
         {items && items.length > 0 && (
           <section aria-labelledby="rdr-mistakes">
             <div className="rdr-section-head">
-              <h2 id="rdr-mistakes">{mistakes.length === 0 ? 'No mistakes' : mistakes.length === 1 ? 'Your one mistake' : `Your ${mistakes.length} mistakes`}</h2>
-              <span className="rdr-strip" role="img" aria-label={`Right: ${rights.map((x) => x.n).join(', ') || 'none'}. Wrong: ${mistakes.map((x) => x.n).join(', ') || 'none'}.`}>
+              <h2 id="rdr-mistakes">{mistakes.length === 0 ? t('No mistakes') : mistakes.length === 1 ? t('Your one mistake') : t('Your {n} mistakes', { n: mistakes.length })}</h2>
+              <span className="rdr-strip" role="img" aria-label={t('Right: {right}. Wrong: {wrong}.', { right: rights.map((x) => x.n).join(', ') || t('none'), wrong: mistakes.map((x) => x.n).join(', ') || t('none') })}>
                 {items.map((item) => <span key={item.id} className={item.isCorrect ? 'is-right' : 'is-wrong'} />)}
               </span>
             </div>
@@ -110,9 +114,9 @@ export default function IeltsReadingResult({ title, correct, total, warning, not
             )}
             {rights.length > 0 && (
               <details className="rdr-rights">
-                <summary>What you got right ({rights.length})</summary>
+                <summary>{t('What you got right ({n})', { n: rights.length })}</summary>
                 <ol>
-                  {rights.map(({ item, n }) => <li key={item.id}><span>Question {n}</span><b className="notranslate">{item.correctAnswer}</b></li>)}
+                  {rights.map(({ item, n }) => <li key={item.id}><span>{t('Question {n}', { n })}</span><b className="notranslate" {...ENGLISH_CONTENT}>{item.correctAnswer}</b></li>)}
                 </ol>
               </details>
             )}

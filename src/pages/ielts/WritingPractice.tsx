@@ -1,4 +1,5 @@
 import {IeltsPracticeChart} from '../../components/ielts/IeltsPracticeChart';
+import { useIeltsLocale, useLocaleAttributes, withIeltsLocale } from '../../i18n/ielts/IeltsLocale';
 import type {CleanupChart} from '../../../services/ieltsLegacyCleanupService';
 import {reviewedPracticeDelivery} from '../../../services/ieltsReviewedPracticeService';
 import IeltsMaterialProvenance from "../../components/ielts/IeltsMaterialProvenance";
@@ -47,6 +48,8 @@ const MIN_MEANINGFUL_WORDS = 50;
 const emptyText = (value: string) => !value.trim();
 
 const WritingPractice: React.FC = () => {
+  const { t, known } = useIeltsLocale();
+  const pageAttributes = useLocaleAttributes();
   const { taskId } = useParams<{ taskId: string }>();
   const navigate = useNavigate();
   const ieltsAudience = useIeltsAudience();
@@ -277,7 +280,7 @@ const WritingPractice: React.FC = () => {
       setIsAssignmentCompletedBySubmission(Boolean(data.canComplete));
       setHasFinalizedReview(data.attempt?.review_status === 'finalized');
       if (!data.canComplete && !data.itemCompletionError) {
-        setAssignmentCompletionError(`Submitted, but not enough writing to complete assignment (minimum ${MIN_MEANINGFUL_WORDS} words).`);
+        setAssignmentCompletionError(t('Submitted, but not enough writing to complete assignment (minimum {n} words).', { n: MIN_MEANINGFUL_WORDS }));
       }
       setHasSubmitted(true);
     },
@@ -417,21 +420,21 @@ const WritingPractice: React.FC = () => {
 
   if (!task) {
     return (
-      <div className="rd-page rd-empty">
-        <h1>This writing task is not available</h1>
-        <p>It may have been moved, or your connection dropped while it loaded.</p>
-        <button type="button" className="rd-btn rd-btn--next" onClick={() => navigate(exitRoute)}>{exitLabel ?? 'Back to Home'}</button>
+      <div className="rd-page rd-empty" {...pageAttributes}>
+        <h1>{t('This writing task is not available')}</h1>
+        <p>{t('It may have been moved, or your connection dropped while it loaded.')}</p>
+        <button type="button" className="rd-btn rd-btn--next" onClick={() => navigate(exitRoute)}>{exitLabel ? known(exitLabel) : t('Back to Home')}</button>
       </div>
     );
   }
 
   if ((task?.required_tier ?? 'prime_prep_user') !== 'free' && !isPrimeUser) {
     return (
-      <div className="rd-page rd-empty">
-        <h1>This writing task is part of IELTS Prime</h1>
-        <p>Prime opens all 20 units, every vocabulary lesson, instant feedback on your Writing and Speaking, and a full mock test.</p>
-        <button type="button" className="rd-btn rd-btn--next" onClick={() => navigate('/ielts/apply-prime')}>See Prime plans</button>
-        <button type="button" className="rd-btn rd-btn--ghost" onClick={() => navigate(exitRoute)}>{exitLabel ?? 'Back to Home'}</button>
+      <div className="rd-page rd-empty" {...pageAttributes}>
+        <h1>{t('This writing task is part of IELTS Prime')}</h1>
+        <p>{t('Prime opens all 20 units, every vocabulary lesson, instant feedback on your Writing and Speaking, and a full mock test.')}</p>
+        <button type="button" className="rd-btn rd-btn--next" onClick={() => navigate('/ielts/apply-prime')}>{t('See Prime plans')}</button>
+        <button type="button" className="rd-btn rd-btn--ghost" onClick={() => navigate(exitRoute)}>{exitLabel ? known(exitLabel) : t('Back to Home')}</button>
       </div>
     );
   }
@@ -445,34 +448,34 @@ const WritingPractice: React.FC = () => {
     return (
       <IeltsWritingDone
         title={title}
-        headline={isAssignmentCompletedBySubmission ? 'Writing practice submitted' : 'Writing submitted'}
+        headline={isAssignmentCompletedBySubmission ? t('Writing practice submitted') : t('Writing submitted')}
         lines={isAssignmentCompletedBySubmission
-          ? ['Your response was saved and this assignment item is complete.']
-          : ['Your response was saved, but it is too short to complete this assignment.', `Minimum for assignment completion: ${MIN_MEANINGFUL_WORDS} words.`]}
-        nextLabel={exitLabel ? `Continue: ${exitLabel}` : 'Back to IELTS Home'}
+          ? [t('Your response was saved and this assignment item is complete.')]
+          : [t('Your response was saved, but it is too short to complete this assignment.'), t('Minimum for assignment completion: {n} words.', { n: MIN_MEANINGFUL_WORDS })]}
+        nextLabel={exitLabel ? t('Continue: {label}', { label: known(exitLabel) }) : t('Back to IELTS Home')}
         onNext={() => navigate(exitRoute)}
         stats={[
-          { label: 'Word Count', value: String(wordCount), hint: `Assignment completion minimum: ${MIN_MEANINGFUL_WORDS}` },
-          ...(timeElapsed >= 60 ? [{ label: 'Time spent', value: formatTime(timeElapsed), hint: 'Recommended: 20-40 min' }] : []),
-          { label: 'Task word minimum', value: String(taskMinimum), hint: 'Recommended target words' },
+          { label: t('Word Count'), value: String(wordCount), hint: t('Assignment completion minimum: {n}', { n: MIN_MEANINGFUL_WORDS }) },
+          ...(timeElapsed >= 60 ? [{ label: t('Time spent'), value: formatTime(timeElapsed), hint: t('Recommended: 20-40 min') }] : []),
+          { label: t('Task word minimum'), value: String(taskMinimum), hint: t('Recommended target words') },
         ]}
         response={(submittedText ?? answer) || null}
         wordCount={wordCount}
         sample={task.sample_answer ? { open: showSample, onToggle: () => setShowSample(!showSample), text: task.sample_answer } : null}
         footer={!isPrimeUser && (
           <aside className="rdr-prime">
-            <p>With Prime you get instant feedback on this answer against the four IELTS Writing criteria.</p>
-            <button type="button" onClick={() => navigate('/ielts/apply-prime')}>See Prime plans</button>
+            <p>{t('With Prime you get instant feedback on this answer against the four IELTS Writing criteria.')}</p>
+            <button type="button" onClick={() => navigate('/ielts/apply-prime')}>{t('See Prime plans')}</button>
           </aside>
         )}
       >
         {lastAttemptId && hasFinalizedReview ? (
           <div className="wrp-teacher">
-            <span>Your teacher's feedback is ready.</span>
-            <button type="button" onClick={() => navigate(`/ielts/review-result/writing/${encodeURIComponent(lastAttemptId)}`)}>View teacher review result</button>
+            <span>{t("Your teacher's feedback is ready.")}</span>
+            <button type="button" onClick={() => navigate(`/ielts/review-result/writing/${encodeURIComponent(lastAttemptId)}`)}>{t('View teacher review result')}</button>
           </div>
         ) : lastAttemptId && ieltsAudience === 'school' ? (
-          <div className="wrp-teacher"><span>Teacher feedback will appear here after finalization.</span></div>
+          <div className="wrp-teacher"><span>{t('Teacher feedback will appear here after finalization.')}</span></div>
         ) : null}
         {lastAttemptId && <IeltsPracticeAiFeedback attemptId={lastAttemptId} mode="student" autoStart={wordCount >= 50} teacherBand={teacherBand} />}
         <AssignmentCompletionStatus
@@ -495,10 +498,10 @@ const WritingPractice: React.FC = () => {
       promptRef={promptContainerRef}
       editorRef={editorRef}
       tips={isLetter
-        ? ['Cover every bullet point in the task', 'Match your tone to the reader', 'Open and close the letter properly', 'Say why you are writing in the first lines']
+        ? [t('Cover every bullet point in the task'), t('Match your tone to the reader'), t('Open and close the letter properly'), t('Say why you are writing in the first lines')]
         : isTask1
-          ? ['Summarize the main trends/features', 'Make comparisons where relevant', 'Include specific data/figures', "Don't give your opinion"]
-          : ['Plan your essay structure first', 'Include an introduction and conclusion', 'Support your points with examples', 'Use a range of vocabulary']}
+          ? [t('Summarize the main trends/features'), t('Make comparisons where relevant'), t('Include specific data/figures'), t("Don't give your opinion")]
+          : [t('Plan your essay structure first'), t('Include an introduction and conclusion'), t('Support your points with examples'), t('Use a range of vocabulary')]}
       answer={answer}
       onAnswer={setAnswer}
       wordCount={wordCount}
@@ -507,17 +510,17 @@ const WritingPractice: React.FC = () => {
       elapsed={formatTime(timeElapsed)}
       onSubmit={() => handleSubmit()}
       submitting={submitMutation.isPending}
-      exitLabel={exitLabel ?? 'Back to IELTS Home'}
+      exitLabel={exitLabel ? known(exitLabel) : t('Back to IELTS Home')}
       onExit={() => navigate(exitRoute)}
       kind={isLetter ? 'letter' : isTask1 ? 'report' : 'essay'}
       notice={draft.restored && (
         <span className="rd-notice" role="status">
-          <span>{IELTS_DRAFT_RESTORED_NOTE}</span>
-          <button type="button" onClick={draft.dismissRestored}>OK</button>
+          <span>{known(IELTS_DRAFT_RESTORED_NOTE)}</span>
+          <button type="button" onClick={draft.dismissRestored}>{t('OK')}</button>
         </span>
       )}
     />
   );
 };
 
-export default WritingPractice;
+export default withIeltsLocale(WritingPractice);

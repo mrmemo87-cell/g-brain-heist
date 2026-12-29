@@ -18,10 +18,10 @@ test('an essay cannot be deleted with one tap, and short work cannot be handed i
  assert.match(task,/if \(clearArmed\) \{ onAnswer\(''\); setClearArmed\(false\); \} else setClearArmed\(true\);/);
  assert.match(task,/window\.setTimeout\(\(\) => setClearArmed\(false\), 4000\)/);assert.match(task,/Tap again to delete everything/);
  assert.match(page,/handInFloor=\{50\}/);assert.match(task,/const canHandIn = wordCount >= handInFloor && !submitting;/);
- assert.match(task,/Write at least \{handInFloor\} words to hand in\./);
+ assert.match(task,/t\('Write at least \{n\} words to hand in\.', \{ n: handInFloor \}\)/);
 });
 test('words, time and hand-in say what they are',()=>{
- assert.match(task,/aria-label=\{`\$\{wordCount\} words of at least \$\{minWords\}`\}/);assert.match(task,/aria-label=\{`Time spent \$\{elapsed\}`\}/);
+ assert.match(task,/aria-label=\{t\('\{count\} words of at least \{min\}', \{ count: wordCount, min: minWords \}\)\}/);assert.match(task,/aria-label=\{t\('Time spent \{time\}', \{ time: elapsed \}\)\}/);
  assert.match(task,/<label className="rd-sr" htmlFor="wrp-editor">/);assert.match(task,/aria-expanded=\{taskOpen\}/);
  assert.match(css,/\.wrp-task-head \{[^}]*min-height: 44px/);assert.match(css,/\.wrp-clear \{[^}]*min-height: 44px/);
 });
@@ -30,7 +30,7 @@ test('after hand-in the next step leads, and feedback rules are unchanged',()=>{
  assert.match(page,/<IeltsPracticeAiFeedback attemptId=\{lastAttemptId\} mode="student" autoStart=\{wordCount >= 50\} teacherBand=\{teacherBand\} \/>/);
  assert.match(page,/Your teacher's feedback is ready\./);assert.match(page,/Teacher feedback will appear here after finalization\./);
  assert.match(done,/Example response · not a guaranteed band/);
- assert.match(page,/`Minimum for assignment completion: \$\{MIN_MEANINGFUL_WORDS\} words\.`/);
+ assert.match(page,/t\('Minimum for assignment completion: \{n\} words\.', \{ n: MIN_MEANINGFUL_WORDS \}\)/);
 });
 test('every Task 1 is treated as Task 1, and a typed table keeps its columns',()=>{
  assert.match(page,/const isTask1 = \/task\\s\*1\/i\.test\(task\.task_type\);/);assert.match(page,/const isLetter = isTask1 && \/general\/i\.test\(task\.task_type\);/);
@@ -38,5 +38,5 @@ test('every Task 1 is treated as Task 1, and a typed table keeps its columns',()
  assert.doesNotMatch(page,/task_type === 'task1'/);
  assert.match(task,/const figureAt = prompt\.search\(\/\^\.\*\[━─│┼█\]\.\*\$\/m\);/);assert.match(task,/const promptFigure = figureAt > 0 && !chart \?/);
  assert.match(css,/\.wrp-ascii pre \{[^}]*font-family: ui-monospace[^}]*white-space: pre;/);assert.match(css,/\.wrp-ascii \{[^}]*overflow-x: auto/);
- assert.match(task,/hasFigure \? 'Show the chart' : 'Show'/);
+ assert.match(task,/hasFigure \? t\('Show the chart'\) : t\('Show'\)/);
 });

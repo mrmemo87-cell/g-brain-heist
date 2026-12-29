@@ -7,7 +7,7 @@ import { ieltsIsolate, ieltsTranslate, ieltsTranslateKnown } from '../src/i18n/i
 import { IELTS_LANGUAGE_CHOICE_OPEN, IELTS_LEARNER_ROUTE_LOCK, isIeltsLearnerRoute } from '../src/i18n/ielts/routes.js';
 
 const read = (file: string) => fs.readFileSync(file, 'utf8');
-const placeholders = (text: string) => (text.match(/\{(\w+)\}/g) ?? []).sort().join(',');
+const placeholders = (text: string) => [...new Set(text.match(/\{(\w+)\}/g) ?? [])].sort().join(',');
 const entries = Object.entries(ieltsMessages) as [string, { ru: string; ar: string }][];
 
 test('every sentence exists in Russian and Arabic, with the same values put in', () => {
@@ -114,4 +114,39 @@ test('after deleting an account the learner sees a page that needs no sign-in', 
   const account = read('src/pages/ielts/IeltsAccount.tsx');
   assert.match(account, /window\.location\.replace\(`\/ielts\/account\/deleted\?how=\$\{how\}`\)/);
   assert.match(read('index.tsx'), /\{ path: '\/ielts\/account\/deleted', element: <Suspense fallback=\{<IeltsBootScreen \/>\}><IeltsAccountDeleted \/><\/Suspense> \}/);
+});
+
+test('step 2: the four practice pages are translated and their test material stays English', () => {
+  for (const page of ['ReadingPractice', 'ListeningPractice', 'WritingPractice', 'SpeakingPractice']) {
+    const source = read(`src/pages/ielts/${page}.tsx`);
+    assert.match(source, new RegExp(`export default withIeltsLocale\\(${page}\\);`), page);
+    const bare = (source.match(/>\s*[A-Z][a-z]+(?: [A-Za-z’',.]+){1,}\s*</g) ?? []);
+    assert.deepEqual(bare, [], `${page} has untranslated text`);
+  }
+  const screens = ['reading/IeltsReadingTask', 'reading/IeltsReadingResult', 'listening/IeltsListeningTask', 'writing/IeltsWritingTask', 'writing/IeltsWritingDone', 'speaking/IeltsSpeakingTask'];
+  for (const screen of screens) {
+    const source = read(`src/components/ielts/${screen}.tsx`);
+    assert.match(source, /\{\.\.\.pageAttributes\}/, `${screen} carries the page language`);
+    assert.match(source, /\{\.\.\.ENGLISH_CONTENT\}/, `${screen} marks test material as English`);
+    assert.match(source, /i18n\/ielts\/IeltsLocaleContext'/, `${screen} reads the language from the light module`);
+    const bare = (source.match(/>\s*[A-Z][a-z]+(?: [A-Za-z’',.]+){1,}\s*</g) ?? []).filter((m) => !/You should say/.test(m));
+    assert.deepEqual(bare, [], `${screen} has untranslated text`);
+  }
+  // The passage, the question, the answers and the learner's own writing read left to right inside an Arabic page.
+  assert.match(read('src/i18n/ielts/IeltsLocaleContext.tsx'), /ENGLISH_CONTENT = \{ lang: 'en', dir: 'ltr', translate: 'no' \}/);
+  assert.match(read('src/components/ielts/reading/IeltsReadingTask.tsx'), /className="rd-passage ielts-passage notranslate" \{\.\.\.ENGLISH_CONTENT\}/);
+  assert.match(read('src/components/ielts/writing/IeltsWritingTask.tsx'), /lang="en"\s+dir="ltr"\s+value=\{answer\}/);
+  // The feedback on the learner's English is English, and so is its card until it is rebuilt.
+  assert.match(read('src/components/ielts/IeltsPracticeAiFeedback.tsx'), /<section aria-labelledby="practice-ai-feedback" lang="en" dir="ltr"/);
+  // The words of the test itself are never translated.
+  assert.match(read('src/components/ielts/reading/IeltsReadingTask.tsx'), /const TRUE_FALSE_LABEL = 'True · False · Not given';/);
+  // The light module must not pull in the app's language provider.
+  assert.doesNotMatch(read('src/i18n/ielts/IeltsLocaleContext.tsx'), /LanguageContext/);
+});
+
+test('counts are written so that no language needs plural forms', () => {
+  assert.equal(ieltsTranslate('ru', 'Your {n} mistakes', { n: 3 }), 'Ваши ошибки: 3');
+  assert.equal(ieltsTranslate('ru', '{correct} right. {wrong} to look at.', { correct: 3, wrong: 3 }), 'Верно: 3. Нужно разобрать: 3.');
+  assert.equal(ieltsTranslate('en', 'Unanswered questions: {n}.', { n: 1 }), 'Unanswered questions: 1.');
+  assert.equal(ieltsTranslate('ru', 'All {total} right.', { total: 6 }), 'Всё верно: 6 из 6.');
 });

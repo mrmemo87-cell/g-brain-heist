@@ -1,11 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { PassageParagraph } from '../../../lib/ieltsReadingEvidence';
+import { ENGLISH_CONTENT, useIeltsLocale, useLocaleAttributes } from '../../../i18n/ielts/IeltsLocaleContext';
+import type { IeltsMessageKey } from '../../../i18n/ielts/messages';
 import '../../../styles/ielts-reading.css';
 
 export interface ReadingTaskQuestion { id: number; body: string; question_type?: string | null; options: string[] }
 
-const TYPE_LABELS: Record<string, string> = {
-  true_false_ng: 'True · False · Not given',
+/** "True · False · Not given" are the words of the test itself, so they stay English in every language. */
+const TRUE_FALSE_LABEL = 'True · False · Not given';
+const TYPE_LABELS: Record<string, IeltsMessageKey> = {
   multiple_choice: 'Choose one answer',
   fill_blank: 'Write your answer',
 };
@@ -40,6 +43,8 @@ type Props = {
  * on a sheet that folds away, and the learner can mark the sentence that proves the answer.
  */
 export default function IeltsReadingTask({ title, paragraphs, questions, index, answers, proofs, onAnswer, onProof, onGo, onSubmit, submitting, exitLabel, onExit, notice, prompt }: Props) {
+  const { t } = useIeltsLocale();
+  const pageAttributes = useLocaleAttributes();
   const [open, setOpen] = useState(true);
   const [size, setSize] = useState<TextSize>(() => (typeof window === 'undefined' ? 'm' : readSize()));
   const question = questions[index];
@@ -61,35 +66,36 @@ export default function IeltsReadingTask({ title, paragraphs, questions, index, 
   if (!question) return null;
   const hasProof = proof !== undefined;
   const hint = hasProof
-    ? 'Proof marked. Tap another sentence to change it.'
+    ? t('Proof marked. Tap another sentence to change it.')
     : answer.trim()
-      ? 'Now tap the sentence that proves it.'
-      : 'Answer, then tap the sentence in the text that proves it.';
+      ? t('Now tap the sentence that proves it.')
+      : t('Answer, then tap the sentence in the text that proves it.');
+  const typeKey = TYPE_LABELS[String(question.question_type ?? '')] ?? (question.options.length ? 'Choose one answer' : 'Write your answer');
 
   return (
-    <div className={`rd-page rd-size-${size}`} data-ielts-reading-task="">
+    <div className={`rd-page rd-size-${size}`} data-ielts-reading-task="" {...pageAttributes}>
       <header className="rd-top">
         <button type="button" className="rd-icon-btn" onClick={onExit} aria-label={exitLabel} title={exitLabel}>
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
         </button>
-        <ol className="rd-steps" aria-label="Questions">
+        <ol className="rd-steps" aria-label={t('Questions')}>
           {questions.map((q, i) => (
             <li key={q.id}>
               <button
                 type="button"
                 className={'rd-step' + (i === index ? ' is-current' : '') + (answered[i] ? ' is-answered' : '')}
                 aria-current={i === index ? 'step' : undefined}
-                aria-label={`Question ${i + 1}${answered[i] ? ', answered' : ', not answered'}`}
+                aria-label={answered[i] ? t('Question {n}, answered', { n: i + 1 }) : t('Question {n}, not answered', { n: i + 1 })}
                 onClick={() => onGo(i)}
               />
             </li>
           ))}
         </ol>
-        <button type="button" className="rd-icon-btn rd-aa" onClick={nextSize} aria-label="Change text size" title="Text size">Aa</button>
+        <button type="button" className="rd-icon-btn rd-aa" onClick={nextSize} aria-label={t('Change text size')} title={t('Text size')}>Aa</button>
       </header>
 
       <main className="rd-body">
-        <article className="rd-passage ielts-passage notranslate" lang="en" translate="no" aria-label="Passage">
+        <article className="rd-passage ielts-passage notranslate" {...ENGLISH_CONTENT} aria-label={t('Passage')}>
           <p className="rd-kicker">{title}</p>
           {notice}
           {paragraphs.map((paragraph, p) => (
@@ -112,19 +118,19 @@ export default function IeltsReadingTask({ title, paragraphs, questions, index, 
           ))}
         </article>
 
-        <section ref={sheetRef} className={'rd-sheet' + (open ? ' is-open' : ' is-folded')} aria-label={`Question ${index + 1} of ${questions.length}`}>
-          <button type="button" className="rd-handle" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label={open ? 'Fold the question to read' : 'Open the question'}>
+        <section ref={sheetRef} className={'rd-sheet' + (open ? ' is-open' : ' is-folded')} aria-label={t('Question {n} of {total}', { n: index + 1, total: questions.length })}>
+          <button type="button" className="rd-handle" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label={open ? t('Fold the question to read') : t('Open the question')}>
             <span aria-hidden="true" />
           </button>
           <div className="rd-sheet-in">
             <div className="rd-q-head">
-              <span className="rd-q-count">Question {index + 1} of {questions.length}</span>
-              <span className="rd-q-type">{TYPE_LABELS[String(question.question_type ?? '')] ?? (question.options.length ? 'Choose one answer' : 'Write your answer')}</span>
+              <span className="rd-q-count">{t('Question {n} of {total}', { n: index + 1, total: questions.length })}</span>
+              <span className="rd-q-type">{question.question_type === 'true_false_ng' ? <span {...ENGLISH_CONTENT}>{TRUE_FALSE_LABEL}</span> : t(typeKey)}</span>
             </div>
-            <h1 className="rd-q ielts-question notranslate" lang="en" translate="no">{question.body}</h1>
+            <h1 className="rd-q ielts-question notranslate" {...ENGLISH_CONTENT}>{question.body}</h1>
             <div className="rd-fold">
               {question.options.length > 0 ? (
-                <div className={'rd-options' + (question.options.length <= 3 && question.options.every((o) => o.length <= 10) ? ' rd-options--row' : '')} role="radiogroup" aria-label="Answers">
+                <div className={'rd-options' + (question.options.length <= 3 && question.options.every((o) => o.length <= 10) ? ' rd-options--row' : '')} role="radiogroup" aria-label={t('Answers')} {...ENGLISH_CONTENT}>
                   {question.options.map((option, i) => (
                     <button key={option} type="button" role="radio" aria-checked={answer === option} className={'rd-option notranslate' + (answer === option ? ' is-on' : '')} onClick={() => onAnswer(option)}>
                       <span className="rd-badge" aria-hidden="true">{String.fromCharCode(65 + i)}</span>
@@ -134,8 +140,8 @@ export default function IeltsReadingTask({ title, paragraphs, questions, index, 
                 </div>
               ) : (
                 <label className="rd-write">
-                  <span className="rd-sr">Your answer</span>
-                  <input type="text" value={answer} onChange={(e) => onAnswer(e.target.value)} placeholder="Type your answer" autoComplete="off" autoCapitalize="none" spellCheck={false} />
+                  <span className="rd-sr">{t('Your answer')}</span>
+                  <input type="text" dir="ltr" lang="en" value={answer} onChange={(e) => onAnswer(e.target.value)} placeholder={t('Type your answer')} autoComplete="off" autoCapitalize="none" spellCheck={false} />
                 </label>
               )}
               <p className={'rd-proof' + (hasProof ? ' is-marked' : '')} role="status">
@@ -144,13 +150,13 @@ export default function IeltsReadingTask({ title, paragraphs, questions, index, 
               </p>
               {prompt}
               <div className="rd-nav">
-                <button type="button" className="rd-btn rd-btn--ghost" onClick={() => onGo(index - 1)} disabled={index === 0}>Back</button>
+                <button type="button" className="rd-btn rd-btn--ghost" onClick={() => onGo(index - 1)} disabled={index === 0}>{t('Back')}</button>
                 {last ? (
                   <button type="button" className={'rd-btn rd-btn--go' + (submitting ? ' is-busy' : '')} onClick={onSubmit} disabled={submitting} aria-busy={submitting}>
-                    <span>{submitting ? 'Marking your answers…' : 'Hand in'}</span>
+                    <span>{submitting ? t('Marking your answers…') : t('Hand in')}</span>
                   </button>
                 ) : (
-                  <button type="button" className="rd-btn rd-btn--next" onClick={() => onGo(index + 1)}>Next question</button>
+                  <button type="button" className="rd-btn rd-btn--next" onClick={() => onGo(index + 1)}>{t('Next question')}</button>
                 )}
               </div>
             </div>
@@ -163,8 +169,10 @@ export default function IeltsReadingTask({ title, paragraphs, questions, index, 
 
 /** The page's shape while it loads, so the screen does not jump when the passage arrives. */
 export function IeltsReadingSkeleton() {
+  const { t } = useIeltsLocale();
+  const pageAttributes = useLocaleAttributes();
   return (
-    <div className="rd-page" aria-busy="true" aria-label="Loading the reading task">
+    <div className="rd-page" aria-busy="true" aria-label={t('Loading the reading task')} {...pageAttributes}>
       <header className="rd-top"><span className="rd-sk rd-sk--dot" /><span className="rd-sk rd-sk--bar" /><span className="rd-sk rd-sk--dot" /></header>
       <main className="rd-body">
         <div className="rd-passage">

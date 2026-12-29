@@ -1,4 +1,5 @@
 import {reviewedPracticeDelivery} from '../../../services/ieltsReviewedPracticeService';
+import { useIeltsLocale, useLocaleAttributes, withIeltsLocale } from '../../i18n/ielts/IeltsLocale';
 import IeltsMaterialProvenance from "../../components/ielts/IeltsMaterialProvenance";
 import { ieltsMaterialTitle } from "../../../services/ieltsMaterialCode";
 import '../../styles/ielts-design-system.css';
@@ -40,6 +41,8 @@ interface SpeakingTask {
 }
 
 const SpeakingPractice: React.FC = () => {
+  const { t, known } = useIeltsLocale();
+  const pageAttributes = useLocaleAttributes();
   const { taskId } = useParams<{ taskId: string }>();
   const navigate = useNavigate();
   const ieltsAudience = useIeltsAudience();
@@ -199,13 +202,13 @@ const SpeakingPractice: React.FC = () => {
       setAssignmentCompletionError(data.itemCompletionError);
       setHasFinalizedReview(data.attempt?.review_status === 'finalized');
       if (!data.canComplete && !data.itemCompletionError) {
-        setAssignmentCompletionError(`Submitted, but recording is too short to complete assignment (minimum ${MIN_RECORDING_SECONDS} seconds).`);
+        setAssignmentCompletionError(t('Submitted, but recording is too short to complete assignment (minimum {n} seconds).', { n: MIN_RECORDING_SECONDS }));
       }
       setHasSubmitted(true);
     },
     onError: (error) => {
-      const message = error instanceof Error ? error.message : 'Unknown submission error';
-      setSubmitError(`We could not submit your recording for review. Please try again. Your recording is still available on this page. (${message})`);
+      const message = error instanceof Error ? error.message : t('Unknown submission error');
+      setSubmitError(t('We could not submit your recording for review. Please try again. Your recording is still available on this page. ({message})', { message }));
     },
   });
 
@@ -257,7 +260,7 @@ const SpeakingPractice: React.FC = () => {
       streamRef.current = stream;
     } catch (error) {
       console.error('Error accessing microphone:', error);
-      setMicError('Unable to access microphone. Please check your permissions and try again.');
+      setMicError(t('Unable to access microphone. Please check your permissions and try again.'));
       setHasStarted(false);
       return;
     }
@@ -312,7 +315,7 @@ const SpeakingPractice: React.FC = () => {
       testAudio.onloadedmetadata = () => setCanPreviewAudio(true);
       testAudio.onerror = () => {
         setCanPreviewAudio(false);
-        setPreviewError('Your recording was saved, but this browser could not preview it here. You can still submit.');
+        setPreviewError(t('Your recording was saved, but this browser could not preview it here. You can still submit.'));
       };
       if (streamRef.current) {
         streamRef.current.getTracks().forEach(track => track.stop());
@@ -380,21 +383,21 @@ const SpeakingPractice: React.FC = () => {
 
   if (!task) {
     return (
-      <div className="rd-page rd-empty">
-        <h1>This speaking task is not available</h1>
-        <p>It may have been moved, or your connection dropped while it loaded.</p>
-        <button type="button" className="rd-btn rd-btn--next" onClick={() => navigate(exitRoute)}>{exitLabel ?? 'Back to Home'}</button>
+      <div className="rd-page rd-empty" {...pageAttributes}>
+        <h1>{t('This speaking task is not available')}</h1>
+        <p>{t('It may have been moved, or your connection dropped while it loaded.')}</p>
+        <button type="button" className="rd-btn rd-btn--next" onClick={() => navigate(exitRoute)}>{exitLabel ? known(exitLabel) : t('Back to Home')}</button>
       </div>
     );
   }
 
   if ((task?.required_tier ?? 'prime_prep_user') !== 'free' && !isPrimeUser) {
     return (
-      <div className="rd-page rd-empty">
-        <h1>This speaking task is part of IELTS Prime</h1>
-        <p>Prime opens all 20 units, every vocabulary lesson, instant feedback on your Writing and Speaking, and a full mock test.</p>
-        <button type="button" className="rd-btn rd-btn--next" onClick={() => navigate('/ielts/apply-prime')}>See Prime plans</button>
-        <button type="button" className="rd-btn rd-btn--ghost" onClick={() => navigate(exitRoute)}>{exitLabel ?? 'Back to Home'}</button>
+      <div className="rd-page rd-empty" {...pageAttributes}>
+        <h1>{t('This speaking task is part of IELTS Prime')}</h1>
+        <p>{t('Prime opens all 20 units, every vocabulary lesson, instant feedback on your Writing and Speaking, and a full mock test.')}</p>
+        <button type="button" className="rd-btn rd-btn--next" onClick={() => navigate('/ielts/apply-prime')}>{t('See Prime plans')}</button>
+        <button type="button" className="rd-btn rd-btn--ghost" onClick={() => navigate(exitRoute)}>{exitLabel ? known(exitLabel) : t('Back to Home')}</button>
       </div>
     );
   }
@@ -403,13 +406,13 @@ const SpeakingPractice: React.FC = () => {
     return (
       <IeltsWritingDone
         title={<>{ieltsMaterialTitle(task.display_code, `Speaking Practice · Part ${task.part}`)}<IeltsMaterialProvenance label={task.originality_label}/></>}
-        headline="Speaking submitted"
-        lines={['Your recording was saved.']}
-        nextLabel={exitLabel ? `Continue: ${exitLabel}` : 'Back to IELTS Home'}
+        headline={t('Speaking submitted')}
+        lines={[t('Your recording was saved.')]}
+        nextLabel={exitLabel ? t('Continue: {label}', { label: known(exitLabel) }) : t('Back to IELTS Home')}
         onNext={() => navigate(exitRoute)}
         stats={[
-          { label: 'Your recording', value: formatTime(recordingDuration) },
-          { label: 'Minimum recording required', value: minimumRecordingLabel },
+          { label: t('Your recording'), value: formatTime(recordingDuration) },
+          { label: t('Minimum recording required'), value: minimumRecordingLabel },
         ]}
         response={null}
         wordCount={0}
@@ -422,11 +425,11 @@ const SpeakingPractice: React.FC = () => {
         />
         {lastAttemptId && hasFinalizedReview ? (
           <div className="wrp-teacher">
-            <span>Finalized teacher feedback is ready.</span>
-            <button type="button" onClick={() => navigate(`/ielts/review-result/speaking/${encodeURIComponent(lastAttemptId)}`)}>View teacher review result</button>
+            <span>{t('Finalized teacher feedback is ready.')}</span>
+            <button type="button" onClick={() => navigate(`/ielts/review-result/speaking/${encodeURIComponent(lastAttemptId)}`)}>{t('View teacher review result')}</button>
           </div>
         ) : lastAttemptId && ieltsAudience === 'school' ? (
-          <div className="wrp-teacher"><span>Teacher feedback will appear here after finalization.</span></div>
+          <div className="wrp-teacher"><span>{t('Teacher feedback will appear here after finalization.')}</span></div>
         ) : null}
         {lastAttemptId && (
           <IeltsPracticeAiFeedback
@@ -453,10 +456,10 @@ const SpeakingPractice: React.FC = () => {
       prompt={task.prompt}
       cuePoints={task.follow_ups?.cue_card_points ?? null}
       questions={showQuestions ? (task.follow_ups.questions ?? null) : null}
-      questionsHeading={task.part === 1 ? 'Answer each question in turn, in 2 or 3 sentences:' : 'Discussion Questions:'}
+      questionsHeading={task.part === 1 ? t('Answer each question in turn, in 2 or 3 sentences:') : t('Discussion Questions:')}
       phase={phase}
       prepSeconds={prepTime}
-      prepLabel={shouldUsePrepTimer ? 'Prep Time' : 'Optional planning time'}
+      prepLabel={shouldUsePrepTimer ? t('Prep Time') : t('Optional planning time')}
       prepLeft={preparationTimeLeft}
       recorded={recordingDuration}
       maxSeconds={MAX_RECORDING_SECONDS}
@@ -470,29 +473,29 @@ const SpeakingPractice: React.FC = () => {
       submitDisabled={submitDisabled}
       submitting={submitMutation.isPending}
       submitLabel={submitMutation.isPending
-        ? 'Submitting...'
+        ? t('Submitting...')
         : !isSubmissionEligible
-          ? `Record at least ${minimumRecordingLabel} to ${assignmentContext.isAssignedPractice ? 'complete this assignment' : 'hand in'}.`
-          : 'Submit for Review'}
+          ? (assignmentContext.isAssignedPractice ? t('Record at least {time} to complete this assignment.', { time: minimumRecordingLabel }) : t('Record at least {time} to hand in.', { time: minimumRecordingLabel }))
+          : t('Submit for Review')}
       playback={canPreviewAudio && audioUrl ? (
         <audio
           controls
           src={audioUrl}
           onError={() => {
             setCanPreviewAudio(false);
-            setPreviewError('Your recording was saved, but this browser could not preview it here. You can still submit.');
+            setPreviewError(t('Your recording was saved, but this browser could not preview it here. You can still submit.'));
           }}
         />
       ) : (
-        <p className="spk-preview-off">{previewError || 'Audio preview unavailable in this browser.'}</p>
+        <p className="spk-preview-off">{previewError || t('Audio preview unavailable in this browser.')}</p>
       )}
       micError={micError}
       submitError={submitError}
-      notes={!shouldUsePrepTimer && task.part === 2 ? ['Optional planning time is available, but recording is not blocked in assigned practice.'] : []}
-      exitLabel={exitLabel ?? 'Back to IELTS Home'}
+      notes={!shouldUsePrepTimer && task.part === 2 ? [t('Optional planning time is available, but recording is not blocked in assigned practice.')] : []}
+      exitLabel={exitLabel ? known(exitLabel) : t('Back to IELTS Home')}
       onExit={() => navigate(exitRoute)}
     />
   );
 };
 
-export default SpeakingPractice;
+export default withIeltsLocale(SpeakingPractice);

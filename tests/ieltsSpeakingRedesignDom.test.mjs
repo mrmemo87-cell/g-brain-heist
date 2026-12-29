@@ -11,7 +11,7 @@ test('the dock follows the recorder: ready, preparing, recording, recorded',()=>
  assert.match(page,/const phase: SpeakingPhase = audioBlob && audioUrl \? 'recorded' : isRecording \? 'recording' : isPreparing \? 'preparing' : 'ready';/);
  for(const p of ['ready','preparing','recording','recorded'])assert.match(task,new RegExp(`phase === '${p}' && \\(`),p);
  assert.match(page,/onStart=\{\(\) => \{ if \(!hasStarted\) void startPractice\(\); \}\}/,'a second tap while the permission question is open does nothing');
- assert.match(page,/setMicError\('Unable to access microphone\. Please check your permissions and try again\.'\)/);
+ assert.match(page,/setMicError\(t\('Unable to access microphone\. Please check your permissions and try again\.'\)\)/);
  assert.match(task,/\{micError && <p className="spk-error" role="alert">/);
 });
 test('Part 2 still hides the follow-up questions until the long turn is recorded',()=>{
@@ -20,13 +20,13 @@ test('Part 2 still hides the follow-up questions until the long turn is recorded
 });
 test('a take is never lost with one tap, and the numbers are the task’s own',()=>{
  assert.match(task,/if \(redoArmed\) \{ setRedoArmed\(false\); onRedo\(\); \} else setRedoArmed\(true\);/);assert.match(task,/Tap again to delete this take/);
- assert.match(page,/`Record at least \$\{minimumRecordingLabel\} to \$\{assignmentContext\.isAssignedPractice \? 'complete this assignment' : 'hand in'\}\.`/);
+ assert.match(page,/assignmentContext\.isAssignedPractice \? t\('Record at least \{time\} to complete this assignment\.', \{ time: minimumRecordingLabel \}\) : t\('Record at least \{time\} to hand in\.', \{ time: minimumRecordingLabel \}\)/);
  assert.doesNotMatch(page,/Record at least 2:00/);
  assert.doesNotMatch(task,/showMin/,'every task shows its minimum');assert.match(task,/Stops, as in the exam, at/);
  assert.match(page,/const submitDisabled = submitMutation\.isPending \|\| !isSubmissionEligible;/);
 });
 test('controls are large enough and motion stops when asked',()=>{
  assert.match(css,/\.spk-mic \{[^}]*width: 72px; height: 72px/);assert.match(css,/\.spk-stop \{[^}]*min-height: 56px/);assert.match(css,/\.spk-tips summary \{ min-height: 44px/);
- assert.match(task,/aria-label="Start recording"/);assert.match(task,/role="timer"/);
+ assert.match(task,/aria-label=\{t\('Start recording'\)\}/);assert.match(task,/role="timer"/);
  assert.match(read('src/styles/ielts-reading.css'),/@media \(prefers-reduced-motion: reduce\) \{\s*\.rd-page \*, \.rdr-page \* \{ transition: none !important; animation: none !important; \}/);
 });

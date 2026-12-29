@@ -64,3 +64,8 @@
   .wrp-page .rd-top, .wrp-foot { max-width: 1180px; width: 100%; margin-inline: auto; padding-inline: 1.5rem; }
   .wrp-foot { border: 1px solid #E3DDCF; border-radius: 22px 22px 0 0; }
 }
+
+/* Arabic: the essay itself is English and typed left to right; only the hint before the first word follows the page. */
+[dir="rtl"] .wrp-editor:placeholder-shown { direction: rtl; text-align: right; }
+[dir="rtl"] .wrp-kicker { letter-spacing: 0; }
+[dir="rtl"] .wrp-stats dd { text-align: right; }

@@ -123,7 +123,7 @@
 .rdr-rights summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; font-size: .92rem; cursor: pointer; }
 .rdr-rights ol { list-style: none; margin: 0; padding: 0 0 .7rem; display: grid; gap: .4rem; }
 .rdr-rights li { display: flex; justify-content: space-between; gap: 1rem; font-size: .88rem; color: #3D4963; }
-.rdr-rights li b { color: #14603F; text-align: right; }
+.rdr-rights li b { color: #14603F; text-align: end; }
 .rdr-prime { display: grid; gap: .6rem; padding: 1rem; border-radius: 20px; background: #FFF7E6; border: 1px solid #F2C879; }
 .rdr-prime p { margin: 0; font-size: .92rem; line-height: 1.45; color: #5C4300; }
 .rdr-prime button { justify-self: start; min-height: 44px; padding: 0 1rem; border-radius: 14px; border: 0; background: var(--rd-gold); color: var(--rd-ink); font-weight: 700; cursor: pointer; }
@@ -131,3 +131,10 @@
 @media (prefers-reduced-motion: reduce) {
   .rd-page *, .rdr-page * { transition: none !important; animation: none !important; }
 }
+
+/* Arabic (right to left): arrows point the other way, spaced capitals are off because Arabic letters join.
+   The passage, the question and the answers are English and keep reading left to right. */
+[dir="rtl"] .rd-top > .rd-icon-btn:first-child svg, [dir="rtl"] .rdr-next svg { transform: scaleX(-1); }
+[dir="rtl"] .rd-q-count, [dir="rtl"] .rd-q-type, [dir="rtl"] .rdr-kicker, [dir="rtl"] .rdr-card-kicker { letter-spacing: 0; }
+[dir="rtl"] [lang="en"] { letter-spacing: normal; }
+[dir="rtl"] .rd-q-count, [dir="rtl"] .rdr-card-kicker { font-size: .8rem; }
