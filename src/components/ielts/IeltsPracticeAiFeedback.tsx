@@ -13,6 +13,8 @@ import {
   type WritingHighlight,
 } from '../../../services/ieltsPracticeFeedback';
 import { useIeltsAudience, type IeltsAudience } from '../../lib/ieltsAudience';
+import { ENGLISH_CONTENT, localeAttributes, useIeltsLocale, type IeltsLocale } from '../../i18n/ielts/IeltsLocaleContext';
+import { ieltsDateLocale, ieltsTranslate } from '../../i18n/ielts/translate';
 import '../../styles/ielts-feedback.css';
 import { IeltsWorkingGlyph } from './IeltsMotion';
 import SpeakingTranscript from './SpeakingTranscript';
@@ -44,9 +46,16 @@ type Props = {
 
 const scaleMarks = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
+/** English whatever the page language: used for the teacher's card. */
+const ENGLISH_ONLY: IeltsLocale = {
+  localized: false, language: 'en', dir: 'ltr',
+  t: (key, params) => ieltsTranslate('en', key, params), known: (text) => text, isolate: (value) => String(value),
+  rich: (key) => key, setLanguage: () => undefined,
+};
+
 function RangeBar({ low, high }: { low: number; high: number }) {
   return (
-    <div className="pf-scale" aria-hidden="true">
+    <div className="pf-scale" aria-hidden="true" dir="ltr">
       <div className="pf-scale-track">
         <span className="pf-scale-range" style={{ left: `${(low / 9) * 100}%`, width: `${((high - low) / 9) * 100}%` }} />
       </div>
@@ -56,6 +65,10 @@ function RangeBar({ low, high }: { low: number; high: number }) {
 }
 
 export default function IeltsPracticeAiFeedback({ attemptId, mode, skill = 'writing', loadRecording, onFeedback, autoStart = false, audience: forced, teacherBand = null }: Props) {
+  // The learner's card follows the page language; the teacher's card is a staff tool and stays English.
+  const pageLocale = useIeltsLocale();
+  const locale: IeltsLocale = mode === 'teacher' ? ENGLISH_ONLY : pageLocale;
+  const { t, known } = locale;
   const detected = useIeltsAudience();
   const audience = forced ?? detected;
   const independent = mode === 'student' && audience === 'independent';
@@ -98,18 +111,27 @@ export default function IeltsPracticeAiFeedback({ attemptId, mode, skill = 'writ
   if (!ready && mode === 'teacher' && skill === 'speaking' && !loadRecording) return null;
   if (skill === 'speaking' && !ready && mode === 'student' && !loadRecording) return null;
 
+  const checkedBy = view?.confirmed_by ?? t('your teacher');
   const title = view?.confirmed
-    ? `Checked by ${view.confirmed_by ?? 'your teacher'}${view.confirmed_at ? `, ${new Date(view.confirmed_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}`
-    : independent ? 'Brains Heist feedback — an estimate, not an official IELTS result' : 'AI practice feedback — your teacher may adjust it';
-  const estimateLabel = independent ? 'Brains Heist practice estimate' : 'AI practice indication';
+    ? (view.confirmed_at
+      ? t('Checked by {name}, {date}', { name: checkedBy, date: new Date(view.confirmed_at).toLocaleDateString(ieltsDateLocale(locale.language), { day: 'numeric', month: 'short', year: 'numeric' }) })
+      : t('Checked by {name}', { name: checkedBy }))
+    : independent ? t('Brains Heist feedback — an estimate, not an official IELTS result') : t('AI practice feedback — your teacher may adjust it');
+  const estimateLabel = independent ? t('Brains Heist practice estimate') : t('AI practice indication');
   const fields = view?.fields;
 
   return (
-    <section aria-labelledby="practice-ai-feedback" lang="en" dir="ltr" className={`pf-panel pf-panel--${skill}`} data-audience={independent ? 'independent' : 'school'}>
+    <section aria-labelledby="practice-ai-feedback" {...(locale.localized ? localeAttributes(locale) : { lang: 'en', dir: 'ltr' })} className={`pf-panel pf-panel--${skill}`} data-audience={independent ? 'independent' : 'school'}>
       <header className="pf-head">
-        <span className="pf-spark" aria-hidden="true">{skill === 'speaking' ? '🎙️' : '✍️'}</span>
+        <span className="pf-spark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            {skill === 'speaking'
+              ? <><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8" /></>
+              : <><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></>}
+          </svg>
+        </span>
         <div>
-          <p className="pf-eyebrow">{skill === 'speaking' ? 'Speaking practice' : 'Writing practice'} · feedback</p>
+          <p className="pf-eyebrow">{skill === 'speaking' ? t('Speaking practice · feedback') : t('Writing practice · feedback')}</p>
           <h2 id="practice-ai-feedback">{title}</h2>
         </div>
       </header>
@@ -119,7 +141,7 @@ export default function IeltsPracticeAiFeedback({ attemptId, mode, skill = 'writ
           {busy ? (
             <div className="pf-working" role="status">
               <IeltsWorkingGlyph variant={skill === 'speaking' ? 'speaking' : 'writing'} />
-              <span>{skill === 'speaking' ? 'Listening to your recording…' : 'Reading your writing…'} This takes up to a minute.</span>
+              <span>{skill === 'speaking' ? t('Listening to your recording… This takes up to a minute.') : t('Reading your writing… This takes up to a minute.')}</span>
             </div>
           ) : (
             <>
@@ -129,19 +151,19 @@ export default function IeltsPracticeAiFeedback({ attemptId, mode, skill = 'writ
                     ? 'This recording has not been transcribed yet. Run the AI check to get the transcript with colour highlights, pronunciation corrections and a practice range for each criterion.'
                     : 'This essay has no AI check yet. Run it to get the essay with colour highlights and corrections, a practice range for each criterion and an estimated band for you to confirm.'
                   : skill === 'speaking'
-                  ? 'Get feedback on fluency, vocabulary, grammar and pronunciation from your actual recording: what worked, what to fix and one thing to practise for each.'
-                  : 'Get fast feedback on this response: your essay with colour highlights and corrections, an estimated band, and one action for each criterion.'}
-                {' '}It is practice feedback, not an official IELTS result.
+                  ? t('Get feedback on fluency, vocabulary, grammar and pronunciation from your actual recording: what worked, what to fix and one thing to practise for each.')
+                  : t('Get fast feedback on this response: your essay with colour highlights and corrections, an estimated band, and one action for each criterion.')}
+                {' '}{t('It is practice feedback, not an official IELTS result.')}
               </p>
               <button type="button" className="pf-cta" disabled={busy} onClick={() => void request()}>
-                {view?.status === 'failed' ? 'Try feedback again' : mode === 'teacher' ? (skill === 'speaking' ? 'Transcribe and run AI check' : 'Run AI check') : independent ? 'Get my feedback' : 'Get AI feedback now'}
-                <span aria-hidden="true">→</span>
+                {view?.status === 'failed' ? t('Try feedback again') : mode === 'teacher' ? (skill === 'speaking' ? 'Transcribe and run AI check' : 'Run AI check') : independent ? t('Get my feedback') : t('Get AI feedback now')}
+                <span className="pf-arrow" aria-hidden="true">→</span>
               </button>
             </>
           )}
         </div>
       )}
-      {error && <p role="alert" className="pf-error">{error}</p>}
+      {error && <p role="alert" className="pf-error">{known(error)}</p>}
 
       {ready && fields && (
         <>
@@ -175,21 +197,23 @@ export default function IeltsPracticeAiFeedback({ attemptId, mode, skill = 'writ
             ) : (
               <div className="pf-transcript">
                 <button type="button" className="pf-link" aria-expanded={showTranscript} onClick={() => setShowTranscript(v => !v)}>
-                  {showTranscript ? 'Hide' : 'Show'} what we heard{fields.highlights ? ', with colour highlights' : ''}
+                  {fields.highlights
+                    ? (showTranscript ? t('Hide what we heard, with colour highlights') : t('Show what we heard, with colour highlights'))
+                    : (showTranscript ? t('Hide what we heard') : t('Show what we heard'))}
                 </button>
                 {showTranscript && (
-                  <SpeakingTranscript
+                  <div {...ENGLISH_CONTENT}><SpeakingTranscript
                     transcript={fields.transcript}
                     highlights={fields.highlights as SpeakingHighlight[] | undefined}
                     pronunciationWords={fields.pronunciation_words}
                     pronunciationAssessed={fields.pronunciation_assessed !== false}
-                  />
+                  /></div>
                 )}
               </div>
             )
           )}
           {skill === 'writing' && (
-            <WritingEstimate fields={fields} mode={mode} independent={independent} confirmed={!!view?.confirmed} teacherBand={mode === 'student' ? teacherBand : null} />
+            <WritingEstimate locale={locale} fields={fields} mode={mode} independent={independent} confirmed={!!view?.confirmed} teacherBand={mode === 'student' ? teacherBand : null} />
           )}
           {skill === 'writing' && typeof fields.essay === 'string' && (
             mode === 'teacher' ? (
@@ -205,10 +229,10 @@ export default function IeltsPracticeAiFeedback({ attemptId, mode, skill = 'writ
             ) : (
               <div className="pf-transcript">
                 <button type="button" className="pf-link" aria-expanded={showEssay} onClick={() => setShowEssay(v => !v)}>
-                  {showEssay ? 'Hide' : 'Show'} your essay with colour highlights and corrections
+                  {showEssay ? t('Hide your essay with colour highlights and corrections') : t('Show your essay with colour highlights and corrections')}
                 </button>
                 {showEssay && (
-                  <WritingEssayHighlights essay={fields.essay} taskNumber={fields.task_number} highlights={fields.highlights as WritingHighlight[] | undefined} />
+                  <div {...ENGLISH_CONTENT}><WritingEssayHighlights essay={fields.essay} taskNumber={fields.task_number} highlights={fields.highlights as WritingHighlight[] | undefined} /></div>
                 )}
               </div>
             )
@@ -225,38 +249,42 @@ export default function IeltsPracticeAiFeedback({ attemptId, mode, skill = 'writ
             {Object.entries(fields.criteria).map(([key, c], index) => (
               <article key={key} className="pf-card" style={{ ['--n' as string]: index } as React.CSSProperties}>
                 <div className="pf-card-head">
-                  <h3>{criterionLabel[key] ?? key}</h3>
+                  {/* The names of the IELTS criteria are the test's own words: English in every language. */}
+                  <h3 {...ENGLISH_CONTENT}>{criterionLabel[key] ?? key}</h3>
                   {c.indication ? (
                     <span className="pf-estimate">
-                      <span className="pf-sr">{estimateLabel}: about {c.indication.low.toFixed(1)}–{c.indication.high.toFixed(1)}</span>
-                      <small aria-hidden="true">{independent ? 'Estimate' : 'AI indication'}</small>
-                      <b aria-hidden="true">{c.indication.low.toFixed(1)}–{c.indication.high.toFixed(1)}</b>
+                      <span className="pf-sr">{t('{label}: about {range}', { label: estimateLabel, range: `${c.indication.low.toFixed(1)}–${c.indication.high.toFixed(1)}` })}</span>
+                      <small aria-hidden="true">{independent ? t('Estimate') : t('AI indication')}</small>
+                      <b aria-hidden="true" dir="ltr">{c.indication.low.toFixed(1)}–{c.indication.high.toFixed(1)}</b>
                     </span>
                   ) : (
-                    <span className="pf-chip pf-chip--muted">{key === 'pronunciation' && fields.pronunciation_assessed === false ? 'Pronunciation was not assessed' : 'Not enough to judge'}</span>
+                    <span className="pf-chip pf-chip--muted">{key === 'pronunciation' && fields.pronunciation_assessed === false ? t('Pronunciation was not assessed') : t('Not enough to judge')}</span>
                   )}
                 </div>
                 {c.indication && <RangeBar low={c.indication.low} high={c.indication.high} />}
-                <p className="pf-comment">{c.comment}</p>
+                {/* The feedback itself is about the learner's English and stays in English. */}
+                <p className="pf-comment" {...ENGLISH_CONTENT}>{c.comment}</p>
                 {c.evidence.length > 0 && (
-                  <ul className="pf-quotes" aria-label="From your response">
+                  <ul className="pf-quotes" aria-label={t('From your response')} {...ENGLISH_CONTENT}>
                     {c.evidence.map((e, i) => <li key={i}><mark>“{e.quote}”</mark></li>)}
                   </ul>
                 )}
-                <p className="pf-action"><strong>Try this</strong> {c.action}</p>
+                <p className="pf-action"><strong>{t('Try this')}</strong> <span {...ENGLISH_CONTENT}>{c.action}</span></p>
               </article>
             ))}
           </div>
           <div className="pf-next">
-            <span aria-hidden="true">🧭</span>
-            <p><strong>{skill === 'speaking' ? 'Next time' : 'Next draft'}:</strong> {fields.next_step}</p>
+            <span className="pf-next-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="m15.5 8.5-2 5-5 2 2-5z" /></svg>
+            </span>
+            <p><strong>{skill === 'speaking' ? t('Next time:') : t('Next draft:')}</strong> <span {...ENGLISH_CONTENT}>{fields.next_step}</span></p>
           </div>
-          {view?.teacher_note && <p className="pf-note"><strong>Teacher note:</strong> {view.teacher_note}</p>}
+          {view?.teacher_note && <p className="pf-note"><strong>{t('Teacher note:')}</strong> <span dir="auto">{view.teacher_note}</span></p>}
           <p className="pf-fine">
             {skill === 'writing'
-              ? 'The estimated band is for this one task only, worked out from the four criterion ranges. It is not a full Writing band and not an official IELTS result.'
-              : 'Estimates are ranges for each criterion, not an overall band and not an official IELTS result.'}
-            {independent ? ' This feedback is for practice only and is never used as a score.' : ''} Trying again is encouraged; new attempts count as practice.
+              ? t('The estimated band is for this one task only, worked out from the four criterion ranges. It is not a full Writing band and not an official IELTS result.')
+              : t('Estimates are ranges for each criterion, not an overall band and not an official IELTS result.')}
+            {independent ? ` ${t('This feedback is for practice only and is never used as a score.')}` : ''} {t('Trying again is encouraged; new attempts count as practice.')}
           </p>
           {mode === 'teacher' && !view?.confirmed && view && (
             <div className="pf-teacher">
@@ -276,44 +304,45 @@ export default function IeltsPracticeAiFeedback({ attemptId, mode, skill = 'writ
 const fmtBand = (n: number) => n.toFixed(1);
 
 /** AI estimated band for this Writing task (Bible 10.9): computed on the server from the four criterion ranges. */
-function WritingEstimate({ fields, mode, independent, confirmed, teacherBand }: { fields: NonNullable<PracticeFeedbackView['fields']>; mode: 'student' | 'teacher'; independent: boolean; confirmed: boolean; teacherBand: number | null }) {
+function WritingEstimate({ locale, fields, mode, independent, confirmed, teacherBand }: { locale: IeltsLocale; fields: NonNullable<PracticeFeedbackView['fields']>; mode: 'student' | 'teacher'; independent: boolean; confirmed: boolean; teacherBand: number | null }) {
+  const { t } = locale;
   const e = fields.estimate;
   const task = fields.task_number === 1 ? 'Task 1' : 'Task 2';
   if (fields.estimate === undefined) return null; // made before estimated bands existed
   if (teacherBand != null && Number.isFinite(teacherBand)) {
     return (
-      <div className="pf-band" role="group" aria-label={`Your teacher's ${task} band`}>
+      <div className="pf-band" role="group" aria-label={t("Your teacher's {task} band", { task })}>
         <div className="pf-band-main">
-          <p className="pf-band-label">Your teacher&apos;s band · {task}</p>
-          <p className="pf-band-num"><span className="pf-sr">Band </span>{fmtBand(teacherBand)}</p>
-          {e ? <p className="pf-band-range">AI estimate was {fmtBand(e.band)} (range {fmtBand(e.low)}–{fmtBand(e.high)})</p> : null}
+          <p className="pf-band-label">{t("Your teacher's band · {task}", { task })}</p>
+          <p className="pf-band-num"><span className="pf-sr">{t('Band {band}', { band: fmtBand(teacherBand) })}</span><span aria-hidden="true" dir="ltr">{fmtBand(teacherBand)}</span></p>
+          {e ? <p className="pf-band-range">{t('AI estimate was {band} (range {range})', { band: fmtBand(e.band), range: `${fmtBand(e.low)}–${fmtBand(e.high)}` })}</p> : null}
         </div>
         <div className="pf-band-meta">
-          <span className="pf-band-chip pf-band-chip--ok">Set by your teacher</span>
-          <span className="pf-band-chip pf-band-chip--quiet">Not an official IELTS result</span>
+          <span className="pf-band-chip pf-band-chip--ok">{t('Set by your teacher')}</span>
+          <span className="pf-band-chip pf-band-chip--quiet">{t('Not an official IELTS result')}</span>
         </div>
       </div>
     );
   }
   return (
-    <div className="pf-band" role="group" aria-label={`Estimated ${task} band`}>
+    <div className="pf-band" role="group" aria-label={t('Estimated {task} band', { task })}>
       <div className="pf-band-main">
-        <p className="pf-band-label">{independent ? 'Brains Heist estimate' : 'AI estimated band'} · {task}</p>
+        <p className="pf-band-label">{independent ? t('Brains Heist estimate · {task}', { task }) : t('AI estimated band · {task}', { task })}</p>
         {e ? (
           <>
-            <p className="pf-band-num"><span className="pf-sr">Estimated band about </span>{fmtBand(e.band)}</p>
-            <p className="pf-band-range">Likely range {fmtBand(e.low)}–{fmtBand(e.high)}</p>
+            <p className="pf-band-num"><span className="pf-sr">{t('Estimated band about {band}', { band: fmtBand(e.band) })}</span><span aria-hidden="true" dir="ltr">{fmtBand(e.band)}</span></p>
+            <p className="pf-band-range">{t('Likely range {range}', { range: `${fmtBand(e.low)}–${fmtBand(e.high)}` })}</p>
           </>
-        ) : <p className="pf-band-none">Not enough writing to estimate a band yet.</p>}
+        ) : <p className="pf-band-none">{t('Not enough writing to estimate a band yet.')}</p>}
       </div>
       <div className="pf-band-meta">
         <span className={`pf-band-chip${confirmed ? ' pf-band-chip--ok' : ''}`}>
           {mode === 'teacher'
             ? 'Suggestion only · you confirm or change it in Your bands'
-            : independent ? 'An estimate, not an official IELTS result'
-            : confirmed ? 'Feedback checked by your teacher' : 'Waiting for your teacher to confirm'}
+            : independent ? t('An estimate, not an official IELTS result')
+            : confirmed ? t('Feedback checked by your teacher') : t('Waiting for your teacher to confirm')}
         </span>
-        <span className="pf-band-chip pf-band-chip--quiet">Not an official IELTS result</span>
+        <span className="pf-band-chip pf-band-chip--quiet">{t('Not an official IELTS result')}</span>
       </div>
     </div>
   );

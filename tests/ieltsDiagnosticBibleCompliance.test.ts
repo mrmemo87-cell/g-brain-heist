@@ -9,7 +9,7 @@ test('IELTS Diagnostic Bible is wired into the repository agent contract', () =>
   const agents = read('AGENTS.md');
   const bible = read('docs/ielts/IELTS_DIAGNOSTIC_BIBLE.md');
 
-  assert.match(bible, /\*\*Version:\*\* 2\.11\.0/i);
+  assert.match(bible, /\*\*Version:\*\* 2\.11\.1/i);
   // v2.11.0 blanks: done is participation only; an empty or flagged check still does not count.
   assert.match(bible, /at least one answer counts as completed in the student's own progress/);
   assert.match(bible, /no answers at all, or whose conditions need a teacher's review, does not count/);
