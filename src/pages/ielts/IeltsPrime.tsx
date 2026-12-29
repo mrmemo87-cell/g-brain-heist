@@ -10,6 +10,9 @@ import { getIeltsFullAccess, getUserTier, isIeltsPrime } from '../../../services
 import * as IELTSAuthService from '../../../services/ieltsAuthService';
 import { openPaddleCheckoutForTransaction } from '../../../services/paddleCheckoutClient';
 import IeltsLocalPayment from '../../components/ielts/IeltsLocalPayment';
+import IeltsStudentShell from '../../components/ielts/student/IeltsStudentShell';
+import '../../styles/ielts-course.css';
+import '../../styles/ielts-prime.css';
 import { trackIeltsFunnelEvent, type IeltsFunnelUserType } from '../../../services/ieltsFunnelAnalytics';
 import {
   buyPrimeWithPlay,
@@ -24,44 +27,40 @@ import {
 type PlanCard = {
   id: IeltsPrimePlan;
   name: string;
-  originalPrice: number;
-  discountedPrice: number;
+  price: number;
+  /** How often the price is charged. */
   period: string;
+  months: number;
   badge?: string;
-  features: string[];
+  note: string;
 };
 
 const plans: PlanCard[] = [
-  {
-    id: 'monthly',
-    name: 'Monthly',
-    originalPrice: 29,
-    discountedPrice: 14.5,
-    period: '/month',
-    features: ['Everything in Prime', 'Cancel any time', 'Good for a short sprint'],
-  },
-  {
-    id: 'quarterly',
-    name: 'Quarterly',
-    originalPrice: 69,
-    discountedPrice: 34.5,
-    period: '/3 months',
-    badge: 'Most popular',
-    features: ['Everything in Prime', '3 months of access', 'Costs less than 3 single months'],
-  },
-  {
-    id: 'yearly',
-    name: 'Yearly',
-    originalPrice: 199,
-    discountedPrice: 99.5,
-    period: '/year',
-    badge: 'Best value',
-    features: ['Everything in Prime', 'A full year of access', 'Lowest price per month'],
-  },
+  { id: 'monthly', name: 'Monthly', price: 14.5, period: 'every month', months: 1, note: 'Good for a short sprint' },
+  { id: 'quarterly', name: '3 months', price: 34.5, period: 'every 3 months', months: 3, badge: 'Most popular', note: 'Costs less than 3 single months' },
+  { id: 'yearly', name: 'Yearly', price: 99.5, period: 'every year', months: 12, badge: 'Best value', note: 'Lowest price per month' },
 ];
+
+/** What Prime opens, exactly (Visual & UX Bible 1.31.0): nothing here may promise more than the product gives. */
+const BENEFITS: { icon: 'units' | 'words' | 'feedback' | 'mock'; count: string; title: string; text: string }[] = [
+  { icon: 'units', count: '20', title: 'All 20 course units', text: 'Lessons with Reading, Listening, Writing and Speaking practice.' },
+  { icon: 'words', count: '6', title: 'All 6 vocabulary lessons', text: 'The words and phrases IELTS tests most.' },
+  { icon: 'feedback', count: '4', title: 'Instant feedback', text: 'On your Writing and Speaking, against the four IELTS criteria.' },
+  { icon: 'mock', count: '1', title: 'A full mock test', text: 'Listening, Reading and Writing against the clock.' },
+];
+
+const BENEFIT_ICONS: Record<string, React.ReactNode> = {
+  units: <><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" /><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5" /></>,
+  words: <><path d="M4 7V5h16v2" /><path d="M12 5v14" /><path d="M9 19h6" /></>,
+  feedback: <><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /><path d="m9 12 2 2 4-4" /></>,
+  mock: <><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2" /><path d="M9 2h6" /></>,
+};
 
 const formatPrice = (value: number) =>
   `$${value % 1 === 0 ? value.toFixed(0) : value.toFixed(2)}`;
+
+/** The same price as one month's worth, rounded to the cent: 34.50 over 3 months is 11.50 a month. */
+const perMonth = (plan: PlanCard) => formatPrice(Math.round((plan.price / plan.months) * 100) / 100);
 
 function getCheckoutState() {
   const search = new URLSearchParams(window.location.search);
@@ -99,6 +98,10 @@ const IeltsPrime: React.FC = () => {
   const [storePrices, setStorePrices] = useState<StorePrice[]>([]);
   const [restoring, setRestoring] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  // The page waits for the account before showing prices, so nobody sees plans flash before "You're in".
+  const [ready, setReady] = useState(false);
+  const [schoolSeat, setSchoolSeat] = useState(false);
+  const [transferOpen, setTransferOpen] = useState(false);
   // Android app: Google Play Billing. iPhone app: no purchase until App Store billing exists.
   const playBilling = useMemo(() => usesPlayBilling(), []);
   const iosNoPurchase = useMemo(() => storeBillingUnavailable(), []);
@@ -107,6 +110,7 @@ const IeltsPrime: React.FC = () => {
   const autoCheckoutStartedRef = useRef(false);
   const checkoutSuccessTrackedRef = useRef(false);
   const { transactionId, checkoutSuccess, requestedPlan, autostartCheckout } = useMemo(() => getCheckoutState(), []);
+  const [selectedPlan, setSelectedPlan] = useState<IeltsPrimePlan>(requestedPlan ?? 'quarterly');
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -164,13 +168,14 @@ const IeltsPrime: React.FC = () => {
       if (!active) return;
 
       setIsAuthenticated(Boolean(data.session));
-      if (!data.session) return;
+      if (!data.session) { setReady(true); return; }
 
       const tier = await getUserTier();
       if (!active) return;
 
       const prime = isIeltsPrime({ tier });
       setIsPrimeUser(prime);
+      if (!prime) setReady(true);
 
       const subscription = await getIeltsPrimeSubscriptionStatus();
       if (!active) return;
@@ -181,6 +186,8 @@ const IeltsPrime: React.FC = () => {
       if (prime) {
         const access = await getIeltsFullAccess().catch(() => null);
         if (!active) return;
+        setSchoolSeat(access?.reason === 'school_seat');
+        setReady(true);
         setStatusMessage(access?.reason === 'school_seat'
           ? 'Your school gives you full IELTS access. You do not need Prime.'
           : 'Your IELTS Prime access is active.');
@@ -358,339 +365,150 @@ const IeltsPrime: React.FC = () => {
     void handleCheckout(requestedPlan);
   }, [autostartCheckout, requestedPlan, isAuthenticated, checkoutPlan, userType, playBilling, iosNoPurchase]);
 
+  const chosen = plans.find((plan) => plan.id === selectedPlan) ?? plans[1];
+  const storePrice = (plan: PlanCard) => storePrices.find((p) => p.plan === plan.id)?.priceString ?? null;
+  const shownPrice = (plan: PlanCard) => (playBilling ? storePrice(plan) ?? formatPrice(plan.price) : formatPrice(plan.price));
+  const busy = Boolean(checkoutPlan) || googleLoading;
+  const canBuy = !showActiveAccessState && !iosNoPurchase;
+  const payLabel = checkoutPlan
+    ? (playBilling ? 'Opening Google Play…' : 'Opening secure checkout…')
+    : googleLoading
+      ? 'Connecting to Google…'
+      : !isAuthenticated
+        ? 'Sign in with Google to continue'
+        : `${playBilling ? 'Subscribe with Google Play' : 'Pay by card'} · ${shownPrice(chosen)}`;
+
+  const benefits = (
+    <section className="ipr-pass" aria-labelledby="ipr-what">
+      <p className="ipr-pass-kicker">IELTS Prime</p>
+      <h2 id="ipr-what">{showActiveAccessState ? 'What Prime gives you' : 'What you get with Prime'}</h2>
+      <ul className="ipr-benefits">
+        {BENEFITS.map((b) => (
+          <li key={b.title}>
+            <span className="ipr-benefit-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{BENEFIT_ICONS[b.icon]}</svg>
+            </span>
+            <span className="ipr-benefit-text"><b>{b.title}</b><span>{b.text}</span></span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        background: 'linear-gradient(135deg, #15243A 0%, #1746B0 100%)',
-        color: '#fff',
-        padding: '1.25rem',
-        fontFamily: 'var(--bh-ielts-font-body)',
-      }}
+    <IeltsStudentShell
+      focus={{ label: 'Back to the course', to: '/ielts/course' }}
+      eyebrow="Brains Heist IELTS"
+      title={schoolSeat ? 'You have the full course' : showActiveAccessState || iosNoPurchase ? 'IELTS Prime' : 'Unlock the whole IELTS course.'}
+      lead={!ready || showActiveAccessState ? undefined : playBilling
+        ? 'No application form. No waiting. Pay securely with Google Play, and your access activates straight away. Cancel any time in Google Play.'
+        : iosNoPurchase
+          ? 'IELTS Prime cannot be bought in the iPhone app yet. If your school gives you IELTS, you already have full access.'
+          : 'Pay by card or by local transfer. Your access opens as soon as the payment goes through.'}
     >
-      <div style={{ maxWidth: 1100, margin: '0 auto' }}>
-        <button
-          type="button"
-          onClick={() => navigate('/ielts/course')}
-          style={{
-            background: 'rgba(255,255,255,0.08)',
-            color: '#dbeafe',
-            border: '1px solid rgba(255,255,255,0.16)',
-            borderRadius: 999,
-            padding: '0.55rem 0.9rem',
-            cursor: 'pointer',
-            fontWeight: 700,
-          }}
-        >
-          ← Back to the course
-        </button>
-
-        <header style={{ textAlign: 'center', padding: '3rem 0 2rem' }}>
-
-          <h1
-            style={{
-              margin: 0,
-              fontSize: 'clamp(2.3rem, 7vw, 4.8rem)',
-              lineHeight: 0.95,
-              fontWeight: 700,
-            }}
-          >
-            Unlock the whole IELTS course.
-          </h1>
-
-          <p
-            style={{
-              maxWidth: 720,
-              margin: '1rem auto 0',
-              color: '#cbd5e1',
-              fontSize: '1.08rem',
-              lineHeight: 1.7,
-            }}
-          >
-            {playBilling
-              ? 'No application form. No waiting. Pay securely with Google Play, and your access activates straight away. Cancel any time in Google Play.'
-              : iosNoPurchase
-                ? 'IELTS Prime cannot be bought in the iPhone app yet. If your school gives you IELTS, you already have full access.'
-                : 'All 20 units, every vocabulary lesson, instant feedback on your Writing and Speaking, and a full mock test. Pay by card or by local transfer; your access opens as soon as the payment goes through.'}
-          </p>
-
-          {!isAuthenticated && !iosNoPurchase && (
-            <p style={{ margin: '1rem auto 0', color: '#93c5fd', fontWeight: 700 }}>
-              Sign in with Google to buy Prime — no school required.
-            </p>
-          )}
-
-          {statusMessage && (
-            <div
-              style={{
-                margin: '1.25rem auto 0',
-                maxWidth: 620,
-                background: 'rgba(34,197,94,0.12)',
-                border: '1px solid rgba(74,222,128,0.35)',
-                borderRadius: '1rem',
-                padding: '0.9rem 1rem',
-                color: '#bbf7d0',
-                fontWeight: 700,
-              }}
-            >
-              {statusMessage}
-            </div>
-          )}
-
-          {error && (
-            <div
-              style={{
-                margin: '1.25rem auto 0',
-                maxWidth: 620,
-                background: 'rgba(239,68,68,0.13)',
-                border: '1px solid rgba(248,113,113,0.45)',
-                borderRadius: '1rem',
-                padding: '0.9rem 1rem',
-                color: '#fecaca',
-                fontWeight: 700,
-              }}
-            >
-              {error}
-            </div>
-          )}
-        </header>
-
-        {showActiveAccessState ? (
-          <section
-            style={{
-              maxWidth: 820,
-              margin: '0 auto 2rem',
-              background: 'linear-gradient(180deg, rgba(30,64,175,0.94), rgba(15,23,42,0.96))',
-              border: '1px solid rgba(96,165,250,0.6)',
-              borderRadius: '1.35rem',
-              padding: '2rem',
-              textAlign: 'center',
-              boxShadow: '0 28px 80px rgba(2,6,23,0.35)',
-            }}
-          >
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                background: 'rgba(34,197,94,0.18)',
-                color: '#bbf7d0',
-                border: '1px solid rgba(74,222,128,0.45)',
-                borderRadius: 999,
-                padding: '0.45rem 0.85rem',
-                fontWeight: 700,
-                fontSize: '0.78rem',
-                letterSpacing: '0.08em',
-                textTransform: 'uppercase',
-                marginBottom: '1rem',
-              }}
-            >
-              IELTS Prime Active
-            </div>
-            <h2 style={{ margin: 0, fontSize: 'clamp(2rem, 5vw, 3.4rem)', lineHeight: 1, fontWeight: 700 }}>
-              You’re in. IELTS Prime is active.
-            </h2>
-            <p style={{ maxWidth: 620, margin: '1rem auto 1.5rem', color: '#dbeafe', fontSize: '1.05rem', lineHeight: 1.7 }}>
-              {activeAccessIsConfirmed
-                ? 'Your checkout was successful and your IELTS Prime access is ready.'
-                : 'Checkout received. We’re activating your access now, and you can refresh once if Prime does not appear immediately.'}
-            </p>
-            <div style={{ display: 'flex', justifyContent: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-              <button type="button" onClick={() => navigate('/ielts/course')} style={{ border: 'none', borderRadius: '0.85rem', padding: '0.9rem 1.15rem', background: 'linear-gradient(135deg, #22c55e, #16a34a)', color: '#052e16', fontWeight: 700, cursor: 'pointer' }}>Continue the course</button>
-              <button type="button" onClick={() => navigate('/ielts/account')} style={{ border: '1px solid rgba(191,219,254,0.45)', borderRadius: '0.85rem', padding: '0.9rem 1.15rem', background: 'rgba(255,255,255,0.08)', color: '#dbeafe', fontWeight: 700, cursor: 'pointer' }}>My account</button>
-            </div>
-            <p style={{ margin: '1.25rem 0 0', color: '#bfdbfe', fontSize: '0.9rem' }}>
-              If access does not appear immediately, refresh once or contact support.
-            </p>
-          </section>
-        ) : iosNoPurchase ? null : (
-        <section
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-            gap: '1rem',
-            marginBottom: '2rem',
-          }}
-        >
-          {plans.map((plan) => (
-            <article
-              key={plan.id}
-              style={{
-                position: 'relative',
-                background:
-                  plan.badge === 'Most popular'
-                    ? 'linear-gradient(180deg, rgba(30,64,175,0.96), rgba(15,23,42,0.96))'
-                    : 'rgba(255,255,255,0.08)',
-                border:
-                  plan.badge === 'Most popular'
-                    ? '1px solid rgba(96,165,250,0.75)'
-                    : '1px solid rgba(255,255,255,0.15)',
-                borderRadius: '1.25rem',
-                padding: '1.35rem',
-                boxShadow: '0 24px 70px rgba(2,6,23,0.35)',
-              }}
-            >
-              {plan.badge && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: 14,
-                    right: 14,
-                    background: '#22c55e',
-                    color: '#052e16',
-                    borderRadius: 999,
-                    padding: '0.28rem 0.62rem',
-                    fontWeight: 700,
-                    fontSize: '0.7rem',
-                  }}
-                >
-                  {plan.badge}
-                </div>
-              )}
-
-              <h2 style={{ margin: '0 0 0.7rem', fontSize: '1.35rem', fontWeight: 700 }}>
-                {plan.name}
-              </h2>
-
-              {playBilling ? (
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.65rem', marginBottom: '1rem' }}>
-                  <span style={{ fontSize: '2.1rem', fontWeight: 700, color: '#fef3c7' }}>
-                    {storePrices.find((p) => p.plan === plan.id)?.priceString ?? formatPrice(plan.discountedPrice)}
-                  </span>
-                  <span style={{ color: '#cbd5e1', fontWeight: 700 }}>{plan.period}</span>
-                </div>
-              ) : (
-                <>
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'baseline',
-                      gap: '0.65rem',
-                      marginBottom: '1rem',
-                    }}
-                  >
-                    <span style={{ fontSize: '2.35rem', fontWeight: 700, color: '#fef3c7' }}>
-                      {formatPrice(plan.discountedPrice)}
-                    </span>
-                    <span style={{ color: '#cbd5e1', fontWeight: 700 }}>{plan.period}</span>
-                  </div>
-
-                </>
-              )}
-
-              <ul
-                style={{
-                  listStyle: 'none',
-                  padding: 0,
-                  margin: '0 0 1.25rem',
-                  display: 'grid',
-                  gap: '0.55rem',
-                  color: '#dbeafe',
-                }}
-              >
-                {plan.features.map((feature) => (
-                  <li key={feature}>✓ {feature}</li>
-                ))}
-              </ul>
-
-              <button
-                type="button"
-                onClick={() => handleCheckout(plan.id)}
-                disabled={Boolean(checkoutPlan) || googleLoading}
-                style={{
-                  width: '100%',
-                  border: 'none',
-                  borderRadius: '0.85rem',
-                  padding: '0.9rem 1rem',
-                  background: 'linear-gradient(135deg, #22c55e, #16a34a)',
-                  color: '#052e16',
-                  fontWeight: 700,
-                  cursor: checkoutPlan || googleLoading ? 'wait' : 'pointer',
-                  opacity: checkoutPlan || googleLoading ? 0.75 : 1,
-                }}
-              >
-                {checkoutPlan === plan.id
-                  ? (playBilling ? 'Opening Google Play…' : 'Opening secure checkout…')
-                  : googleLoading
-                    ? 'Connecting to Google…'
-                    : isAuthenticated
-                      ? (playBilling ? 'Subscribe with Google Play' : 'Pay by card')
-                      : 'Sign in with Google to continue'}
-              </button>
-            </article>
-          ))}
-        </section>
-        )}
-
-        {/* Local transfer (MBank, O!Dengi, Elsom) on the web only: store apps must use their own billing. */}
-        {isAuthenticated && !isPrimeUser && !playBilling && !iosNoPurchase && (
-          <IeltsLocalPayment onSubmitted={() => trackIeltsFunnelEvent('checkout_started', { user_type: userType, checkout_surface: 'local_transfer' })} />
-        )}
-
-        <section
-          style={{
-            background: 'rgba(15,23,42,0.72)',
-            border: '1px solid rgba(255,255,255,0.13)',
-            borderRadius: '1.25rem',
-            padding: '1.25rem',
-            marginBottom: '2rem',
-          }}
-        >
-          <h2 style={{ margin: '0 0 0.8rem', fontWeight: 700 }}>What you get with Prime</h2>
-
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-              gap: '0.75rem',
-              color: '#cbd5e1',
-            }}
-          >
-            <div><b style={{ color: '#fff' }}>All 20 course units</b><br />Lessons with Reading, Listening, Writing and Speaking practice.</div>
-            <div><b style={{ color: '#fff' }}>All 6 vocabulary lessons</b><br />The words and phrases IELTS tests most.</div>
-            <div><b style={{ color: '#fff' }}>Instant feedback</b><br />On your Writing and Speaking, against the four IELTS criteria.</div>
-            <div><b style={{ color: '#fff' }}>A full mock test</b><br />Listening, Reading and Writing against the clock.</div>
+      <div className={'ipr-page' + (ready && canBuy ? ' has-dock' : '') + (transferOpen ? ' is-transfer' : '')}>
+        {!ready ? (
+          <div className="ipr-cols" aria-busy="true" aria-label="Loading your plan">
+            <div className="ipr-skeleton ipr-skeleton--tall" />
+            <div className="ipr-side"><div className="ipr-skeleton" /><div className="ipr-skeleton" /><div className="ipr-skeleton" /></div>
           </div>
-        </section>
+        ) : schoolSeat ? (
+          <div className="ipr-cols ipr-cols--single">
+            <section className="ipr-active" aria-labelledby="ipr-active-title">
+              <span className="ipr-seal" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></span>
+              <p className="ipr-chip">From your school</p>
+              <h2 id="ipr-active-title">Your school gives you full IELTS access.</h2>
+              <p>You do not need Prime. There is nothing to pay.</p>
+              <div className="ipr-row">
+                <button type="button" className="ic-btn ic-btn--primary" onClick={() => navigate('/ielts/course')}>Continue the course</button>
+              </div>
+            </section>
+          </div>
+        ) : showActiveAccessState ? (
+          <div className="ipr-cols ipr-cols--single">
+            <section className={'ipr-active' + (activeAccessIsConfirmed ? '' : ' is-waiting')} aria-labelledby="ipr-active-title" aria-live="polite">
+              <span className="ipr-seal" aria-hidden="true">
+                {activeAccessIsConfirmed
+                  ? <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+                  : <span className="ipr-spinner" />}
+              </span>
+              <p className="ipr-chip">{activeAccessIsConfirmed ? 'IELTS Prime Active' : 'Payment received'}</p>
+              <h2 id="ipr-active-title">{activeAccessIsConfirmed ? 'You’re in. IELTS Prime is active.' : 'Activating your Prime access…'}</h2>
+              <p>
+                {activeAccessIsConfirmed
+                  ? 'The whole course is open: every unit, every vocabulary lesson, instant feedback and the full mock test.'
+                  : 'This usually takes a few seconds. This page checks by itself; if Prime does not appear, refresh once or contact support.'}
+              </p>
+              <div className="ipr-row">
+                <button type="button" className="ic-btn ic-btn--primary" onClick={() => navigate('/ielts/course')}>Continue the course</button>
+                <button type="button" className="ic-btn ipr-btn-quiet" onClick={() => navigate('/ielts/account')}>My account</button>
+              </div>
+              {!playBilling && !iosNoPurchase && isPrimeUser && manageUrl && (
+                <a className="ipr-link" href={manageUrl} target="_blank" rel="noreferrer">Manage or cancel your subscription</a>
+              )}
+              {playBilling && isPrimeUser && subscriptionProvider === 'google_play' && (
+                <button type="button" className="ipr-link" onClick={() => void openPlaySubscriptions()}>Manage your subscription in Google Play</button>
+              )}
+              {error && <p className="ipr-error" role="alert">{error}</p>}
+            </section>
+            {benefits}
+          </div>
+        ) : (
+          <div className={'ipr-cols' + (iosNoPurchase ? ' ipr-cols--single' : '')}>
+            {benefits}
 
-        {playBilling && isAuthenticated && (
-          <section style={{ textAlign: 'center', marginBottom: '2rem', display: 'flex', gap: '1.25rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-            {!isPrimeUser && (
-              <button
-                type="button"
-                onClick={handleRestore}
-                disabled={restoring}
-                style={{ background: 'none', border: 'none', color: '#bfdbfe', fontWeight: 700, cursor: 'pointer', textDecoration: 'underline' }}
-              >
-                {restoring ? 'Checking Google Play…' : 'Restore purchase'}
-              </button>
-            )}
-            {isPrimeUser && subscriptionProvider === 'google_play' && (
-              <button
-                type="button"
-                onClick={() => void openPlaySubscriptions()}
-                style={{ background: 'none', border: 'none', color: '#bfdbfe', fontWeight: 700, cursor: 'pointer', textDecoration: 'underline' }}
-              >
-                Manage your subscription in Google Play
-              </button>
-            )}
-          </section>
-        )}
+            {!iosNoPurchase && (
+              <div className="ipr-side">
+                <fieldset className="ipr-plans">
+                  <legend>Choose your plan</legend>
+                  {plans.map((plan) => (
+                    <label key={plan.id} className={'ipr-plan' + (selectedPlan === plan.id ? ' is-on' : '')}>
+                      <input type="radio" name="ipr-plan" value={plan.id} checked={selectedPlan === plan.id} onChange={() => setSelectedPlan(plan.id)} disabled={busy} />
+                      <span className="ipr-radio" aria-hidden="true" />
+                      <span className="ipr-plan-main">
+                        <span className="ipr-plan-name">{plan.name}{plan.badge && <em>{plan.badge}</em>}</span>
+                        <span className="ipr-plan-note">{plan.note}</span>
+                      </span>
+                      <span className="ipr-plan-price">
+                        <b>{shownPrice(plan)}</b>
+                        <span>{plan.period}</span>
+                        {!playBilling && plan.months > 1 && <span className="ipr-plan-month">{perMonth(plan)} a month</span>}
+                      </span>
+                    </label>
+                  ))}
+                </fieldset>
 
-        {!playBilling && !iosNoPurchase && isPrimeUser && manageUrl && (
-          <section style={{ textAlign: 'center', marginBottom: '2rem' }}>
-            <a
-              href={manageUrl}
-              target="_blank"
-              rel="noreferrer"
-              style={{ color: '#bfdbfe', fontWeight: 700 }}
-            >
-              Manage or cancel your subscription
-            </a>
-          </section>
+                <div className="ipr-dock">
+                  {statusMessage && <p className="ipr-status" role="status">{statusMessage}</p>}
+                  {error && <p className="ipr-error" role="alert">{error}</p>}
+                  <button type="button" className="ic-btn ic-btn--primary ic-btn--block ipr-pay" onClick={() => handleCheckout(chosen.id)} disabled={busy} aria-busy={busy}>
+                    {payLabel}
+                  </button>
+                  <p className="ipr-terms">
+                    {!isAuthenticated
+                      ? 'Sign in with Google to buy Prime — no school required.'
+                      : playBilling
+                        ? `${chosen.name}: charged ${chosen.period} until you cancel in Google Play.`
+                        : `${chosen.name}: ${formatPrice(chosen.price)} ${chosen.period} until you cancel. Cancel any time from My account.`}
+                  </p>
+                </div>
+
+                {/* Local transfer (MBank, O!Dengi, Elsom) on the web only: store apps must use their own billing. */}
+                {isAuthenticated && !isPrimeUser && !playBilling && (
+                  <IeltsLocalPayment onOpenChange={setTransferOpen} onSubmitted={() => trackIeltsFunnelEvent('checkout_started', { user_type: userType, checkout_surface: 'local_transfer' })} />
+                )}
+
+                {playBilling && isAuthenticated && (
+                  <button type="button" className="ipr-link" onClick={handleRestore} disabled={restoring}>
+                    {restoring ? 'Checking Google Play…' : 'Restore purchase'}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         )}
       </div>
-    </div>
+    </IeltsStudentShell>
   );
 };
 

@@ -1,7 +1,7 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.35.0
+**Version:** 1.36.0
 **Effective date:** 2026-12-29\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
@@ -439,6 +439,19 @@ Owner request after a worst-behaviour test of the Speaking practice mock (2026-1
 ### 14.40 Revision record — 1.27.2 (2026-12-10)
 
 Owner question about one student's progress page (2026-12-09), findings confirmed the same day. Section 13.17 student view: mock sections join the Listening and Reading cards, one paper sitting is one column, and the two counters are reworded (Diagnostic Bible 2.8.4 section 15.1A). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
+### 14.53 Revision record — 1.36.0 (2026-12-29)
+
+Stage 2, the Prime page, under the owner's go-ahead ("Go ahead", 2026-12-29), the owner's earlier decisions (plain prices, no discount; exact unlock list) and the every-case rule of 1.34.1.
+
+- **The Prime page is rebuilt in the student shell** (`IeltsPrime.tsx`, `ielts-prime.css`, prefix `ipr-`; the local-transfer block uses `ipl-`). No inline styles and no emoji remain on the page or in the local-transfer block. Payment logic (card checkout, Google Play, restore, local transfer, the iPhone rule) is unchanged.
+- **One choice, one button.** The three plans are one radio group; the 3-month plan is chosen at the start (or the plan in the link). One button carries the action and the price of the chosen plan ("Pay by card · $34.50"). On a phone it stays at the bottom of the screen; while the local-transfer form is open it returns to the page, so it never covers the form.
+- **Plain prices.** Each plan shows what is charged and how often. Plans longer than a month also show the same price as one month's worth ($34.50 over 3 months is $11.50 a month; $99.50 over 12 is $8.29), which is arithmetic, not a discount. Google Play prices come from the store and show no per-month figure.
+- **The pass.** What Prime opens is one dark card with a gold edge, with the exact four items of 1.31.0 and nothing more.
+- **Honest states.** The page waits for the account before showing prices. A learner with a school seat is told the school gives full access and there is nothing to pay (before, they were told their checkout was successful). After a payment the page says it is activating and checks by itself; once active it says what is open, with the way to manage or cancel. The line under the button says what is charged, how often, and how to cancel.
+- **Checked in every state** at 390 and 1366 px: signed out; free; free without local transfer; transfer form open; transfer being checked; transfer not found; yearly chosen; card checkout failing; payment received; Prime by card; Prime without a subscription record; school seat; Android app free and Prime; iPhone app free and Prime.
+- The local-transfer example name is now "Имя и фамилия".
+- **Not tested**: a real card payment, a real Google Play purchase, a real phone.
 
 ### 14.52 Revision record — 1.35.0 (2026-12-29)
 
