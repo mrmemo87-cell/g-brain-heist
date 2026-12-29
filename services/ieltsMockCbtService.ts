@@ -80,6 +80,8 @@ export interface MockAttemptSummary {
   reading: number | null;
   writing_reviewed: boolean;
   writing_tasks?: MockWritingTaskStatus[];
+  /** The open section's timer has ended; opening it hands in what was saved. */
+  time_over?: boolean;
 }
 
 /** A Writing task of a rewrite, checked in the ordinary Writing review. The band is the teacher's, sent only once finalized. */

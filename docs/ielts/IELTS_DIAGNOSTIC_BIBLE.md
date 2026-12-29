@@ -1,8 +1,8 @@
 # Brains Heist IELTS Diagnostic Bible
 
 **Status:** LOCKED CANONICAL CONTRACT  
-**Version:** 2.10.0\
-**Effective date:** 2026-12-21\
+**Version:** 2.11.0\
+**Effective date:** 2026-12-29\
 **Scope:** Every Brains Heist IELTS diagnostic, screener, baseline assessment, band estimate, readiness estimate, result interpretation, weakness/strength conclusion, recommendation, school report, scoring service, AI evaluation prompt, question bank, audio asset, attempt table, RPC, migration, analytics event, and related UI.  
 **Audience:** Human developers, Codex/ChatGPT/Claude/other AI agents, content authors, reviewers, school pilot operators, and future maintainers.
 
@@ -1576,6 +1576,8 @@ The default student dashboard centres on:
 
 Choose the primary action from the student's actual state: recover pending work, continue an active task, view newly shared feedback, complete an agreed practice step, gather missing evidence or await review. Do not start duplicate attempts, silently overwrite work or automatically play assessment audio.
 
+**A check with blank answers is done (2.11.0).** A submitted Listening or Reading starting check with at least one answer counts as completed in the student's own progress (Home, Journey, the check cards), so nobody is left at “3 of 4” with no way to finish. This is participation, not attainment and not confidence: the raw score, the number of items answered, the scoring run, the confidence and every teacher or school view are unchanged, and the student's card says **Some questions unanswered**. A check submitted with no answers at all, or whose conditions need a teacher's review, does not count. Repeating the same form stays practice.
+
 Keep broad skill coverage visible without equating “completed four checks” with a full baseline or an IELTS band. A separately attributed low-confidence teacher range may be shared only after section 9.4 passes; completion alone must never generate it. For independent students, show only supported review/practice routes; never invent an allocated school teacher. Respect entitlement and reviewed-content availability.
 
 ### 15B.2 Feedback that students can act on
@@ -2267,6 +2269,18 @@ The owner requested consistent course Bibles and preparation of Lesson 2 after t
 Affected components to review: teacher lesson packs, course inventory, intake/catch-up and planning sheets, future school-scoped lesson library and report handoff. No migration, live release, change to existing attempts/reviews, or capacity claim follows. Lesson 2 content remains a private review draft until its exact-version gates pass.
 
 ---
+
+### 22.38 Revision record — v2.11.0 (2026-12-29)
+
+**Authority.** Owner approval 2026-12-29 (10:05 Asia/Bishkek) of the recommendation that a starting check with blank answers counts as done, marked “some questions unanswered”, after a click-through as a student.
+
+**What changed.** Section 15B.1 gains “A check with blank answers is done”. In the same change, a finished assignment in Journey links only to the review of that assignment's own work (it matched any reviewed work of the same skill before), and a computer mock section whose timer has ended says so before the student opens it.
+
+**What did not change.** Scores, items answered, scoring runs, confidence, bands, learning states, automatic targeted practice, teacher and school views, reports, and the rule that a repeat is practice. Scoring impact: none.
+
+**Live picture on 2026-12-29 (read-only).** 52 marked checks from 26 students: 16 with some blanks, 6 with no answers, 5 fully answered but flagged for their conditions.
+
+**Implementation.** `startingPointCompleted`, `studentCoverageLabel`; `rpc_ielts_student_journey_entitlement_internal` and `rpc_ielts_mock_cbt_home` (migration `20261229100000_ielts_student_feedback_link_and_mock_time_over.sql`). Remaining limitation: a check that was empty or flagged still needs a teacher to arrange a fresh one.
 
 ### 22.37 Revision record — v2.10.0 (2026-12-21)
 

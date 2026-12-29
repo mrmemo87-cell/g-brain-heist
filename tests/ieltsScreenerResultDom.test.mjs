@@ -31,11 +31,11 @@ test('failed reads retry the same saved attempt; integrity flags remain visible'
 test('teacher without a current programme allocation returns to the teacher workspace',async()=>{const m=await mount('teacher',{schools:[]});try{await m.wait(()=>m.w.document.querySelector('a').textContent.includes('teacher workspace'));assert.equal(m.w.document.querySelector('a').getAttribute('href'),'/');assert.doesNotMatch(m.w.document.body.textContent,/My IELTS Journey/);}finally{m.close();}});
 
 test('empty and half-finished records explain missing evidence and retain original scores',async()=>{
- for(const [answered,score,label] of [[0,0,'No assessment evidence'],[6,5,'Incomplete evidence']]) {
+ for(const [answered,score,label] of [[0,0,'No answers saved'],[6,5,'Some questions unanswered']]) {
   const m=await mount('student',{answered,score});
   try{assert.match(m.w.document.querySelector('#isr-score-heading').textContent,new RegExp(label));
    assert.equal(m.w.document.querySelector('dd').textContent,`${score} / 12Marks recorded in this short check`);
-   assert.match(m.w.document.querySelector('.isr-next').textContent,/fresh check/);
+   assert.match(m.w.document.querySelector('.isr-next').textContent,answered?/This check is done.*not an independent check/:/fresh check/);
    assert.deepEqual(m.w.reads,['saved-attempt']);
   }finally{m.close();}
  }

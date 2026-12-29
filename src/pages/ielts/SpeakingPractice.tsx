@@ -643,7 +643,7 @@ const SpeakingPractice: React.FC = () => {
               <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
                 {task.follow_ups.questions.map((question, idx) => (
                   <li key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', color: '#475569', marginBottom: '0.375rem', fontSize: '0.875rem' }}>
-                    <span style={{ color: '#6366f1' }}>{idx + 1}.</span>
+                    <span style={{ color: '#6366f1', flexShrink: 0 }}>{idx + 1}.</span>
                     <span>{question}</span>
                   </li>
                 ))}

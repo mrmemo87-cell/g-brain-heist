@@ -167,6 +167,11 @@ const optionsFor = (skill: string, q: LearningQuestion) =>
   q.options ?? (skill === "reading" && q.answer_format !== "text" ? TFNG : undefined);
 
 /** Split "A an account" into a letter badge and its text; options without a leading letter show their label only. */
+/** A task Brains Heist chose has no source page and carries the server's plain reason (Diagnostic Bible 15H). */
+function chosenByBrainsHeist(detail: LearningDetail) {
+  return !detail.source_attempt_id && /^(Chosen from your|A fresh check after your) /.test(detail.reason ?? "");
+}
+
 function optionParts(value: string, label: string, chosen = false) {
   const lead = value.length <= 2 && label.startsWith(value + " ") ? label.slice(value.length + 1).trimStart() : null;
   const tick = <span className={"il-step-tick" + (chosen ? " is-on" : "")} aria-hidden="true">✓</span>;
@@ -221,7 +226,7 @@ export default function TargetedStepPlayer(p: TargetedStepPlayerProps) {
             <p>{detail.success_description}</p>
           </div>
           <p>{detail.instructions}</p>
-          {detail.reason && <p className="il-step-note"><strong>From your teacher:</strong> {detail.reason}</p>}
+          {detail.reason && <p className="il-step-note"><strong>{chosenByBrainsHeist(detail) ? 'Why this task:' : 'From your teacher:'}</strong> {detail.reason}</p>}
           <ul className="il-step-plan">
             {split.learn && <li>Learn the method with a worked example</li>}
             {skill === "listening" && <li>Listen to the recording</li>}

@@ -168,8 +168,10 @@ export function startingPointCompleted(
   return skill === 'speaking'
     ? data.results.speaking?.status === 'submitted'
     : skill === 'reading' || skill === 'listening'
+      // A submitted check with some blank answers is done (Diagnostic Bible 2.11.0, 15B.1): taking part, not attainment.
+      // One with no answers at all is not, because nothing was sampled.
       ? startingPointEntry(data, skill)?.status === 'completed'
-        && responseCoverage(data.results[skill]?.items_answered, data.results[skill]?.total) === 'complete'
+        && ['complete', 'partial'].includes(responseCoverage(data.results[skill]?.items_answered, data.results[skill]?.total))
         && !data.results[skill]?.conditions_need_review
       : startingPointEntry(data, skill)?.status === 'completed';
 }

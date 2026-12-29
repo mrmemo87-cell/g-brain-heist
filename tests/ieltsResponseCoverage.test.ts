@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { responseCoverage, coverageLabel, coverageNextStep } from '../services/ieltsResponseCoverage';
+import { responseCoverage, coverageLabel, studentCoverageLabel, coverageNextStep } from '../services/ieltsResponseCoverage';
 import { startingPointCompleted, journeyNextStep, type IeltsStartingPoint } from '../services/ieltsStartingPointService';
 import type { IeltsStudentJourney } from '../services/ieltsJourneyService';
 test('coverage distinguishes missing responses from incorrect answers and rejects impossible counts', () => {
@@ -20,8 +20,12 @@ const data = (answered: number | undefined, score = 0): IeltsStartingPoint => ({
     {code:'bh-listening-screener-a',title:'Listening',status:'ready',attempt_id:null,assignment_id:null,exam_event_id:'listening',duration_minutes:20,starts_at:''}],
   results:{reading:{attempt_id:'saved',occurred_at:'',conditions_need_review:false,raw_score:score,total:12,items_answered:answered}},
 });
-test('empty/partial/unknown results do not count as completed; zero attainment with full coverage does',()=>{
-  for (const count of [undefined,0,6]) assert.equal(startingPointCompleted(data(count), 'reading'),false);
+test('a check with some blanks is done (Bible 2.11.0); an empty or unknown one is not, and zero attainment is still done',()=>{
+  for (const count of [undefined,0]) assert.equal(startingPointCompleted(data(count), 'reading'),false);
+  assert.equal(startingPointCompleted(data(6), 'reading'),true);
+  assert.equal(studentCoverageLabel('partial'),'Some questions unanswered');
+  assert.equal(studentCoverageLabel('empty'),'No answers saved');
+  assert.equal(coverageLabel('partial'),'Incomplete evidence');
   assert.equal(startingPointCompleted(data(12), 'reading'),true);
   const flagged=data(12);flagged.results.reading!.conditions_need_review=true;
   assert.equal(startingPointCompleted(flagged,'reading'),false);

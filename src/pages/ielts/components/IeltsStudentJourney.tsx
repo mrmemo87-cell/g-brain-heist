@@ -1,4 +1,5 @@
 import React from 'react';
+import { cachedIeltsCourseState } from '../../../../services/ieltsCourseService';
 import { useNavigate } from 'react-router-dom';
 import {
   journeyNextStep,
@@ -60,7 +61,9 @@ export default function IeltsStudentJourney({
   const reviews = (['writing', 'speaking'] as const).filter(
     (s) => startingPoint.results[s]?.review,
   );
-  const selfPacedMissing = (['listening', 'reading'] as const).find((s) => !startingPointCompleted(startingPoint, s) && !startingPoint.results[s]);
+  const courseState = cachedIeltsCourseState();
+  const courseStarted = !courseState || courseState.units_completed > 0 || courseState.units.some((u) => u.lesson_viewed);
+  const feedbackCount = reviews.length + (practiceReviews?.length ?? 0) + journey.teacher_feedback.length;
   // Home and Journey must name the same next step. A starting check that is open or timed out still comes first
   // (recover pending work); otherwise work the student already has comes before arranging a new check.
   const checkOpen = startingPointSkills.some((s) => s === 'speaking'
@@ -70,15 +73,15 @@ export default function IeltsStudentJourney({
     ? { title: workNext.title, description: workNext.detail, label: workNext.label, route: workNext.to }
     : !selfPaced
     ? journeyNextStep(startingPoint, journey)
-    : selfPacedMissing
-      ? { title: `Your ${title(selfPacedMissing)} starting point`, description: 'Complete this short, automatically marked check to see where you are starting from.', label: 'Open check', route: startingPointRoute(selfPacedMissing) }
-      : { title: 'Keep going with the course', description: 'Your next unit has a short lesson and practice with Brains Heist feedback on Writing and Speaking.', label: 'Open the course', route: '/ielts/course' };
+    // Home puts the course first for learners without a school, so Journey says the same; the checks stay below, optional.
+    : { title: courseStarted ? 'Keep going with the course' : 'Start the course', description: courseStarted ? 'Your next unit has a short lesson and practice with Brains Heist feedback on Writing and Speaking.' : 'Unit 1 shows how IELTS works, with a short lesson and your first practice.', label: 'Open the course', route: '/ielts/course' };
   const continueTo = (route: string) => {
     if (!route.startsWith('#')) {
       navigate(route);
       return;
     }
     const heading = document.getElementById('teacher-feedback-heading');
+    heading?.closest('details')?.setAttribute('open', '');
     heading?.focus({ preventScroll: true });
     heading?.scrollIntoView({ block: 'start' });
   };
@@ -171,7 +174,8 @@ export default function IeltsStudentJourney({
         </button>
       </section>
       {allWork}
-      <SpeakingMockCard />
+      {/* School learners already have the mock in the list above; learners without a school keep their card. */}
+      {selfPaced && <SpeakingMockCard />}
       <IeltsCardGroup id="checks" title="Starting checks" count={`${completed} of ${visibleSkills.length}`} tone={completed === visibleSkills.length ? 'done' : 'todo'} defaultOpen={completed < visibleSkills.length}>
         <IeltsScreenerHub data={startingPoint} />
       </IeltsCardGroup>
@@ -180,18 +184,21 @@ export default function IeltsStudentJourney({
         aria-labelledby="teacher-feedback-heading"
         className="ij-feedback-section"
       >
-        <div className="ij-section-heading">
+        {/* Folded once there is feedback, so Journey stays short; new feedback is already named in the next step. */}
+        <details className="ij-panel isn-fold" open={feedbackCount === 0}>
+        <summary className="ij-section-heading">
           <div>
             <p className="ij-eyebrow">Read. Choose a focus. Practise.</p>
             <h2 id="teacher-feedback-heading" tabIndex={-1}>
               Teacher feedback
             </h2>
-            <p>
-              These comments refer to the saved task. They help you decide what
-              to do next.
-            </p>
           </div>
-        </div>
+          {feedbackCount > 0 && <span className="ij-status">{feedbackCount} {feedbackCount === 1 ? 'piece' : 'pieces'}</span>}
+        </summary>
+        <p>
+          These comments refer to the saved task. They help you decide what to
+          do next.
+        </p>
         {reviews.length ? (
           <div className="ij-two-columns">
             {reviews.map((skill) => {
@@ -304,6 +311,7 @@ export default function IeltsStudentJourney({
             ))}
           </details>
         )}
+        </details>
       </section>}
       {startingPoint.school_managed && <React.Suspense fallback={<p>Opening learning plans…</p>}><IeltsStudentLearningPlan /></React.Suspense>}
       <details aria-labelledby="learning-trail-heading" className="ij-panel isn-fold">
@@ -368,7 +376,10 @@ export default function IeltsStudentJourney({
             {journey.completed_practice.map((a) => (
               <div className="ij-observation" key={a.assignment_id}>
                 <h3>{a.title}</h3>
-                <p>Practice completed · {date(a.completed_at)}</p>
+                <p>
+                  Practice completed · {date(a.completed_at)}
+                  {a.feedback_status === 'awaiting_feedback' && !selfPaced && ' · Waiting for your teacher'}
+                </p>
                 {a.objective_result_link && (
                   <button
                     type="button"
@@ -431,7 +442,7 @@ export default function IeltsStudentJourney({
           <p>
             {selfPaced
               ? 'Fresh tasks on the same area, done some weeks apart, show real change. Repeating these'
-              : 'Your teacher will compare fresh tasks that assess the same area under suitable conditions, then check again later. Repeating these'}
+              : 'Your teacher will compare fresh tasks that assess the same area under suitable conditions, then check again later. Repeating these'}{' '}
             screeners or correcting the same essay is useful practice, but does
             not prove independent improvement.
           </p>

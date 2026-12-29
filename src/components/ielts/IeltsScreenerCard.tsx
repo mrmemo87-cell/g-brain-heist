@@ -1,4 +1,4 @@
-import { responseCoverage, coverageLabel } from '../../../services/ieltsResponseCoverage';
+import { responseCoverage, studentCoverageLabel } from '../../../services/ieltsResponseCoverage';
 import React from 'react';
 import type { IeltsScreenerEntry } from '../../../services/ieltsScreenerLaunchService';
 import {
@@ -34,7 +34,7 @@ export const IeltsScreenerCard: React.FC<CardProps> = ({
   const expired = entry?.status === 'expired';
   const productive = skill === 'writing' || speaking;
   const coverage = responseCoverage(evidence?.items_answered, evidence?.total);
-  const needsEvidence = completed && !productive && coverage !== 'complete';
+  const needsEvidence = completed && !productive && coverage !== 'complete' && coverage !== 'partial';
   const discoveryRoute = startingPointRoute(skill);
   const savedRoute = evidence
     ? startingPointRoute(skill, evidence)
@@ -50,7 +50,7 @@ export const IeltsScreenerCard: React.FC<CardProps> = ({
       ? evidence?.review
         ? 'Feedback ready'
         : 'Awaiting review'
-      : coverageLabel(coverage)
+      : studentCoverageLabel(coverage)
     : resume
       ? 'In progress'
       : expired
@@ -137,6 +137,8 @@ export const IeltsScreenerCard: React.FC<CardProps> = ({
               : 'Your work is saved. Your teacher will share feedback after review.'
             : needsEvidence
               ? 'This record needs teacher review and a fresh check. Missing responses do not show inability. Complete the other available screeners meanwhile.'
+              : coverage === 'partial'
+              ? 'This check is done. Blank answers do not show what you can do.'
               : resultPending
               ? 'Your answers are saved. Your result is not available yet.'
               : 'Your answers are saved. Open your record to see the result.'

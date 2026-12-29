@@ -1,8 +1,8 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.29.0
-**Effective date:** 2026-12-21\
+**Version:** 1.30.0
+**Effective date:** 2026-12-29\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
 
@@ -341,7 +341,7 @@ Owner request (2026-11-22): teacher pages "are in several areas and not clearly 
 - A Speaking practice mock a teacher gave is work like any other, so the student sees it where they look for work, not only on Journey:
   - **Home:** a not-started mock is in **New for you** and counts as new work; a started one is in **Pick up where you left off**. Home never says "All caught up" while a mock is waiting.
   - **Assignments and Targeted (1.23.1):** one "Speaking practice mock" group at the top, **folded closed by default**, counting what is still to do ("1 to do", or "N finished" when none is open); inside, open mocks first, then finished ones.
-  - **Journey** keeps its card.
+  - **Journey (1.30.0):** the mock is in the “All your work” list; the separate card is shown only to learners without a school.
 - The card uses the student work card: chip New / In progress / Finished / Checked, kicker "Speaking · practice mock", the mock's title, "About 15 minutes · recorded examiner · not an official IELTS test", and one action: **Start the mock →** or **Continue the mock →**.
 - If the mock check fails, Home and Assignments still show all other work.
 - **All groups folded (1.23.2).** On Assignments and Targeted every group (Speaking practice mock, To do, Feedback ready, Waiting for your teacher, Finished, Closed) starts folded closed with its count in the heading, so the student sees the whole page at a glance. A set opened from Home ("?assignment=") opens the group that holds it. Home is unchanged.
@@ -383,7 +383,7 @@ Every rule below applies to both kinds unless it names one. A first sitting read
 
 - **Home.** Under the greeting, one card: "Your next step · …", the title of that piece of work, one line of detail and one action. It is chosen from the student's real work in this order: a started Speaking practice mock, a started task or assignment (soonest due first), teacher feedback not opened yet, new work (soonest due date first, then the mock, an assignment, a targeted task), a starting check the student can open alone, the next unlocked course unit, then "Your teacher is checking N pieces of work" or "You are up to date". When other work is also waiting it adds "Then N more things below". It shows no card while work is loading or when the targeted read failed.
 - **Course card.** The "Your route to IELTS" card sits under the next step and reuses the same course read. It is left out when the course is itself the next step.
-- **Journey.** "Your next step" names the same piece of work as Home when the student has started work, unopened feedback or new work. A starting check that is open or timed out still comes first. Learners without a school keep their own next step.
+- **Journey.** "Your next step" names the same piece of work as Home when the student has started work, unopened feedback or new work. A starting check that is open or timed out still comes first. Learners without a school (1.30.0) see the course as the next step on both pages; their optional checks stay below it.
 - **All your work.** Under Journey's next step: one row per kind of work the student has (Course, Assignments from your teacher, Targeted tasks, Tasks waiting for your starting checks, Speaking practice mock, and from 1.28.1 Mock tests: open to start, started, finished), each with counts by true state and one action to its tab. A kind the student does not have is not listed. Sent work reads "sent, waiting for your teacher", never done or complete. No marks, bands or judgments appear in this list.
 - **Unchanged.** Groups on Assignments and Targeted stay folded closed (13.14, 1.23.2). The rest of Home and Journey is unchanged.
 - **Words.** Never band, score, level, improving or ready in the next step or the list.
@@ -439,6 +439,19 @@ Owner request after a worst-behaviour test of the Speaking practice mock (2026-1
 ### 14.40 Revision record — 1.27.2 (2026-12-10)
 
 Owner question about one student's progress page (2026-12-09), findings confirmed the same day. Section 13.17 student view: mock sections join the Listening and Reading cards, one paper sitting is one column, and the two counters are reworded (Diagnostic Bible 2.8.4 section 15.1A). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
+### 14.46 Revision record — 1.30.0 (2026-12-29)
+
+Owner approval (2026-12-29) after a click-through as a student.
+
+- **Home** never says “all caught up” while its next step asks the student to start a check or a course unit. “Explore other practice tools” appears only when the school has extra practice switched on.
+- **Journey.** “Teacher feedback” is folded with a count once there is feedback, and opens when the next step points to it.
+- **Assignments.** A task title keeps at least 14rem or takes its own line; it is never squeezed beside its button.
+- **Targeted.** The page lead reads “Short tasks chosen from your own results.” Inside a task Brains Heist chose, the reason is titled “Why this task”.
+- **Writing check feedback.** A student sees “Your essay and feedback” and goes back to My journey. The teacher bar, “All essays” and the review desk wording are for reviewers only.
+- **Mock tests.** When the open section's time has ended the course card says “Your mock test time is over” and leads to the mock list, whose button reads “Hand in what you saved”, with one line saying only saved answers count.
+- **Starting checks.** A check with blanks reads “Some questions unanswered” (Diagnostic Bible 2.11.0).
+- **Speaking mock.** “← IELTS home” on every screen before the sound and microphone checks; never during the test.
 
 ### 14.45 Revision record — 1.29.0 (2026-12-21)
 
