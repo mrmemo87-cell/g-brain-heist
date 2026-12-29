@@ -136,8 +136,6 @@ test('step 2: the four practice pages are translated and their test material sta
   assert.match(read('src/i18n/ielts/IeltsLocaleContext.tsx'), /ENGLISH_CONTENT = \{ lang: 'en', dir: 'ltr', translate: 'no' \}/);
   assert.match(read('src/components/ielts/reading/IeltsReadingTask.tsx'), /className="rd-passage ielts-passage notranslate" \{\.\.\.ENGLISH_CONTENT\}/);
   assert.match(read('src/components/ielts/writing/IeltsWritingTask.tsx'), /lang="en"\s+dir="ltr"\s+value=\{answer\}/);
-  // The feedback on the learner's English is English, and so is its card until it is rebuilt.
-  assert.match(read('src/components/ielts/IeltsPracticeAiFeedback.tsx'), /<section aria-labelledby="practice-ai-feedback" lang="en" dir="ltr"/);
   // The words of the test itself are never translated.
   assert.match(read('src/components/ielts/reading/IeltsReadingTask.tsx'), /const TRUE_FALSE_LABEL = 'True · False · Not given';/);
   // The light module must not pull in the app's language provider.
@@ -149,4 +147,34 @@ test('counts are written so that no language needs plural forms', () => {
   assert.equal(ieltsTranslate('ru', '{correct} right. {wrong} to look at.', { correct: 3, wrong: 3 }), 'Верно: 3. Нужно разобрать: 3.');
   assert.equal(ieltsTranslate('en', 'Unanswered questions: {n}.', { n: 1 }), 'Unanswered questions: 1.');
   assert.equal(ieltsTranslate('ru', 'All {total} right.', { total: 6 }), 'Всё верно: 6 из 6.');
+});
+
+test('the feedback card: labels follow the page, the feedback itself stays English, the teacher card stays English', () => {
+  const card = read('src/components/ielts/IeltsPracticeAiFeedback.tsx');
+  assert.match(card, /const locale: IeltsLocale = mode === 'teacher' \? ENGLISH_ONLY : pageLocale;/);
+  assert.match(card, /<p className="pf-comment" \{\.\.\.ENGLISH_CONTENT\}>\{c\.comment\}<\/p>/);
+  assert.match(card, /<h3 \{\.\.\.ENGLISH_CONTENT\}>\{criterionLabel\[key\] \?\? key\}<\/h3>/);
+  assert.match(card, /<span \{\.\.\.ENGLISH_CONTENT\}>\{fields\.next_step\}<\/span>/);
+  assert.doesNotMatch(card, /[\u{1F300}-\u{1FAFF}\u{270D}]/u, 'no emoji on the card');
+  // Governed labels (Diagnostic Bible 10.5, 10.6, 10.9, interface language 2.11.1): translated, never softened.
+  const official = { ru: /не официальный результат IELTS/i, ar: /ليست نتيجة IELTS رسمية|ولا نتيجة IELTS رسمية/ };
+  for (const key of Object.keys(ieltsMessages).filter((k) => /not an official IELTS result/i.test(k))) {
+    const value = (ieltsMessages as Record<string, { ru: string; ar: string }>)[key];
+    assert.match(value.ru, official.ru, `Russian drops "not an official IELTS result": ${key}`);
+    assert.match(value.ar, official.ar, `Arabic drops "not an official IELTS result": ${key}`);
+  }
+  assert.ok(Object.keys(ieltsMessages).filter((k) => /not an official IELTS result/i.test(k)).length >= 6);
+  assert.match(ieltsTranslate('ru', 'AI practice feedback — your teacher may adjust it'), /учитель может его изменить/);
+  assert.match(ieltsTranslate('ar', 'AI practice feedback — your teacher may adjust it'), /قد يعدّلها معلّمك/);
+  // A score range is one left-to-right unit in Arabic: 5.5–6.5, never 6.5–5.5.
+  assert.equal(ieltsTranslate('ar', 'Likely range {range}', { range: '5.5–6.5' }), 'النطاق المرجّح \u20665.5–6.5\u2069');
+  // Every message the feedback service can show a learner is translated.
+  const service = read('services/ieltsPracticeFeedback.ts');
+  const known = new Set(Object.keys(ieltsMessages));
+  for (const message of ["You have used today's feedback for this skill. Try again tomorrow; your work is saved.", 'Feedback is already being prepared. Wait a moment and try again.', 'This response is too short for useful feedback. It needs at least 50 words, or at least 15 seconds of speaking.', 'Feedback is not available for this task.', 'Please sign in again to get feedback.', 'Your recording could not be prepared. Try again.', 'Feedback could not be prepared right now. Your writing is saved; try again later.', 'Feedback could not be prepared right now. Your recording is saved; try again later.', 'Feedback could not load.', 'This browser could not prepare your recording for feedback. Try Chrome or Safari.']) {
+    assert.ok(service.includes(message.replace("'", "\\'")) || service.includes(message), `the service no longer says: ${message}`);
+    assert.ok(known.has(message), `not translated: ${message}`);
+  }
+  const bible = read('docs/ielts/IELTS_DIAGNOSTIC_BIBLE.md');
+  assert.match(bible, /\*\*Interface language \(2\.11\.1\)\.\*\*/);
 });

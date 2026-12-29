@@ -1,7 +1,7 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.38.0
+**Version:** 1.39.0
 **Effective date:** 2026-12-29\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
@@ -439,6 +439,17 @@ Owner request after a worst-behaviour test of the Speaking practice mock (2026-1
 ### 14.40 Revision record — 1.27.2 (2026-12-10)
 
 Owner question about one student's progress page (2026-12-09), findings confirmed the same day. Section 13.17 student view: mock sections join the Listening and Reading cards, one paper sitting is one column, and the two counters are reworded (Diagnostic Bible 2.8.4 section 15.1A). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
+### 14.56 Revision record — 1.39.0 (2026-12-30)
+
+Stage 2, the feedback card, under the owner's approval of the order ("امشي بالمقترح", 2026-12-30): the feedback card first, then Home and Course rebuilt and translated together, then the remaining learner pages, and only then the language choice opens.
+
+- **The learner's feedback card follows the page language** (English, Russian, Arabic): its title and labels, the working and "get feedback" states, the estimated band, the criterion estimates, the small print and the messages of the feedback service. The governed labels are translated under Diagnostic Bible 2.11.1.
+- **The feedback itself stays English and reads left to right**: comments, quotes from the learner's work, actions, the next step, the transcript, the essay with highlights and corrections, and the names of the IELTS criteria.
+- **The teacher's card stays English** on every page.
+- **No emoji** on the card: the microphone, pen and compass are drawn icons.
+- **Checked** in three languages at 390 and 1366 px for Writing and Speaking: no feedback yet, feedback that could not be prepared, feedback ready for a self-paced learner, ready and waiting for the teacher, and ready and checked by the teacher.
+- **Not tested**: feedback on a real essay or recording; a real phone.
 
 ### 14.55 Revision record — 1.38.0 (2026-12-30)
 
