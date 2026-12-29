@@ -16,6 +16,7 @@ import { downloadOwnRecording } from '../../../services/ieltsPracticeFeedback';
 import { ieltsCourseUnitRoute, readIeltsCourseUnitFromSearch } from '../../../services/ieltsCourseService';
 import { stopBackgroundMusic, resumeBackgroundMusic } from '../../../services/audioService';
 import { buildSpeakingAttemptPayload } from '../../lib/ieltsPracticeScoring';
+import { speakingPracticeLimits } from '../../lib/ieltsSpeakingPracticeLimits';
 import IeltsSpeakingTask, { IeltsSpeakingSkeleton, type SpeakingPhase } from '../../components/ielts/speaking/IeltsSpeakingTask';
 import IeltsWritingDone from '../../components/ielts/writing/IeltsWritingDone';
 
@@ -66,7 +67,6 @@ const SpeakingPractice: React.FC = () => {
   const [userTier, setUserTier] = useState('free');
   const isPrimeUser = isIeltsPrime({ tier: userTier });
 
-  const MAX_RECORDING_SECONDS = 600;
   
 
   const [assignmentProgress, setAssignmentProgress] = useState<IeltsPracticeAssignmentProgress | null>(null);
@@ -76,6 +76,7 @@ const SpeakingPractice: React.FC = () => {
   const chunksRef = useRef<Blob[]>([]);
   const preparationTimerRef = useRef<NodeJS.Timeout | null>(null);
   const recordingTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const recordedSecondsRef = useRef(0);
   const streamRef = useRef<MediaStream | null>(null);
 
   // Stop background music when entering IELTS Speaking practice
@@ -121,7 +122,10 @@ const SpeakingPractice: React.FC = () => {
 
   // Guided-practice completion means an actual non-empty recording, not an IELTS score.
   // Part 1 is short answers to several questions (about 15-20 seconds each), so it needs 1 minute, not 2.
-  const MIN_RECORDING_SECONDS = task?.practice_revision ? 1 : task?.part === 1 ? 60 : 120;
+  // One rule per part for every task, reviewed or not (src/lib/ieltsSpeakingPracticeLimits.ts).
+  const limits = speakingPracticeLimits(task?.part);
+  const MIN_RECORDING_SECONDS = limits.minSeconds;
+  const MAX_RECORDING_SECONDS = limits.maxSeconds;
 
   const submitMutation = useMutation({
     mutationFn: async (blob: Blob) => {
@@ -263,17 +267,18 @@ const SpeakingPractice: React.FC = () => {
       setIsPreparing(true);
       setPreparationTimeLeft(prepTime);
 
+      // Counted in a ref, so the recording is started exactly once when preparation ends.
+      let left = prepTime;
       preparationTimerRef.current = setInterval(() => {
-        setPreparationTimeLeft(prev => {
-          if (prev <= 1) {
-            if (preparationTimerRef.current) clearInterval(preparationTimerRef.current);
-            setIsPreparing(false);
-            // Auto-start recording when prep ends
-            startRecordingInternal();
-            return 0;
-          }
-          return prev - 1;
-        });
+        left -= 1;
+        setPreparationTimeLeft(Math.max(0, left));
+        if (left <= 0) {
+          if (preparationTimerRef.current) clearInterval(preparationTimerRef.current);
+          preparationTimerRef.current = null;
+          setIsPreparing(false);
+          // Auto-start recording when prep ends
+          startRecordingInternal();
+        }
       }, 1000);
     } else {
       startRecordingInternal();
@@ -320,24 +325,24 @@ const SpeakingPractice: React.FC = () => {
     setRecordingDuration(0);
 
     // Count-up timer for recording
+    // The count lives in a ref so the stop at the limit does not depend on a stale render.
+    recordedSecondsRef.current = 0;
     recordingTimerRef.current = setInterval(() => {
-      setRecordingDuration(prev => {
-        const next = prev + 1;
-        if (next >= MAX_RECORDING_SECONDS) {
-          stopRecording();
-          return MAX_RECORDING_SECONDS;
-        }
-        return next;
-      });
+      recordedSecondsRef.current = Math.min(recordedSecondsRef.current + 1, MAX_RECORDING_SECONDS);
+      setRecordingDuration(recordedSecondsRef.current);
+      if (recordedSecondsRef.current >= MAX_RECORDING_SECONDS) stopRecording();
     }, 1000);
   };
 
   const stopRecording = () => {
-    if (mediaRecorderRef.current && isRecording) {
-      mediaRecorderRef.current.stop();
+    // Ask the recorder itself: the timer calls this from an older render, where isRecording is still false.
+    const recorder = mediaRecorderRef.current;
+    if (recorder && recorder.state !== 'inactive') {
+      recorder.stop();
       setIsRecording(false);
       if (recordingTimerRef.current) {
         clearInterval(recordingTimerRef.current);
+        recordingTimerRef.current = null;
       }
     }
   };
@@ -404,7 +409,7 @@ const SpeakingPractice: React.FC = () => {
         onNext={() => navigate(exitRoute)}
         stats={[
           { label: 'Your recording', value: formatTime(recordingDuration) },
-          ...(MIN_RECORDING_SECONDS >= 10 ? [{ label: 'Minimum recording required', value: minimumRecordingLabel }] : []),
+          { label: 'Minimum recording required', value: minimumRecordingLabel },
         ]}
         response={null}
         wordCount={0}
@@ -456,6 +461,7 @@ const SpeakingPractice: React.FC = () => {
       recorded={recordingDuration}
       maxSeconds={MAX_RECORDING_SECONDS}
       minSeconds={MIN_RECORDING_SECONDS}
+      stopsAsInExam={limits.stopsAsInExam}
       clock={formatTime}
       onStart={() => { if (!hasStarted) void startPractice(); }}
       onStop={stopRecording}

@@ -22,7 +22,7 @@ test('a take is never lost with one tap, and the numbers are the task’s own',(
  assert.match(task,/if \(redoArmed\) \{ setRedoArmed\(false\); onRedo\(\); \} else setRedoArmed\(true\);/);assert.match(task,/Tap again to delete this take/);
  assert.match(page,/`Record at least \$\{minimumRecordingLabel\} to \$\{assignmentContext\.isAssignedPractice \? 'complete this assignment' : 'hand in'\}\.`/);
  assert.doesNotMatch(page,/Record at least 2:00/);
- assert.match(task,/const showMin = minSeconds >= 10;/);
+ assert.doesNotMatch(task,/showMin/,'every task shows its minimum');assert.match(task,/Stops, as in the exam, at/);
  assert.match(page,/const submitDisabled = submitMutation\.isPending \|\| !isSubmissionEligible;/);
 });
 test('controls are large enough and motion stops when asked',()=>{

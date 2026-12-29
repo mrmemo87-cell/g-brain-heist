@@ -20,6 +20,8 @@ type Props = {
   recorded: number;
   maxSeconds: number;
   minSeconds: number;
+  /** Part 2: the recording stops at the exam's own two-minute limit. */
+  stopsAsInExam: boolean;
   clock: (seconds: number) => string;
   onStart: () => void;
   onStop: () => void;
@@ -50,14 +52,12 @@ const TIPS = [
  * whole recording: start, the preparation countdown, the live recording, then listen back and hand in.
  */
 export default function IeltsSpeakingTask(props: Props) {
-  const { kicker, title, scope, prompt, cuePoints, questions, questionsHeading, phase, prepSeconds, prepLabel, prepLeft, recorded, maxSeconds, minSeconds, clock, onStart, onStop, onRedo, onSubmit, submitDisabled, submitting, submitLabel, playback, micError, submitError, notes = [], exitLabel, onExit } = props;
+  const { kicker, title, scope, prompt, cuePoints, questions, questionsHeading, phase, prepSeconds, prepLabel, prepLeft, recorded, maxSeconds, minSeconds, stopsAsInExam, clock, onStart, onStop, onRedo, onSubmit, submitDisabled, submitting, submitLabel, playback, micError, submitError, notes = [], exitLabel, onExit } = props;
   const [redoArmed, setRedoArmed] = useState(false);
   const prepShare = prepSeconds > 0 ? Math.min(1, (prepSeconds - prepLeft) / prepSeconds) : 0;
   const recShare = maxSeconds > 0 ? Math.min(1, recorded / maxSeconds) : 0;
   const minShare = maxSeconds > 0 ? Math.min(1, minSeconds / maxSeconds) : 0;
   const reachedMin = recorded >= minSeconds;
-  // A reviewed task has no real minimum (one second): showing "0:01" would only confuse.
-  const showMin = minSeconds >= 10;
 
   // Recording again throws the first take away, so it needs a second tap within a few seconds.
   useEffect(() => {
@@ -95,8 +95,8 @@ export default function IeltsSpeakingTask(props: Props) {
         </article>
         <dl className="spk-times">
           {prepSeconds > 0 && <div><dt>{prepLabel}</dt><dd>{clock(prepSeconds)}</dd></div>}
-          <div><dt>Speaking time, up to</dt><dd>{clock(maxSeconds)}</dd></div>
-          {showMin && <div><dt>Minimum recording required</dt><dd>{clock(minSeconds)}</dd></div>}
+          <div><dt>Speak for at least</dt><dd>{clock(minSeconds)}</dd></div>
+          <div><dt>{stopsAsInExam ? 'Stops, as in the exam, at' : 'Speaking time, up to'}</dt><dd>{clock(maxSeconds)}</dd></div>
         </dl>
         {notes.map((note) => <p key={note} className="spk-note">{note}</p>)}
         <details className="spk-tips">
@@ -130,8 +130,8 @@ export default function IeltsSpeakingTask(props: Props) {
           <div className="spk-live">
             <p className="spk-live-label"><i className="spk-dot" aria-hidden="true" />Recording in Progress</p>
             <p className="spk-live-time" role="timer" aria-live="off" aria-label={`Recorded ${clock(recorded)}`}>{clock(recorded)}</p>
-            <div className={'spk-track spk-track--rec' + (reachedMin ? ' is-reached' : '')}><span style={{ width: `${recShare * 100}%` }} />{showMin && <i style={{ left: `${minShare * 100}%` }} aria-hidden="true" />}</div>
-            <p className="spk-live-msg">Speak now! Recording will stop automatically at {clock(maxSeconds)}. {!showMin ? '' : reachedMin ? 'Minimum reached.' : `Minimum recording required: ${clock(minSeconds)}`}</p>
+            <div className={'spk-track spk-track--rec' + (reachedMin ? ' is-reached' : '')}><span style={{ width: `${recShare * 100}%` }} /><i style={{ left: `${minShare * 100}%` }} aria-hidden="true" /></div>
+            <p className="spk-live-msg">Speak now! Recording will stop automatically at {clock(maxSeconds)}{stopsAsInExam ? ', as in the exam' : ''}. {reachedMin ? 'Minimum reached.' : `Minimum recording required: ${clock(minSeconds)}`}</p>
             <button type="button" className="spk-stop" onClick={onStop}><i aria-hidden="true" />Stop recording</button>
           </div>
         )}
@@ -139,7 +139,7 @@ export default function IeltsSpeakingTask(props: Props) {
           <div className="spk-done">
             <p className="spk-done-head"><b>Your Recording</b><span>Duration: {clock(recorded)}</span></p>
             {playback}
-            <p className="spk-done-rule">{showMin ? `Minimum ${clock(minSeconds)} required • Max ${clock(maxSeconds)}` : `Max ${clock(maxSeconds)}`}</p>
+            <p className="spk-done-rule">Minimum {clock(minSeconds)} required • Max {clock(maxSeconds)}</p>
             {submitError && <p className="spk-error" role="alert">{submitError}</p>}
             <div className="spk-actions">
               <button type="button" className={'rd-btn rd-btn--ghost' + (redoArmed ? ' spk-armed' : '')} onClick={() => { if (redoArmed) { setRedoArmed(false); onRedo(); } else setRedoArmed(true); }} disabled={submitting}>

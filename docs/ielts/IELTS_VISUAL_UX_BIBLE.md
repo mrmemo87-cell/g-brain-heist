@@ -448,9 +448,18 @@ Stage 2, fourth page, under the owner's go-ahead ("Ok", 2026-12-29) and the ever
 - **Cue card and dock.** The task is a paper card that scrolls: the prompt, "You should say", then the questions (for Part 2 only after the long turn, as before). One navy dock at the bottom carries the whole recording: a gold microphone button; the preparation countdown; the live recording (the dock turns dark red, with a blinking dot, a large timer, a line with a marker at the minimum, and Stop); then listen back, Re-record and Submit.
 - **No one-tap loss.** Re-record needs a second tap within four seconds.
 - **The microphone.** A refused or missing microphone shows a message in the dock with how to allow it, in place of a browser alert that froze the page. A second tap on Start while the permission question is open does nothing.
-- **Honest numbers.** The hand-in button names the real minimum for the task (it always said 2:00) and says "to hand in" outside assignments. A reviewed task, whose minimum is one second, shows no minimum at all.
+- **One length rule for every task (owner instruction, 2026-12-29: "evaluate what's best for the app and the students and make it generalized for all tasks").** `speakingPracticeLimits(part)` is the only source, for reviewed and unreviewed tasks alike:
+
+  | Part | At least | Stops at | Why |
+  |---|---|---|---|
+  | 1 | 1:00 | 3:00 | A main question and follow-ups, 2 or 3 sentences each |
+  | 2 | 1:00 | 2:00 | The long turn: IELTS asks for one to two minutes and stops the candidate at two |
+  | 3 | 2:00 | 5:00 | A discussion with longer answers to several questions |
+
+  Before this, four reviewed tasks accepted a one-second recording (too short for the feedback service, which needs 15 seconds, so the learner handed in and got nothing back), Part 2 demanded 2:00 (the exam's maximum, so a good 1:30 answer could not be handed in), and every task recorded for up to 10:00. The hand-in button names the task's real minimum (it always said 2:00) and says "to hand in" outside assignments.
+- **The limit really stops the recording.** The stop at the limit was called from an older render in which the page did not yet know it was recording, so nothing happened: the clock froze at the limit while the microphone kept recording. The stop now asks the recorder itself. The preparation countdown and the recording clock no longer start or stop anything from inside a state update, so the recording starts exactly once when preparation ends (in development it started twice and the clock ran at double speed).
 - **After hand-in**: the shared tick header with one next step, teacher feedback notice, the practice feedback card, and the recording's length.
-- **Unchanged**: how recording, preparation, the minimum and maximum, upload, assignment completion and feedback work.
+- **Unchanged**: how recording, preparation, upload, assignment completion and feedback work.
 - **Class names.** The new pages' classes no longer share any name with older style files: result `rdr-`, Writing `wrp-`, Speaking `spk-` (they were `rr-`, `wr-`, `sp-`, which the teacher review result, the Writing review and the Speaking pilot already used, so each could restyle the other inside one visit). `tests/ieltsPracticeClassNames.test.mjs` keeps it so.
 - **Acceptance.** `tests/ieltsSpeakingRedesignDom.test.mjs`. All 13 reachable Speaking tasks opened at 390 and 1366 px with a test microphone: start, preparation (one full 60-second countdown to automatic recording), record, stop, listen back, the two-tap Re-record, one hand-in, and a refused microphone. All Reading (11), Listening (6) and Writing (11) tasks re-run after the rename. Not checked: a real microphone on a phone, and feedback on a real recording.
 
