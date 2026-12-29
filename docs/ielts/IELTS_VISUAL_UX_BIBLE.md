@@ -1,7 +1,7 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.34.0
+**Version:** 1.34.1
 **Effective date:** 2026-12-29\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
@@ -439,6 +439,16 @@ Owner request after a worst-behaviour test of the Speaking practice mock (2026-1
 ### 14.40 Revision record — 1.27.2 (2026-12-10)
 
 Owner question about one student's progress page (2026-12-09), findings confirmed the same day. Section 13.17 student view: mock sections join the Listening and Reading cards, one paper sitting is one column, and the two counters are reworded (Diagnostic Bible 2.8.4 section 15.1A). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
+### 14.51 Revision record — 1.34.1 (2026-12-29)
+
+Owner instruction (2026-12-29): do not leave variants unchecked. Every Reading set, Listening set and Writing task a learner can reach (11, 6 and 11) was opened on the new pages at 390 and 1366 px, each question answered and each result opened, with an automatic check of every screen for sideways scrolling, off-screen parts, cut text and small touch targets. Three small corrections came out of it:
+
+- The Reading sheet handle is 44 px tall (was 34).
+- A long Writing task fades out at the bottom of its card, so it visibly continues, and the card may take half the screen.
+- The proof finder reads explanations that quote two places joined by "..." and uses the first part it finds.
+
+**Rule from now on:** a rebuilt page is checked against every reachable task of its skill, at both widths, before it is offered for approval.
 
 ### 14.50 Revision record — 1.34.0 (2026-12-29)
 
