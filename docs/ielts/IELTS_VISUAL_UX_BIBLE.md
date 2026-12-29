@@ -1,7 +1,7 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.31.0
+**Version:** 1.32.0
 **Effective date:** 2026-12-29\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
@@ -439,6 +439,20 @@ Owner request after a worst-behaviour test of the Speaking practice mock (2026-1
 ### 14.40 Revision record — 1.27.2 (2026-12-10)
 
 Owner question about one student's progress page (2026-12-09), findings confirmed the same day. Section 13.17 student view: mock sections join the Listening and Reading cards, one paper sitting is one column, and the two counters are reworded (Diagnostic Bible 2.8.4 section 15.1A). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
+### 14.48 Revision record — 1.32.0 (2026-12-29)
+
+Owner approval (2026-12-29) of three design directions for Reading on a phone ("all are necessary"): evidence hunt, question lens, result that teaches. Stage 2, first page.
+
+- **Reading practice is rebuilt in one shared look** (`IeltsReadingTask`, `IeltsReadingResult`, `ielts-reading.css`): warm paper ground, navy ink, serif passage, the product's sans for everything else. No inline styles and no emoji remain on the page.
+- **The passage stays; the question rides on a sheet.** On a phone the question, its answers and the Back / Next buttons sit on a sheet at the bottom. A handle folds it to one line so the whole passage can be read, and it opens again on the next question. From 900 px the passage and the question sit side by side and nothing folds.
+- **Prove it.** Every sentence of the passage can be tapped (or chosen with Enter or Space) to mark it as the proof for the current question; it turns highlighter yellow. Marking is optional, never blocks Next or Hand in, is kept on the page only, and is never sent or scored.
+- **Progress** is a row of segments, one per question: blue when answered, orange and taller for the current one; each is a button to that question. An "Aa" button cycles three passage text sizes and remembers the choice on the device.
+- **Hand in.** Blanks are named before hand-in for every learner, with "There is no penalty for a guess in IELTS" for unassigned practice. While answers are marked the button shows a moving band and "Marking your answers…". Loading shows the page's own shape in grey, not a logo.
+- **Result.** A navy header holds a gold ring with the raw score, a one-line headline ("4 right. 2 to look at."), the governed line that it is not a readiness band, and one gold button to the next step. Below: a strip of green and orange segments, then one card per mistake with the learner's answer, the right answer, the proving sentence from the passage in highlighter yellow, whether the learner had marked that sentence, and where it is. The first mistake is open; the others open with "Show me why". Right answers are folded. Assigned work still shows no answers here. The canned "Personalized Improvement Plan" and the three notices are removed.
+- **Proof sentences are found, not authored.** They are matched from the explanation the database returns after hand-in. Where an explanation quotes nothing from the passage (Not Given, main-idea questions), no sentence is claimed.
+- **Motion** is limited to what the learner touches (option, proof highlight, segment, sheet, ring) and is off under "reduce motion".
+- **Acceptance.** `tests/ieltsReadingRedesignDom.test.mjs`, `tests/ieltsReadingEvidence.test.ts`. Rendered checks: sample data at 390 and 1366 px.
 
 ### 14.47 Revision record — 1.31.0 (2026-12-29)
 
