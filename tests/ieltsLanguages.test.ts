@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { ieltsMessages } from '../src/i18n/ielts/messages.js';
 import { ieltsIsolate, ieltsTranslate, ieltsTranslateKnown } from '../src/i18n/ielts/translate.js';
-import { IELTS_LANGUAGE_CHOICE_OPEN, IELTS_LEARNER_ROUTE_LOCK, isIeltsLearnerRoute } from '../src/i18n/ielts/routes.js';
+import { IELTS_LANGUAGE_CHOICE_OPEN, IELTS_LEARNER_ROUTE_LOCK, isIeltsLearnerPath, isIeltsLearnerRoute } from '../src/i18n/ielts/routes.js';
 
 const read = (file: string) => fs.readFileSync(file, 'utf8');
 const placeholders = (text: string) => [...new Set(text.match(/\{(\w+)\}/g) ?? [])].sort().join(',');
@@ -177,4 +177,22 @@ test('the feedback card: labels follow the page, the feedback itself stays Engli
   }
   const bible = read('docs/ielts/IELTS_DIAGNOSTIC_BIBLE.md');
   assert.match(bible, /\*\*Interface language \(2\.11\.1\)\.\*\*/);
+});
+
+test('Arabic layout rules never reach an English IELTS page', () => {
+  // The app's outer layer is dir="rtl" whenever Arabic is chosen, also around IELTS pages that are still English.
+  // A rule written as [dir="rtl"] .x therefore mirrored those pages (the tab marker sat on the wrong tab and the
+  // back arrow pointed the wrong way). Rules must be tied to a translated page instead.
+  for (const file of fs.readdirSync('src/styles').filter((name) => /^ielts-.*\.css$/.test(name))) {
+    const css = read(`src/styles/${file}`).replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.doesNotMatch(css, /\[dir=["']?rtl["']?\]/, `${file} has a rule tied to dir="rtl" alone`);
+  }
+  assert.match(read('src/styles/ielts-student-shell.css'), /\[data-ielts-language="ar"\] \.isn-indicator \{/);
+  assert.match(read('src/i18n/ielts/IeltsLocaleContext.tsx'), /'data-ielts-language': locale\.language/);
+});
+
+test('dates on an English IELTS page are English, whatever language is chosen', () => {
+  for (const path of ['/ielts', '/ielts/course', '/ielts/course/3', '/ielts/practice/assigned', '/ielts/reading/30', '/ielts/exam/abc']) assert.equal(isIeltsLearnerPath(path), true, path);
+  for (const path of ['/', '/ielts-prep', '/ielts/reviews', '/ielts/reviews/writing/abc', '/ielts/programme', '/ielts/exam/abc/monitor', '/ielts/mocks/marking']) assert.equal(isIeltsLearnerPath(path), false, path);
+  assert.match(read('src/utils/displayDate.ts'), /isIeltsLearnerPath\(window\.location\.pathname\)\) return 'en-GB';/);
 });

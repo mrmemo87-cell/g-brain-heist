@@ -37,5 +37,5 @@
 .ia-language { min-height: 48px; padding: .5rem .4rem; border-radius: 14px; border: 2px solid #dbe3f0; background: #fff; color: #0f172a; font: inherit; font-weight: 700; cursor: pointer; transition: border-color .18s, background .18s; }
 .ia-language.is-on { border-color: #1746B0; background: #eff4ff; color: #1e3a8a; }
 .ia-language:focus-visible { outline: 3px solid rgba(23,70,176,.35); outline-offset: 2px; }
-[dir="rtl"] .ia-kicker { letter-spacing: 0; }
-[dir="rtl"] .ia-kicker { font-size: .84rem; }
+[data-ielts-language="ar"] .ia-kicker { letter-spacing: 0; }
+[data-ielts-language="ar"] .ia-kicker { font-size: .84rem; }

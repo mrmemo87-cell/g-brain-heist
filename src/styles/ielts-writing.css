@@ -66,6 +66,6 @@
 }
 
 /* Arabic: the essay itself is English and typed left to right; only the hint before the first word follows the page. */
-[dir="rtl"] .wrp-editor:placeholder-shown { direction: rtl; text-align: right; }
-[dir="rtl"] .wrp-kicker { letter-spacing: 0; }
-[dir="rtl"] .wrp-stats dd { text-align: right; }
+[data-ielts-language="ar"] .wrp-editor:placeholder-shown { direction: rtl; text-align: right; }
+[data-ielts-language="ar"] .wrp-kicker { letter-spacing: 0; }
+[data-ielts-language="ar"] .wrp-stats dd { text-align: right; }

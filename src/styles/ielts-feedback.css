@@ -84,8 +84,8 @@
 
 /* Arabic (IELTS Visual & UX Bible 1.39.0): the card follows the page; the feedback text, quotes, criterion names,
    transcript and essay are English and keep reading left to right. */
-[dir="rtl"] .pf-arrow { display: inline-block; transform: scaleX(-1); }
-[dir="rtl"] .pf-eyebrow, [dir="rtl"] .pf-band-label, [dir="rtl"] .pf-estimate small { letter-spacing: 0; }
+[data-ielts-language="ar"] .pf-arrow { display: inline-block; transform: scaleX(-1); }
+[data-ielts-language="ar"] .pf-eyebrow, [data-ielts-language="ar"] .pf-band-label, [data-ielts-language="ar"] .pf-estimate small { letter-spacing: 0; }
 .pf-panel [lang="en"] { text-align: left; }
-[dir="rtl"] .pf-action strong { display: inline-block; margin-bottom: .4rem; }
-[dir="rtl"] .pf-action [lang="en"], [dir="rtl"] .pf-next [lang="en"] { display: block; }
+[data-ielts-language="ar"] .pf-action strong { display: inline-block; margin-bottom: .4rem; }
+[data-ielts-language="ar"] .pf-action [lang="en"], [data-ielts-language="ar"] .pf-next [lang="en"] { display: block; }
