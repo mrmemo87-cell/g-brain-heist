@@ -1,4 +1,4 @@
-import { responseCoverage, coverageLabel, coverageNextStep } from '../../../services/ieltsResponseCoverage';
+import { responseCoverage, coverageLabel, studentCoverageLabel, coverageNextStep } from '../../../services/ieltsResponseCoverage';
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { fetchIeltsDiagnosticResult, type IeltsDiagnosticResult } from '../../../services/ieltsDiagnosticEvidenceService';
@@ -61,7 +61,7 @@ export default function IeltsGovernedScreenerResult() {
       : !result ? <section className="ix-panel" role="status">Opening saved evidence…</section>
       : <>
         <section className="ix-panel isr-evidence" aria-labelledby="isr-score-heading">
-          <div className="isr-evidence-header"><h2 id="isr-score-heading">{coverage === 'complete' ? 'Starting evidence' : coverageLabel(coverage)}</h2><span className="ix-status">Short check · More evidence needed</span></div>
+          <div className="isr-evidence-header"><h2 id="isr-score-heading">{coverage === 'complete' ? 'Starting evidence' : back.staff ? coverageLabel(coverage) : studentCoverageLabel(coverage)}</h2><span className="ix-status">Short check · More evidence needed</span></div>
           <dl className="isr-metrics">
             <div className="isr-score"><dt>Screener score</dt><dd>{result.raw_score} <span>/ {result.marks_possible}</span><small>Marks recorded in this short check</small></dd></div>
             <div><dt>Items answered</dt><dd>{result.confidence.items_answered} <span>/ {result.confidence.items_possible}</span><small>Response coverage</small></dd></div>

@@ -460,6 +460,7 @@ export default function IeltsSpeakingMock() {
   const shell = (body: React.ReactNode, label = "") => (
     <main className="sm-page" aria-labelledby="sm-title">
       <header className="sm-header">
+        {["loading", "error", "list", "intro", "consent"].includes(screen) && <a className="sm-back" href="/ielts" onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); navigate("/ielts"); }}>← IELTS home</a>}
         <p className="sm-labels"><span>Speaking practice mock</span><span>Recorded examiner</span><span>Not an official IELTS test</span></p>
         {label && <p className="sm-part">{label}</p>}
       </header>

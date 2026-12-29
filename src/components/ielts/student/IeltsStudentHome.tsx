@@ -20,6 +20,7 @@ import { supabase } from '../../../../services/supabaseClient';
 import { cachedIeltsCourseState, fetchIeltsCourseState, type IeltsCourseState } from '../../../../services/ieltsCourseService';
 import IeltsCourseEntryCard from '../IeltsCourseEntryCard';
 import { pickIeltsNextStep, type NextStepCheck } from './ieltsNextStep';
+import { resolveIeltsExtraPracticeAccess } from '../../../../services/ieltsExtraPracticeAccessService';
 
 const greeting = () => {
   const h = new Date().getHours();
@@ -45,6 +46,13 @@ export default function IeltsStudentHome() {
   useEffect(() => {
     let active = true;
     fetchIeltsCourseState().then((c) => { if (active) setCourse(c); }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
+  // The link to other practice tools is shown only when the school has them switched on; it used to open a page without any.
+  const [extraTools, setExtraTools] = useState(false);
+  useEffect(() => {
+    let active = true;
+    resolveIeltsExtraPracticeAccess().then((a) => { if (active) setExtraTools(a.enabled === true); }).catch(() => undefined);
     return () => { active = false; };
   }, []);
   // Greet the student by their real first name, not their username.
@@ -85,14 +93,6 @@ export default function IeltsStudentHome() {
   const checksDone = point ? startingPointSkills.filter((s) => startingPointCompleted(point, s)).length : 4;
   const firstName = (realName ?? point?.student_name)?.split(/\s+/)[0];
   const today = new Date().toLocaleDateString(displayDateLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
-  const summary = loading
-    ? 'Checking what is new for you…'
-    : newCount + goingCount + feedback.length === 0
-      ? work.waiting > 0
-        ? `${plural(work.waiting, 'task unlocks', 'tasks unlock')} when you finish your starting checks.`
-        : 'You are all caught up. New work from your teachers will appear here.'
-      : [newCount && plural(newCount, 'new task', 'new tasks'), feedback.length && plural(feedback.length, 'piece of feedback', 'pieces of feedback'), goingCount && `${goingCount} to finish`]
-          .filter(Boolean).join(' · ');
   // One next step, chosen from the student's real work (Diagnostic Bible 15B.1). Only checks a student can open alone.
   const openCheck: NextStepCheck | null = point
     ? (['listening', 'reading', 'writing'] as const)
@@ -103,6 +103,19 @@ export default function IeltsStudentHome() {
     goingMocks, goingTasks, goingSets, targetedFeedback, practiceFeedback, newMocks, newSets, newTasks,
     openCheck, lockedByChecks: work.waiting, course, waitingReview: waiting.length,
   });
+  const summary = loading
+    ? 'Checking what is new for you…'
+    : newCount + goingCount + feedback.length === 0
+      ? work.waiting > 0
+        ? `${plural(work.waiting, 'task unlocks', 'tasks unlock')} when you finish your starting checks.`
+        // Never "all caught up" above a card that asks the student to start or carry on (UX Bible 1.30.0).
+        : next?.kind === 'checks'
+          ? (checksDone > 0 ? 'Your next starting check is below.' : 'Start with your first check below.')
+          : next?.kind === 'course'
+            ? (course && course.units_completed > 0 ? 'Carry on with your course below.' : 'Your first step is below.')
+            : 'You are all caught up. New work from your teachers will appear here.'
+      : [newCount && plural(newCount, 'new task', 'new tasks'), feedback.length && plural(feedback.length, 'piece of feedback', 'pieces of feedback'), goingCount && `${goingCount} to finish`]
+          .filter(Boolean).join(' · ');
   const others = Math.max(0, newCount + goingCount + feedback.length - (next && ['continue', 'feedback', 'start'].includes(next.kind) ? 1 : 0));
   let n = 0;
 
@@ -191,7 +204,7 @@ export default function IeltsStudentHome() {
         </section>
       )}
 
-      {!loading && !work.tasksError && newCount + goingCount + feedback.length === 0 && work.waiting === 0 && (
+      {!loading && !work.tasksError && newCount + goingCount + feedback.length === 0 && work.waiting === 0 && next?.kind !== 'checks' && next?.kind !== 'course' && (
         <section className="isn-caught-up" aria-label="All caught up">
           <span className="isn-check" aria-hidden="true">✓</span>
           <div>
@@ -213,7 +226,7 @@ export default function IeltsStudentHome() {
         <p className="isn-waiting"><IeltsWaitingDots /> {plural(waiting.length, 'submitted task is', 'submitted tasks are')} waiting for your teacher.</p>
       )}
 
-      <p className="isn-foot"><button type="button" className="ij-link" onClick={() => navigate('/ielts?view=library')}>Explore other practice tools →</button></p>
+      {extraTools && <p className="isn-foot"><button type="button" className="ij-link" onClick={() => navigate('/ielts?view=library')}>Explore other practice tools →</button></p>}
     </div>
   );
 }

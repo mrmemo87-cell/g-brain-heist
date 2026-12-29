@@ -38,11 +38,11 @@ export function IeltsMockCard() {
   const ready = entries.find((e) => e.available);
   const rewrite = ready?.kind === 'writing_rewrite' || ready?.kind === 'writing_mock';
   return (
-    <button type="button" className="mk-course-card" onClick={() => navigate(open ? ieltsMockAttemptRoute(open.id) : IELTS_MOCKS_ROUTE)}>
+    <button type="button" className="mk-course-card" onClick={() => navigate(open && !open.time_over ? ieltsMockAttemptRoute(open.id) : IELTS_MOCKS_ROUTE)}>
       <span className="mk-course-icon" aria-hidden="true">📝</span>
       <span className="mk-course-text">
-        <b>{open ? 'Continue your mock test' : rewrite ? ready.title : 'Full mock test'}</b>
-        <small>{open ? (open.section === 'done' ? 'Finishing up' : `${sectionLabel[open.section]} is next`)
+        <b>{open?.time_over ? 'Your mock test time is over' : open ? 'Continue your mock test' : rewrite ? ready.title : 'Full mock test'}</b>
+        <small>{open?.time_over ? 'Hand in what you saved' : open ? (open.section === 'done' ? 'Finishing up' : `${sectionLabel[open.section]} is next`)
           : rewrite ? 'Both Writing tasks on screen, 60 minutes' : 'Listening, Reading and Writing, like the real computer test'}</small>
       </span>
       <span className="mk-course-go" aria-hidden="true">→</span>
@@ -93,13 +93,14 @@ const IeltsMockHome: React.FC = () => {
                   <p className="mk-small">About {length} · {mockContentsLine(sections)}{e.kind === 'writing_rewrite' && e.practice ? ' · practice (no band range)' : ''}</p>
                 </div>
                 {open ? (
-                  <button type="button" className="mk-btn mk-btn--primary" onClick={() => navigate(ieltsMockAttemptRoute(open.id))}>Continue</button>
+                  <button type="button" className="mk-btn mk-btn--primary" onClick={() => navigate(ieltsMockAttemptRoute(open.id))}>{open.time_over ? 'Hand in what you saved' : 'Continue'}</button>
                 ) : e.available ? (
                   <button type="button" className="mk-btn mk-btn--primary" disabled={busy === e.code} onClick={() => { void begin(e.code); }}>
                     {busy === e.code ? 'Starting…' : done.length ? 'Take it again' : 'Start the test'}
                   </button>
                 ) : null}
               </div>
+              {open?.time_over && <p className="mk-note" style={{ marginTop: 12 }}>The time for {sectionLabel[open.section]} is over. When you hand it in, only the answers saved before the time ended count.</p>}
               {!open && e.available && (
                 <ul className="mk-checklist">
                   <li>Find a quiet place and allow about {length}.</li>

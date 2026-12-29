@@ -9,6 +9,9 @@
   box-sizing: border-box;
 }
 .sm-header { max-width: 640px; margin: 0 auto 16px; }
+/* Before the test starts there is always a way back; never during the test. */
+.sm-back { display: inline-flex; align-items: center; min-height: 44px; margin: 0 0 8px; color: var(--bh-ielts-primary, #1746b0); font-size: 16px; font-weight: 700; text-decoration: none; }
+.sm-back:hover { text-decoration: underline; }
 .sm-labels { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; font-size: 14px; font-weight: 600; }
 .sm-labels span {
   background: var(--bh-ielts-secondary, #eef3fa);
