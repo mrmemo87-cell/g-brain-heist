@@ -9,7 +9,6 @@ import {
 import { getIeltsFullAccess, getUserTier, isIeltsPrime } from '../../../services/ieltsService';
 import * as IELTSAuthService from '../../../services/ieltsAuthService';
 import { openPaddleCheckoutForTransaction } from '../../../services/paddleCheckoutClient';
-import IeltsLocalPayment from '../../components/ielts/IeltsLocalPayment';
 import IeltsStudentShell from '../../components/ielts/student/IeltsStudentShell';
 import { useIeltsLocale, withIeltsLocale } from '../../i18n/ielts/IeltsLocale';
 import type { IeltsMessageKey } from '../../i18n/ielts/messages';
@@ -104,7 +103,6 @@ const IeltsPrime: React.FC = () => {
   // The page waits for the account before showing prices, so nobody sees plans flash before "You're in".
   const [ready, setReady] = useState(false);
   const [schoolSeat, setSchoolSeat] = useState(false);
-  const [transferOpen, setTransferOpen] = useState(false);
   // Android app: Google Play Billing. iPhone app: no purchase until App Store billing exists.
   const playBilling = useMemo(() => usesPlayBilling(), []);
   const iosNoPurchase = useMemo(() => storeBillingUnavailable(), []);
@@ -407,9 +405,9 @@ const IeltsPrime: React.FC = () => {
         ? t('No application form. No waiting. Pay securely with Google Play, and your access activates straight away. Cancel any time in Google Play.')
         : iosNoPurchase
           ? t('IELTS Prime cannot be bought in the iPhone app yet. If your school gives you IELTS, you already have full access.')
-          : t('Pay by card or by local transfer. Your access opens as soon as the payment goes through.')}
+          : t('Pay by card in US dollars. Your access opens as soon as the payment goes through.')}
     >
-      <div className={'ipr-page' + (ready && canBuy ? ' has-dock' : '') + (transferOpen ? ' is-transfer' : '')}>
+      <div className={'ipr-page' + (ready && canBuy ? ' has-dock' : '')}>
         {!ready ? (
           <div className="ipr-cols" aria-busy="true" aria-label={t('Loading your plan')}>
             <div className="ipr-skeleton ipr-skeleton--tall" />
@@ -495,11 +493,6 @@ const IeltsPrime: React.FC = () => {
                         : t('{plan}: {price} {period} until you cancel. Cancel any time from My account.', { plan: t(chosen.name), price: formatPrice(chosen.price), period: t(chosen.period) })}
                   </p>
                 </div>
-
-                {/* Local transfer (MBank, O!Dengi, Elsom) on the web only: store apps must use their own billing. */}
-                {isAuthenticated && !isPrimeUser && !playBilling && (
-                  <IeltsLocalPayment onOpenChange={setTransferOpen} onSubmitted={() => trackIeltsFunnelEvent('checkout_started', { user_type: userType, checkout_surface: 'local_transfer' })} />
-                )}
 
                 {playBilling && isAuthenticated && (
                   <button type="button" className="ipr-link" onClick={handleRestore} disabled={restoring}>

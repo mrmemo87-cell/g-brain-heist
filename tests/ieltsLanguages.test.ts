@@ -11,7 +11,7 @@ const placeholders = (text: string) => (text.match(/\{(\w+)\}/g) ?? []).sort().j
 const entries = Object.entries(ieltsMessages) as [string, { ru: string; ar: string }][];
 
 test('every sentence exists in Russian and Arabic, with the same values put in', () => {
-  assert.ok(entries.length >= 150);
+  assert.ok(entries.length >= 130);
   for (const [en, { ru, ar }] of entries) {
     assert.ok(ru.trim() && ar.trim(), `empty translation: ${en}`);
     assert.equal(placeholders(ru), placeholders(en), `Russian values differ: ${en}`);
@@ -90,18 +90,24 @@ test('messages that come from the payment services are in the catalogue', () => 
     assert.ok(billing.includes(`'${message}'`), `the service no longer says: ${message}`);
     assert.ok(known.has(message), `not translated: ${message}`);
   }
-  // The transfer service answers in Russian; each of its sentences is the Russian of one catalogue entry.
-  const russian = new Set(entries.map(([, value]) => value.ru));
-  const transfer = read('services/ieltsLocalPaymentService.ts');
-  const sentences = [...transfer.matchAll(/: '([^']*[\u0400-\u04FF][^']*)'/g)].map((m) => m[1]);
-  assert.ok(sentences.length >= 7);
-  for (const sentence of sentences) assert.ok(russian.has(sentence), `transfer message not in the catalogue: ${sentence}`);
 });
 
-test('the local transfer block stays Russian on the English page and is Arabic on the Arabic page', async () => {
-  const source = read('src/components/ielts/IeltsLocalPayment.tsx');
-  assert.match(source, /pageLanguage === 'ar' \? 'ar' : 'ru'/);
-  assert.doesNotMatch(source, /[\u0400-\u04FF\u0600-\u06FF]/, 'its words live in the catalogue');
+test('one price everywhere: US dollars by card, no payment by transfer and no som prices', () => {
+  assert.equal(fs.existsSync('src/components/ielts/IeltsLocalPayment.tsx'), false);
+  const prime = read('src/pages/ielts/IeltsPrime.tsx');
+  assert.doesNotMatch(prime, /LocalPayment|local transfer|MBank/i);
+  assert.match(prime, /Pay by card in US dollars\. Your access opens as soon as the payment goes through\./);
+  for (const key of Object.keys(ieltsMessages)) assert.doesNotMatch(key, /transfer|som\b|MBank|Elsom|Dengi/i, `transfer wording left in the catalogue: ${key}`);
+  const landing = read('public/ielts-prep.html');
+  assert.doesNotMatch(landing, /MBank|сом<|в сомах|переводом/i, 'the landing page offers no transfer and no som prices');
+  assert.doesNotMatch(landing, /<s>\$\d+<\/s>/, 'no struck-through price on the landing page');
+  for (const price of ['$14.50', '$34.50', '$99.50']) {
+    assert.equal(landing.split(`<div class="price ru"><b>${price}</b>`).length, 2, `Russian landing price ${price}`);
+    assert.equal(landing.split(`<div class="price en"><b>${price}</b>`).length, 2, `English landing price ${price}`);
+  }
+  const emails = read('supabase/functions/ielts_learner_email_dispatcher/index.ts');
+  assert.match(emails, /const price = "\$14\.50 в месяц";/);
+  assert.doesNotMatch(emails, /переводом \$\{bank\}|около 1 270 сом/);
 });
 
 test('after deleting an account the learner sees a page that needs no sign-in', () => {
