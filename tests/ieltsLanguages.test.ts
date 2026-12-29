@@ -1,0 +1,111 @@
+// IELTS interface languages: English, Russian, Arabic (Visual & UX Bible 1.37.0).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { ieltsMessages } from '../src/i18n/ielts/messages.js';
+import { ieltsIsolate, ieltsTranslate, ieltsTranslateKnown } from '../src/i18n/ielts/translate.js';
+import { IELTS_LANGUAGE_CHOICE_OPEN, IELTS_LEARNER_ROUTE_LOCK, isIeltsLearnerRoute } from '../src/i18n/ielts/routes.js';
+
+const read = (file: string) => fs.readFileSync(file, 'utf8');
+const placeholders = (text: string) => (text.match(/\{(\w+)\}/g) ?? []).sort().join(',');
+const entries = Object.entries(ieltsMessages) as [string, { ru: string; ar: string }][];
+
+test('every sentence exists in Russian and Arabic, with the same values put in', () => {
+  assert.ok(entries.length >= 150);
+  for (const [en, { ru, ar }] of entries) {
+    assert.ok(ru.trim() && ar.trim(), `empty translation: ${en}`);
+    assert.equal(placeholders(ru), placeholders(en), `Russian values differ: ${en}`);
+    assert.equal(placeholders(ar), placeholders(en), `Arabic values differ: ${en}`);
+    assert.doesNotMatch(ru, /[\u0600-\u06FF]/, `Arabic letters in Russian: ${en}`);
+    assert.doesNotMatch(ar, /[\u0400-\u04FF]/, `Russian letters in Arabic: ${en}`);
+    assert.equal(ru, ru.trim()); assert.equal(ar, ar.trim());
+    // A sentence that ends in English ends in the translation too.
+    if (/[.?!…]$/.test(en) && !/ no\.$/.test(en)) { assert.match(ru, /[.?!…]$/, `Russian lost its ending: ${en}`); assert.match(ar, /[.؟!…]$/, `Arabic lost its ending: ${en}`); }
+  }
+});
+
+test('sentences longer than a label are really translated, not copied', () => {
+  for (const [en, { ru, ar }] of entries) {
+    if (en.split(' ').length < 3) continue;
+    assert.match(ru, /[\u0400-\u04FF]/, `not Russian: ${en}`);
+    assert.match(ar, /[\u0600-\u06FF]/, `not Arabic: ${en}`);
+  }
+});
+
+test('English is the sentence itself; an unknown message is shown as it came', () => {
+  assert.equal(ieltsTranslate('en', 'Pay by card'), 'Pay by card');
+  assert.equal(ieltsTranslate('ru', 'Pay by card'), 'Оплатить картой');
+  assert.equal(ieltsTranslate('ar', 'Pay by card'), 'ادفع بالبطاقة');
+  assert.equal(ieltsTranslateKnown('ru', 'Checkout failed with status 500'), 'Checkout failed with status 500');
+  assert.equal(ieltsTranslateKnown('ru', 'Purchase cancelled.'), 'Покупка отменена.');
+});
+
+test('in Arabic a price or a name stays in one piece; other languages are untouched', () => {
+  assert.equal(ieltsIsolate('ar', '$34.50'), '\u2066$34.50\u2069');
+  assert.equal(ieltsIsolate('ar', '3 أشهر'), '\u20683 أشهر\u2069');
+  assert.equal(ieltsIsolate('ru', '$34.50'), '$34.50');
+  assert.equal(ieltsIsolate('en', '$34.50'), '$34.50');
+  assert.equal(ieltsTranslate('ar', '{price} a month', { price: '$11.50' }), '\u2066$11.50\u2069 شهريًا');
+  assert.equal(ieltsTranslate('ru', '{price} a month', { price: '$11.50' }), '$11.50 в месяц');
+  assert.equal(ieltsTranslate('en', 'Renews on {date}.', { date: '29 March 2027' }), 'Renews on 29 March 2027.');
+});
+
+test('learner pages are never translated word by word; staff pages keep the portal translation', () => {
+  for (const path of ['/ielts', '/ielts/course', '/ielts/course/:unitId', '/ielts/reading/:setId', '/ielts/account', '/ielts/account/deleted', '/ielts/apply-prime', '/ielts/mocks', '/ielts/journey']) {
+    assert.equal(isIeltsLearnerRoute(path), true, path);
+  }
+  for (const path of ['/ielts/programme', '/ielts/admin', '/ielts/reviews', '/ielts/exams/manage', '/ielts/mocks/marking', '/', '/ielts-prep', undefined]) {
+    assert.equal(isIeltsLearnerRoute(path), false, String(path));
+  }
+  assert.deepEqual(IELTS_LEARNER_ROUTE_LOCK, { lang: 'en', dir: 'ltr', 'data-no-interface-translation': 'true' });
+  const index = read('index.tsx');
+  assert.match(index, /\{\.\.\.\(isIeltsLearnerRoute\(route\.path\) \? IELTS_LEARNER_ROUTE_LOCK : \{\}\)\}/);
+  const layer = read('src/components/AppLocalizationLayer.tsx');
+  assert.match(layer, /'\[data-no-interface-translation="true"\]'/, 'the page layer still honours the lock');
+  // Every staff route named in the lock list exists.
+  for (const path of read('src/i18n/ielts/routes.ts').match(/'\/ielts\/[^']+'/g) ?? []) assert.ok(index.includes(`path: ${path}`), `no such route: ${path}`);
+});
+
+test('the language choice stays closed until the main learner pages are translated', () => {
+  assert.equal(IELTS_LANGUAGE_CHOICE_OPEN, false);
+  assert.match(read('src/pages/ielts/IeltsAccount.tsx'), /\{languageChoice && <LanguageCard \/>\}/);
+});
+
+test('translated pages: Account, the page after deletion, and Prime', () => {
+  for (const file of ['src/pages/ielts/IeltsAccount.tsx', 'src/pages/ielts/IeltsAccountDeleted.tsx', 'src/pages/ielts/IeltsPrime.tsx']) {
+    const source = read(file);
+    assert.match(source, /export default withIeltsLocale\(/, file);
+    // No sentence is left as plain text between tags.
+    const bare = (source.match(/>\s*[A-Z][a-z]+(?: [A-Za-z’',.]+){1,}\s*</g) ?? []).filter((m) => !/IELTS Prime|Brains Heist/.test(m));
+    assert.deepEqual(bare, [], `${file} has untranslated text`);
+  }
+  const shell = read('src/components/ielts/student/IeltsStudentShell.tsx');
+  assert.match(shell, /\{\.\.\.\(locale\.localized \? localeAttributes\(locale\) : \{\}\)\}/);
+});
+
+test('messages that come from the payment services are in the catalogue', () => {
+  const known = new Set(Object.keys(ieltsMessages));
+  const billing = read('services/ieltsPrimeBillingService.ts') + read('src/native/playBilling.ts') + read('services/ieltsAccountService.ts');
+  for (const message of ['Please sign in with Google before checkout.', 'Checkout failed — please try again.', 'Could not reach Brains Heist. Check your connection and try again.', 'Please sign in first.', 'Purchase cancelled.', 'Google Play could not complete the purchase. Please try again.', 'Google Play did not return a purchase. Please try again.', 'Your account could not be deleted. Check your connection and try again.']) {
+    assert.ok(billing.includes(`'${message}'`), `the service no longer says: ${message}`);
+    assert.ok(known.has(message), `not translated: ${message}`);
+  }
+  // The transfer service answers in Russian; each of its sentences is the Russian of one catalogue entry.
+  const russian = new Set(entries.map(([, value]) => value.ru));
+  const transfer = read('services/ieltsLocalPaymentService.ts');
+  const sentences = [...transfer.matchAll(/: '([^']*[\u0400-\u04FF][^']*)'/g)].map((m) => m[1]);
+  assert.ok(sentences.length >= 7);
+  for (const sentence of sentences) assert.ok(russian.has(sentence), `transfer message not in the catalogue: ${sentence}`);
+});
+
+test('the local transfer block stays Russian on the English page and is Arabic on the Arabic page', async () => {
+  const source = read('src/components/ielts/IeltsLocalPayment.tsx');
+  assert.match(source, /pageLanguage === 'ar' \? 'ar' : 'ru'/);
+  assert.doesNotMatch(source, /[\u0400-\u04FF\u0600-\u06FF]/, 'its words live in the catalogue');
+});
+
+test('after deleting an account the learner sees a page that needs no sign-in', () => {
+  const account = read('src/pages/ielts/IeltsAccount.tsx');
+  assert.match(account, /window\.location\.replace\(`\/ielts\/account\/deleted\?how=\$\{how\}`\)/);
+  assert.match(read('index.tsx'), /\{ path: '\/ielts\/account\/deleted', element: <Suspense fallback=\{<IeltsBootScreen \/>\}><IeltsAccountDeleted \/><\/Suspense> \}/);
+});

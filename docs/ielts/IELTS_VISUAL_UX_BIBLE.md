@@ -1,7 +1,7 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.36.0
+**Version:** 1.37.0
 **Effective date:** 2026-12-29\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
@@ -439,6 +439,21 @@ Owner request after a worst-behaviour test of the Speaking practice mock (2026-1
 ### 14.40 Revision record — 1.27.2 (2026-12-10)
 
 Owner question about one student's progress page (2026-12-09), findings confirmed the same day. Section 13.17 student view: mock sections join the Listening and Reading cards, one paper sitting is one column, and the two counters are reworded (Diagnostic Bible 2.8.4 section 15.1A). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
+### 14.54 Revision record — 1.37.0 (2026-12-30)
+
+Stage 2, interface languages, step 1 of 3, under the owner's instructions ("Russian / English switch", then "Can we add Arabic too?" and "Go ahead and be very careful", 2026-12-30).
+
+- **Three interface languages: English, Russian, Arabic.** IELTS pages are translated sentence by sentence from one catalogue (`src/i18n/ielts/messages.ts`), keyed by the English sentence, which is also the fallback. A page is translated only when it is wrapped in `withIeltsLocale`; it then carries `lang` and `dir` itself. Arabic pages run right to left.
+- **Test material is never translated**: passages, questions, prompts, audio, and feedback on the learner's English stay in English.
+- **No word-by-word translation on learner pages.** Before this, a learner who had chosen Russian or Arabic in the main app saw IELTS pages with single words swapped inside English sentences, laid out right to left in Arabic, with no way to switch back inside IELTS. Every learner route under `/ielts` is now marked English, left to right, and closed to the general page layer; only a translated page changes that. Staff routes (programme, admin, reviews, exam management, marking, studios) keep the school portal's translation.
+- **Translated in this step**: the student shell, Account, the page shown after deleting an account, the effects setting, Prime in all its states, and the local-transfer block.
+- **Values inside Arabic text stay in one piece.** Prices, numbers, e-mail addresses and names are wrapped in direction isolates, so "$34.50" is not shown as "34.50$" and "IELTS Prime · 3 months" is not split. Dates and numbers use Western digits in every language.
+- **The local-transfer block is Russian on the English and the Russian page, as since launch, and Arabic on the Arabic page.** Whether English readers should see it in English is the owner's decision.
+- **The language choice is closed** (`IELTS_LANGUAGE_CHOICE_OPEN = false`) until the practice pages (step 2) and Home and Course (step 3) are translated. Until then translated pages follow the language already chosen in the main app, and the owner can open the choice on one device with `/ielts/account?languages=1`.
+- **After deleting an account** the learner now lands on `/ielts/account/deleted`, a page that needs no sign-in. Before, deleting signed the learner out and the sign-in screen replaced the confirmation before it could be read.
+- **Checked** in English, Russian and Arabic, at 390 and 1366 px: 17 Prime states and 11 Account states each, with automatic checks for sideways scroll, cut text, small targets, the page direction, and any sentence left in English on a translated page. Other learner pages (Home, Course, a unit, Reading, Listening, Writing, Speaking, Mocks) were opened with Arabic chosen: English, left to right, no Arabic words.
+- **Not tested**: a real phone; Arabic and Russian wording has not been read by a second person.
 
 ### 14.53 Revision record — 1.36.0 (2026-12-29)
 

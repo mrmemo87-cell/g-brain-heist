@@ -9,7 +9,7 @@ test('the page and the transfer block carry no inline styles and no emoji',()=>{
 test('plans are one radio group with one button that names the chosen price',()=>{
  assert.match(page,/<fieldset className="ipr-plans">/);assert.match(page,/type="radio" name="ipr-plan"/);
  assert.match(page,/useState<IeltsPrimePlan>\(requestedPlan \?\? 'quarterly'\)/);
- assert.match(page,/`\$\{playBilling \? 'Subscribe with Google Play' : 'Pay by card'\} · \$\{shownPrice\(chosen\)\}`/);
+ assert.match(page,/`\$\{playBilling \? t\('Subscribe with Google Play'\) : t\('Pay by card'\)\} · \$\{isolate\(shownPrice\(chosen\)\)\}`/);
  assert.equal((page.match(/onClick=\{\(\) => handleCheckout\(/g)||[]).length,1,'one pay button');
 });
 test('prices are plain: 14.50, 34.50, 99.50, with the per-month figure worked out from them',()=>{
@@ -30,4 +30,4 @@ test('on a phone the pay button stays in reach but never covers the transfer for
  assert.match(css,/\.ipr-page\.is-transfer \.ipr-dock \{ position: static;/);
  assert.match(page,/<IeltsLocalPayment onOpenChange=\{setTransferOpen\}/);assert.match(local,/onOpenChange\?\.\(open\)/);
 });
-test('example names are neutral',()=>{assert.doesNotMatch(local,/Айгерим/);assert.match(local,/placeholder="Имя и фамилия"/);});
+test('example names are neutral',()=>{assert.doesNotMatch(local,/Айгерим/);assert.match(local,/placeholder=\{t\('First and last name'\)\}/);assert.match(readFileSync('src/i18n/ielts/messages.ts','utf8'),/"First and last name": \{ ru: "Имя и фамилия"/);});

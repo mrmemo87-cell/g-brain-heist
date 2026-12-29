@@ -368,7 +368,7 @@
 .ih-section h3 { font-size: 1rem; }
 .ih-section summary { cursor: pointer; font-weight: 800; color: #1e3a8a; }
 .ih-goals { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; }
-.ih-goal-option { display: grid; gap: .1rem; padding: .65rem .75rem; border-radius: 16px; border: 1.5px solid #e2e8f0; background: #fff; font: inherit; text-align: left; cursor: pointer; }
+.ih-goal-option { display: grid; gap: .1rem; padding: .65rem .75rem; border-radius: 16px; border: 1.5px solid #e2e8f0; background: #fff; font: inherit; text-align: start; cursor: pointer; }
 .ih-goal-option b { font-size: .95rem; }
 .ih-goal-option span { font-weight: 900; color: #c2410c; font-size: .85rem; }
 .ih-goal-option small { color: #64748b; font-size: .74rem; }

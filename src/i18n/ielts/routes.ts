@@ -1,0 +1,41 @@
+/**
+ * IELTS routes used by staff (teachers, school admins, the owner). They keep the general page translation of the
+ * school portal. Every other /ielts route is a learner page: the word-by-word page layer is switched off there,
+ * and the page is English, left to right, unless it is translated with `withIeltsLocale`.
+ */
+const STAFF_ROUTES = [
+  '/ielts/programme',
+  '/ielts/admin',
+  '/ielts/funnel',
+  '/ielts/exams/manage',
+  '/ielts/reviews',
+  '/ielts/reviews/:skill/:attemptId',
+  '/ielts/exam/:examEventId/monitor',
+  '/ielts/mocks/marking',
+  '/ielts/speaking-mock-studio',
+  '/ielts/writing-screener/preview',
+  '/ielts/writing-screener/reviews',
+  '/ielts/writing-screener/reviews/:attemptId',
+];
+
+export const isIeltsRoute = (path: string | undefined): boolean => Boolean(path && /^\/ielts(\/|$)/.test(path));
+export const isIeltsLearnerRoute = (path: string | undefined): boolean => isIeltsRoute(path) && !STAFF_ROUTES.includes(path as string);
+
+/** Attributes for the wrapper of a learner route: English, left to right, untouched by the page translation layer. */
+export const IELTS_LEARNER_ROUTE_LOCK = { lang: 'en', dir: 'ltr', 'data-no-interface-translation': 'true' } as const;
+
+/**
+ * The language choice is shown to learners only when every main learner page is translated. Until then the owner can
+ * open it on one device with /ielts/account?languages=1 (and close it with ?languages=0).
+ */
+export const IELTS_LANGUAGE_CHOICE_OPEN = false;
+const PREVIEW_KEY = 'bh-ielts-language-preview';
+export function ieltsLanguageChoiceVisible(): boolean {
+  if (IELTS_LANGUAGE_CHOICE_OPEN) return true;
+  try {
+    const asked = new URLSearchParams(window.location.search).get('languages');
+    if (asked === '1') window.localStorage.setItem(PREVIEW_KEY, '1');
+    if (asked === '0') window.localStorage.removeItem(PREVIEW_KEY);
+    return window.localStorage.getItem(PREVIEW_KEY) === '1';
+  } catch { return false; }
+}
