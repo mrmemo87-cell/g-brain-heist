@@ -14,7 +14,7 @@ test('Reading, Listening and Writing practice keep unfinished answers and clear 
  for(const [file,task] of [['ReadingPractice','reading'],['ListeningPractice','listening'],['WritingPractice','writing']]){
   const p=read(`src/pages/ielts/${file}.tsx`);
   assert.match(p,new RegExp('useIeltsDraft\\([a-zA-Z]+ \\? `'+task+':\\$\\{'),file);
-  assert.match(p,/draft\.clear\(\);/,file);assert.match(p,/\{draft\.restored && \(/,file);
+  assert.match(p,/draft\.clear\(\);/,file);assert.match(p,/draft\.restored && \(/,file);
  }
 });
 test('the Prime page shows plain prices and plain words',()=>{
@@ -25,11 +25,11 @@ test('the Prime page shows plain prices and plain words',()=>{
  assert.match(p,/navigate\('\/ielts\/course'\)[^\n]*Continue the course/);assert.match(p,/navigate\('\/ielts\/account'\)[^\n]*My account/);
 });
 test('the result page leads with the way back and never promises unlimited practice',()=>{
- for(const file of ['ReadingPractice','ListeningPractice']){
-  const p=read(`src/pages/ielts/${file}.tsx`);
-  assert.match(p,/\{`Continue: \$\{exitLabel\} →`\}/,file);
-  assert.ok(p.indexOf('Continue: ${exitLabel}')<p.indexOf('Score Display'),file+': the next step comes before the score');
- }
+ const l=read('src/pages/ielts/ListeningPractice.tsx');
+ assert.match(l,/\{`Continue: \$\{exitLabel\} →`\}/);assert.ok(l.indexOf('Continue: ${exitLabel}')<l.indexOf('Score Display'),'Listening: the next step comes before the score');
+ // Reading (1.32.0): the next step is the gold button inside the score header, above everything else.
+ assert.match(read('src/pages/ielts/ReadingPractice.tsx'),/nextLabel=\{exitLabel \? `Continue: \$\{exitLabel\}` : 'Back to IELTS Home'\}/);
+ const r=read('src/components/ielts/reading/IeltsReadingResult.tsx');assert.ok(r.indexOf('className="rr-next"')<r.indexOf('className="rr-main"'));
  for(const file of ['ReadingPractice','ListeningPractice','WritingPractice'])assert.doesNotMatch(read(`src/pages/ielts/${file}.tsx`),/unlimited|AI-powered/i,file);
 });
 test('a signed-out visitor gets one front door, and a learner without a school is never blamed on a school',()=>{
