@@ -31,3 +31,11 @@
 .isn-account:hover { background: #eff6ff; }
 .isn-account:focus-visible { outline: 3px solid rgba(29,78,216,.35); outline-offset: 2px; }
 .isn-top-end { display: inline-flex; align-items: center; gap: .6rem; }
+
+/* Interface language (IELTS Visual & UX Bible 1.37.0). Each name is written in its own language and direction. */
+.ia-languages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin: .7rem 0 .6rem; }
+.ia-language { min-height: 48px; padding: .5rem .4rem; border-radius: 14px; border: 2px solid #dbe3f0; background: #fff; color: #0f172a; font: inherit; font-weight: 700; cursor: pointer; transition: border-color .18s, background .18s; }
+.ia-language.is-on { border-color: #1746B0; background: #eff4ff; color: #1e3a8a; }
+.ia-language:focus-visible { outline: 3px solid rgba(23,70,176,.35); outline-offset: 2px; }
+[dir="rtl"] .ia-kicker { letter-spacing: 0; }
+[dir="rtl"] .ia-kicker { font-size: .84rem; }

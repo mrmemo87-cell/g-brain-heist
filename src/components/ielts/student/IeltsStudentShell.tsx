@@ -4,6 +4,8 @@ import { useSmartCollapsedNavigation } from '../../../hooks/useSmartCollapsedNav
 import { openSet, openTargeted, useIeltsStudentWork } from './useIeltsStudentWork';
 import { useIeltsAccount, useIeltsAudience } from '../../../lib/ieltsAudience';
 import IeltsShellIcon, { type IeltsShellIconName } from '../IeltsShellIcon';
+import { localeAttributes, useIeltsLocale } from '../../../i18n/ielts/IeltsLocale';
+import type { IeltsMessageKey } from '../../../i18n/ielts/messages';
 import '../../../styles/ielts-navigation.css';
 import '../../../styles/ielts-student-shell.css';
 import '../../../styles/ielts-account.css';
@@ -15,7 +17,7 @@ const useNavMotion: typeof useSmartCollapsedNavigation = typeof window !== 'unde
 
 export type IeltsStudentTab = 'home' | 'course' | 'assigned' | 'targeted' | 'journey';
 
-const TABS: { id: IeltsStudentTab; route: string; label: string; icon: IeltsShellIconName; hint: string }[] = [
+const TABS: { id: IeltsStudentTab; route: string; label: IeltsMessageKey; icon: IeltsShellIconName; hint: IeltsMessageKey }[] = [
   { id: 'home', route: '/ielts', label: 'Home', icon: 'home', hint: 'What is new for you' },
   { id: 'course', route: '/ielts/course', label: 'Course', icon: 'lessons', hint: 'The self-paced IELTS course' },
   { id: 'assigned', route: '/ielts/practice/assigned', label: 'Assignments', icon: 'practice', hint: 'Practice sets from your teachers' },
@@ -32,6 +34,7 @@ const SCHOOL_ONLY_TABS: IeltsStudentTab[] = ['assigned', 'targeted'];
  */
 function IeltsStudentNav({ active }: { active: IeltsStudentTab }) {
   const navigate = useNavigate();
+  const { t } = useIeltsLocale();
   const schoolLearner = useIeltsAudience() === 'school';
   const work = useIeltsStudentWork(schoolLearner);
   const tabs = TABS.filter((t) => schoolLearner || t.id === active || !SCHOOL_ONLY_TABS.includes(t.id));
@@ -44,12 +47,12 @@ function IeltsStudentNav({ active }: { active: IeltsStudentTab }) {
   return (
     <nav
       ref={navigationRef}
-      aria-label="IELTS navigation"
+      aria-label={t('IELTS navigation')}
       className="isn-nav"
       style={{ ['--isn-i' as string]: Math.max(0, index), ['--isn-cols' as string]: tabs.length } as React.CSSProperties}
       onFocus={revealNavigation}
     >
-      <button type="button" className="smart-mobile-nav-reveal isn-reveal" onClick={revealNavigation} aria-label="Show IELTS navigation"><span aria-hidden="true" /></button>
+      <button type="button" className="smart-mobile-nav-reveal isn-reveal" onClick={revealNavigation} aria-label={t('Show IELTS navigation')}><span aria-hidden="true" /></button>
       <span className="isn-indicator" aria-hidden="true" />
       {tabs.map((tab) => {
         const badge = badges[tab.id] ?? 0;
@@ -57,7 +60,7 @@ function IeltsStudentNav({ active }: { active: IeltsStudentTab }) {
           <a
             key={tab.id}
             href={tab.route}
-            title={tab.hint}
+            title={t(tab.hint)}
             aria-current={tab.id === active ? 'page' : undefined}
             className={'isn-link' + (tab.id === active ? ' is-active' : '')}
             onClick={(event) => {
@@ -71,7 +74,7 @@ function IeltsStudentNav({ active }: { active: IeltsStudentTab }) {
               <IeltsShellIcon name={tab.icon} />
               {badge > 0 && <span className="isn-badge" aria-hidden="true">{badge > 9 ? '9+' : badge}</span>}
             </span>
-            <span className="isn-label">{tab.label}{badge > 0 && <span className="isn-sr-only"> ({badge} to do)</span>}</span>
+            <span className="isn-label">{t(tab.label)}{badge > 0 && <span className="isn-sr-only"> {t('({n} to do)', { n: badge })}</span>}</span>
             {badge > 0 && <span className="isn-badge isn-badge--inline" aria-hidden="true">{badge > 9 ? '9+' : badge}</span>}
           </a>
         );
@@ -97,19 +100,22 @@ export default function IeltsStudentShell({ active, focus, eyebrow, title, lead,
   // Learners without a school came for IELTS only: no way back into the game from the top bar.
   const account = useIeltsAccount();
   const independent = account ? !account.inSchool : false;
+  // On a translated page the shell carries the language and its direction; elsewhere it stays English.
+  const locale = useIeltsLocale();
+  const { t } = locale;
   return (
-    <div className={'isn-page' + (showNav ? ' has-nav' : ' is-focus')} data-ielts-student-shell="">
+    <div className={'isn-page' + (showNav ? ' has-nav' : ' is-focus')} data-ielts-student-shell="" {...(locale.localized ? localeAttributes(locale) : {})}>
       <div className="isn-glow" aria-hidden="true" />
       <header className="isn-top">
         {focus || !independent ? (
           <button type="button" className="isn-back" onClick={() => navigate(focus ? focus.to : '/')}>
-            <span aria-hidden="true">←</span> {focus ? focus.label : 'Brains Heist'}
+            <span className="isn-back-arrow" aria-hidden="true">←</span> {focus ? focus.label : 'Brains Heist'}
           </button>
         ) : <span aria-hidden="true" />}
         <span className="isn-top-end">
           <span className="isn-brand" aria-label="Brains Heist IELTS"><span className="isn-mark" aria-hidden="true">IELTS</span><span className="isn-brand-text">Brains Heist</span></span>
           {showNav && (
-            <button type="button" className="isn-account" aria-label="Account" title="Account" onClick={() => navigate('/ielts/account')}>
+            <button type="button" className="isn-account" aria-label={t('Account')} title={t('Account')} onClick={() => navigate('/ielts/account')}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" /></svg>
             </button>
           )}

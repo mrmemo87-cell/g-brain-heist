@@ -42,6 +42,7 @@ import { registerAppServiceWorker, startNativeInstallCapture } from './src/lib/n
 import { isNativeApp } from './src/lib/nativePlatform';
 import { IS_PAPER_APP, paperAppRedirect } from './src/lib/appFlavor';
 import { startNativeShell } from './src/native/nativeShell';
+import { IELTS_LEARNER_ROUTE_LOCK, isIeltsLearnerRoute } from './src/i18n/ielts/routes';
 
 const RUNNING_IN_NATIVE_APP = isNativeApp();
 
@@ -114,6 +115,7 @@ const SchoolAdminIeltsRoute = lazyRetry(() => import('./components/ielts/SchoolA
 const IeltsObjectiveResult = lazyRetry(() => import('./src/pages/ielts/IeltsObjectiveResult'), 'IeltsObjectiveResult');
 const IeltsReviewAdminGuard = lazyRetry(() => import('./components/ielts/IeltsReviewAdminGuard'), 'IeltsReviewAdminGuard');
 const IeltsAccount = lazyRetry(() => import('./src/pages/ielts/IeltsAccount'), 'IeltsAccount');
+const IeltsAccountDeleted = lazyRetry(() => import('./src/pages/ielts/IeltsAccountDeleted'), 'IeltsAccountDeleted');
 const IeltsExtraPracticeGuard = lazyRetry(() => import('./src/pages/ielts/IeltsExtraPracticeGuard'), 'IeltsExtraPracticeGuard');
 const BookedDemoPage = lazyRetry(() => import('./src/pages/BookedDemoPage'), 'BookedDemoPage');
 const PaperApp = lazyRetry(() => import('./src/pages/paper/PaperApp'), 'PaperApp');
@@ -856,6 +858,8 @@ const router = createBrowserRouter([
   { path: '/ielts/mocks/marking', element: <ProtectedRoute element={<IeltsMockMarking />} /> },
   { path: '/ielts/mocks/:attemptId', element: <ProtectedRoute element={<IeltsMockTest />} /> },
   { path: '/ielts/growth', element: <ProtectedRoute element={<IeltsGrowthDashboard />} /> },
+  // Open without a sign-in: the learner who lands here has just deleted their account.
+  { path: '/ielts/account/deleted', element: <Suspense fallback={<IeltsBootScreen />}><IeltsAccountDeleted /></Suspense> },
   {
     path: '/ielts/account',
     element: withIeltsLearnerAccess(<ProtectedRoute element={<IeltsAccount />} />),
@@ -1014,7 +1018,8 @@ const router = createBrowserRouter([
     element: <Main />,
   },
 ].map((route) => route.path?.startsWith('/ielts')
-  ? { ...route, element: <div className="bh-ielts-experience" data-ielts-route={route.path}>{route.element}</div> }
+  // Learner pages are never translated word by word: English unless the page itself is translated (src/i18n/ielts).
+  ? { ...route, element: <div className="bh-ielts-experience" data-ielts-route={route.path} {...(isIeltsLearnerRoute(route.path) ? IELTS_LEARNER_ROUTE_LOCK : {})}>{route.element}</div> }
   : route));
 
 // Render the main app with routing for all paths

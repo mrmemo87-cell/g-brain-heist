@@ -11,6 +11,6 @@ test('rebuilt practice pages share no class name with other style files',()=>{
  assert.deepEqual(clashes,[]);
 });
 test('each rebuilt page keeps to its own prefixes',()=>{
- const ok={'ielts-reading.css':/^(rd|rdr)-/,'ielts-listening.css':/^(ls|rd)-/,'ielts-writing.css':/^(wrp|rd|rdr|ls)-/,'ielts-speaking.css':/^(spk|rd|ls)-/,'ielts-prime.css':/^(ipr|ipl|ic)-/};
+ const ok={'ielts-reading.css':/^(rd|rdr)-/,'ielts-listening.css':/^(ls|rd)-/,'ielts-writing.css':/^(wrp|rd|rdr|ls)-/,'ielts-speaking.css':/^(spk|rd|ls)-/,'ielts-prime.css':/^(ipr|ic)-/};
  for(const [file,re] of Object.entries(ok))for(const c of classes('src/styles/'+file))assert.match(c,re,`${c} in ${file}`);
 });

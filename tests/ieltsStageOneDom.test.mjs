@@ -5,9 +5,9 @@ test('the Account page has the plan, effects, help, sign-out and delete, and is 
  const p=read('src/pages/ielts/IeltsAccount.tsx');
  for(const words of ['Your plan','<EffectsControl />','Sign out','Delete my account','Type DELETE to confirm','Manage or cancel subscription','See Prime plans'])assert.ok(p.includes(words),words);
  assert.match(p,/word\.trim\(\)\.toUpperCase\(\) === 'DELETE'/);
- assert.match(p,/Cancel it first/);assert.match(p,/within 7 days/);
+ assert.match(p,/Cancel it first/);assert.match(readFileSync('src/pages/ielts/IeltsAccountDeleted.tsx','utf8'),/within 7 days/);
  const shell=read('src/components/ielts/student/IeltsStudentShell.tsx');
- assert.match(shell,/showNav && \(\s*<button type="button" className="isn-account" aria-label="Account"/);
+ assert.match(shell,/showNav && \(\s*<button type="button" className="isn-account" aria-label=\{t\('Account'\)\}/);
  assert.match(read('index.tsx'),/path: '\/ielts\/account',\s*element: withIeltsLearnerAccess\(<ProtectedRoute element=\{<IeltsAccount \/>\} \/>\)/);
 });
 test('Reading, Listening and Writing practice keep unfinished answers and clear them on hand-in',()=>{

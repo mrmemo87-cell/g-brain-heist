@@ -9,8 +9,9 @@ import {
 import { getIeltsFullAccess, getUserTier, isIeltsPrime } from '../../../services/ieltsService';
 import * as IELTSAuthService from '../../../services/ieltsAuthService';
 import { openPaddleCheckoutForTransaction } from '../../../services/paddleCheckoutClient';
-import IeltsLocalPayment from '../../components/ielts/IeltsLocalPayment';
 import IeltsStudentShell from '../../components/ielts/student/IeltsStudentShell';
+import { useIeltsLocale, withIeltsLocale } from '../../i18n/ielts/IeltsLocale';
+import type { IeltsMessageKey } from '../../i18n/ielts/messages';
 import '../../styles/ielts-course.css';
 import '../../styles/ielts-prime.css';
 import { trackIeltsFunnelEvent, type IeltsFunnelUserType } from '../../../services/ieltsFunnelAnalytics';
@@ -26,13 +27,13 @@ import {
 
 type PlanCard = {
   id: IeltsPrimePlan;
-  name: string;
+  name: IeltsMessageKey;
   price: number;
   /** How often the price is charged. */
-  period: string;
+  period: IeltsMessageKey;
   months: number;
-  badge?: string;
-  note: string;
+  badge?: IeltsMessageKey;
+  note: IeltsMessageKey;
 };
 
 const plans: PlanCard[] = [
@@ -42,7 +43,7 @@ const plans: PlanCard[] = [
 ];
 
 /** What Prime opens, exactly (Visual & UX Bible 1.31.0): nothing here may promise more than the product gives. */
-const BENEFITS: { icon: 'units' | 'words' | 'feedback' | 'mock'; count: string; title: string; text: string }[] = [
+const BENEFITS: { icon: 'units' | 'words' | 'feedback' | 'mock'; count: string; title: IeltsMessageKey; text: IeltsMessageKey }[] = [
   { icon: 'units', count: '20', title: 'All 20 course units', text: 'Lessons with Reading, Listening, Writing and Speaking practice.' },
   { icon: 'words', count: '6', title: 'All 6 vocabulary lessons', text: 'The words and phrases IELTS tests most.' },
   { icon: 'feedback', count: '4', title: 'Instant feedback', text: 'On your Writing and Speaking, against the four IELTS criteria.' },
@@ -84,6 +85,7 @@ function getCheckoutState() {
 }
 
 const IeltsPrime: React.FC = () => {
+  const { t, known, isolate } = useIeltsLocale();
   const navigate = useNavigate();
 
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -101,7 +103,6 @@ const IeltsPrime: React.FC = () => {
   // The page waits for the account before showing prices, so nobody sees plans flash before "You're in".
   const [ready, setReady] = useState(false);
   const [schoolSeat, setSchoolSeat] = useState(false);
-  const [transferOpen, setTransferOpen] = useState(false);
   // Android app: Google Play Billing. iPhone app: no purchase until App Store billing exists.
   const playBilling = useMemo(() => usesPlayBilling(), []);
   const iosNoPurchase = useMemo(() => storeBillingUnavailable(), []);
@@ -371,24 +372,24 @@ const IeltsPrime: React.FC = () => {
   const busy = Boolean(checkoutPlan) || googleLoading;
   const canBuy = !showActiveAccessState && !iosNoPurchase;
   const payLabel = checkoutPlan
-    ? (playBilling ? 'Opening Google Play…' : 'Opening secure checkout…')
+    ? (playBilling ? t('Opening Google Play…') : t('Opening secure checkout…'))
     : googleLoading
-      ? 'Connecting to Google…'
+      ? t('Connecting to Google…')
       : !isAuthenticated
-        ? 'Sign in with Google to continue'
-        : `${playBilling ? 'Subscribe with Google Play' : 'Pay by card'} · ${shownPrice(chosen)}`;
+        ? t('Sign in with Google to continue')
+        : `${playBilling ? t('Subscribe with Google Play') : t('Pay by card')} · ${isolate(shownPrice(chosen))}`;
 
   const benefits = (
     <section className="ipr-pass" aria-labelledby="ipr-what">
       <p className="ipr-pass-kicker">IELTS Prime</p>
-      <h2 id="ipr-what">{showActiveAccessState ? 'What Prime gives you' : 'What you get with Prime'}</h2>
+      <h2 id="ipr-what">{showActiveAccessState ? t('What Prime gives you') : t('What you get with Prime')}</h2>
       <ul className="ipr-benefits">
         {BENEFITS.map((b) => (
           <li key={b.title}>
             <span className="ipr-benefit-icon" aria-hidden="true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{BENEFIT_ICONS[b.icon]}</svg>
             </span>
-            <span className="ipr-benefit-text"><b>{b.title}</b><span>{b.text}</span></span>
+            <span className="ipr-benefit-text"><b>{t(b.title)}</b><span>{t(b.text)}</span></span>
           </li>
         ))}
       </ul>
@@ -397,18 +398,18 @@ const IeltsPrime: React.FC = () => {
 
   return (
     <IeltsStudentShell
-      focus={{ label: 'Back to the course', to: '/ielts/course' }}
+      focus={{ label: t('Back to the course'), to: '/ielts/course' }}
       eyebrow="Brains Heist IELTS"
-      title={schoolSeat ? 'You have the full course' : showActiveAccessState || iosNoPurchase ? 'IELTS Prime' : 'Unlock the whole IELTS course.'}
+      title={schoolSeat ? t('You have the full course') : showActiveAccessState || iosNoPurchase ? 'IELTS Prime' : t('Unlock the whole IELTS course.')}
       lead={!ready || showActiveAccessState ? undefined : playBilling
-        ? 'No application form. No waiting. Pay securely with Google Play, and your access activates straight away. Cancel any time in Google Play.'
+        ? t('No application form. No waiting. Pay securely with Google Play, and your access activates straight away. Cancel any time in Google Play.')
         : iosNoPurchase
-          ? 'IELTS Prime cannot be bought in the iPhone app yet. If your school gives you IELTS, you already have full access.'
-          : 'Pay by card or by local transfer. Your access opens as soon as the payment goes through.'}
+          ? t('IELTS Prime cannot be bought in the iPhone app yet. If your school gives you IELTS, you already have full access.')
+          : t('Pay by card in US dollars. Your access opens as soon as the payment goes through.')}
     >
-      <div className={'ipr-page' + (ready && canBuy ? ' has-dock' : '') + (transferOpen ? ' is-transfer' : '')}>
+      <div className={'ipr-page' + (ready && canBuy ? ' has-dock' : '')}>
         {!ready ? (
-          <div className="ipr-cols" aria-busy="true" aria-label="Loading your plan">
+          <div className="ipr-cols" aria-busy="true" aria-label={t('Loading your plan')}>
             <div className="ipr-skeleton ipr-skeleton--tall" />
             <div className="ipr-side"><div className="ipr-skeleton" /><div className="ipr-skeleton" /><div className="ipr-skeleton" /></div>
           </div>
@@ -416,11 +417,11 @@ const IeltsPrime: React.FC = () => {
           <div className="ipr-cols ipr-cols--single">
             <section className="ipr-active" aria-labelledby="ipr-active-title">
               <span className="ipr-seal" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></span>
-              <p className="ipr-chip">From your school</p>
-              <h2 id="ipr-active-title">Your school gives you full IELTS access.</h2>
-              <p>You do not need Prime. There is nothing to pay.</p>
+              <p className="ipr-chip">{t('From your school')}</p>
+              <h2 id="ipr-active-title">{t('Your school gives you full IELTS access.')}</h2>
+              <p>{t('You do not need Prime. There is nothing to pay.')}</p>
               <div className="ipr-row">
-                <button type="button" className="ic-btn ic-btn--primary" onClick={() => navigate('/ielts/course')}>Continue the course</button>
+                <button type="button" className="ic-btn ic-btn--primary" onClick={() => navigate('/ielts/course')}>{t('Continue the course')}</button>
               </div>
             </section>
           </div>
@@ -432,24 +433,24 @@ const IeltsPrime: React.FC = () => {
                   ? <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
                   : <span className="ipr-spinner" />}
               </span>
-              <p className="ipr-chip">{activeAccessIsConfirmed ? 'IELTS Prime Active' : 'Payment received'}</p>
-              <h2 id="ipr-active-title">{activeAccessIsConfirmed ? 'You’re in. IELTS Prime is active.' : 'Activating your Prime access…'}</h2>
+              <p className="ipr-chip">{activeAccessIsConfirmed ? t('IELTS Prime Active') : t('Payment received')}</p>
+              <h2 id="ipr-active-title">{activeAccessIsConfirmed ? t('You’re in. IELTS Prime is active.') : t('Activating your Prime access…')}</h2>
               <p>
                 {activeAccessIsConfirmed
-                  ? 'The whole course is open: every unit, every vocabulary lesson, instant feedback and the full mock test.'
-                  : 'This usually takes a few seconds. This page checks by itself; if Prime does not appear, refresh once or contact support.'}
+                  ? t('The whole course is open: every unit, every vocabulary lesson, instant feedback and the full mock test.')
+                  : t('This usually takes a few seconds. This page checks by itself; if Prime does not appear, refresh once or contact support.')}
               </p>
               <div className="ipr-row">
-                <button type="button" className="ic-btn ic-btn--primary" onClick={() => navigate('/ielts/course')}>Continue the course</button>
-                <button type="button" className="ic-btn ipr-btn-quiet" onClick={() => navigate('/ielts/account')}>My account</button>
+                <button type="button" className="ic-btn ic-btn--primary" onClick={() => navigate('/ielts/course')}>{t('Continue the course')}</button>
+                <button type="button" className="ic-btn ipr-btn-quiet" onClick={() => navigate('/ielts/account')}>{t('My account')}</button>
               </div>
               {!playBilling && !iosNoPurchase && isPrimeUser && manageUrl && (
-                <a className="ipr-link" href={manageUrl} target="_blank" rel="noreferrer">Manage or cancel your subscription</a>
+                <a className="ipr-link" href={manageUrl} target="_blank" rel="noreferrer">{t('Manage or cancel your subscription')}</a>
               )}
               {playBilling && isPrimeUser && subscriptionProvider === 'google_play' && (
-                <button type="button" className="ipr-link" onClick={() => void openPlaySubscriptions()}>Manage your subscription in Google Play</button>
+                <button type="button" className="ipr-link" onClick={() => void openPlaySubscriptions()}>{t('Manage your subscription in Google Play')}</button>
               )}
-              {error && <p className="ipr-error" role="alert">{error}</p>}
+              {error && <p className="ipr-error" role="alert">{known(error)}</p>}
             </section>
             {benefits}
           </div>
@@ -460,47 +461,42 @@ const IeltsPrime: React.FC = () => {
             {!iosNoPurchase && (
               <div className="ipr-side">
                 <fieldset className="ipr-plans">
-                  <legend>Choose your plan</legend>
+                  <legend>{t('Choose your plan')}</legend>
                   {plans.map((plan) => (
                     <label key={plan.id} className={'ipr-plan' + (selectedPlan === plan.id ? ' is-on' : '')}>
                       <input type="radio" name="ipr-plan" value={plan.id} checked={selectedPlan === plan.id} onChange={() => setSelectedPlan(plan.id)} disabled={busy} />
                       <span className="ipr-radio" aria-hidden="true" />
                       <span className="ipr-plan-main">
-                        <span className="ipr-plan-name">{plan.name}{plan.badge && <em>{plan.badge}</em>}</span>
-                        <span className="ipr-plan-note">{plan.note}</span>
+                        <span className="ipr-plan-name">{t(plan.name)}{plan.badge && <em>{t(plan.badge)}</em>}</span>
+                        <span className="ipr-plan-note">{t(plan.note)}</span>
                       </span>
                       <span className="ipr-plan-price">
-                        <b>{shownPrice(plan)}</b>
-                        <span>{plan.period}</span>
-                        {!playBilling && plan.months > 1 && <span className="ipr-plan-month">{perMonth(plan)} a month</span>}
+                        <b dir="ltr">{shownPrice(plan)}</b>
+                        <span>{t(plan.period)}</span>
+                        {!playBilling && plan.months > 1 && <span className="ipr-plan-month">{t('{price} a month', { price: perMonth(plan) })}</span>}
                       </span>
                     </label>
                   ))}
                 </fieldset>
 
                 <div className="ipr-dock">
-                  {statusMessage && <p className="ipr-status" role="status">{statusMessage}</p>}
-                  {error && <p className="ipr-error" role="alert">{error}</p>}
+                  {statusMessage && <p className="ipr-status" role="status">{known(statusMessage)}</p>}
+                  {error && <p className="ipr-error" role="alert">{known(error)}</p>}
                   <button type="button" className="ic-btn ic-btn--primary ic-btn--block ipr-pay" onClick={() => handleCheckout(chosen.id)} disabled={busy} aria-busy={busy}>
                     {payLabel}
                   </button>
                   <p className="ipr-terms">
                     {!isAuthenticated
-                      ? 'Sign in with Google to buy Prime — no school required.'
+                      ? t('Sign in with Google to buy Prime — no school required.')
                       : playBilling
-                        ? `${chosen.name}: charged ${chosen.period} until you cancel in Google Play.`
-                        : `${chosen.name}: ${formatPrice(chosen.price)} ${chosen.period} until you cancel. Cancel any time from My account.`}
+                        ? t('{plan}: charged {period} until you cancel in Google Play.', { plan: t(chosen.name), period: t(chosen.period) })
+                        : t('{plan}: {price} {period} until you cancel. Cancel any time from My account.', { plan: t(chosen.name), price: formatPrice(chosen.price), period: t(chosen.period) })}
                   </p>
                 </div>
 
-                {/* Local transfer (MBank, O!Dengi, Elsom) on the web only: store apps must use their own billing. */}
-                {isAuthenticated && !isPrimeUser && !playBilling && (
-                  <IeltsLocalPayment onOpenChange={setTransferOpen} onSubmitted={() => trackIeltsFunnelEvent('checkout_started', { user_type: userType, checkout_surface: 'local_transfer' })} />
-                )}
-
                 {playBilling && isAuthenticated && (
                   <button type="button" className="ipr-link" onClick={handleRestore} disabled={restoring}>
-                    {restoring ? 'Checking Google Play…' : 'Restore purchase'}
+                    {restoring ? t('Checking Google Play…') : t('Restore purchase')}
                   </button>
                 )}
               </div>
@@ -512,4 +508,4 @@ const IeltsPrime: React.FC = () => {
   );
 };
 
-export default IeltsPrime;
+export default withIeltsLocale(IeltsPrime);
