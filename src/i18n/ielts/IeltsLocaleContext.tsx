@@ -1,4 +1,4 @@
-import React, { createContext, useContext } from 'react';
+import React, { createContext, createElement, Fragment, useContext } from 'react';
 import type { Language } from '../language';
 import type { IeltsMessageKey } from './messages';
 import { ieltsTemplate, ieltsTranslate, type IeltsParams, type IeltsT } from './translate';
@@ -25,7 +25,7 @@ export interface IeltsLocale {
 export function richText(template: string, parts: Record<string, React.ReactNode>): React.ReactNode {
   return template.split(/(\{\w+\})/).map((piece, index) => {
     const name = piece.match(/^\{(\w+)\}$/)?.[1];
-    return name && Object.hasOwn(parts, name) ? <React.Fragment key={index}>{parts[name]}</React.Fragment> : piece;
+    return name && Object.hasOwn(parts, name) ? createElement(Fragment, { key: index }, parts[name]) : piece;
   });
 }
 

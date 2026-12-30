@@ -1,7 +1,7 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.41.1
+**Version:** 1.42.0
 **Effective date:** 2026-12-29\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
@@ -439,6 +439,22 @@ Owner request after a worst-behaviour test of the Speaking practice mock (2026-1
 ### 14.40 Revision record — 1.27.2 (2026-12-10)
 
 Owner question about one student's progress page (2026-12-09), findings confirmed the same day. Section 13.17 student view: mock sections join the Listening and Reading cards, one paper sitting is one column, and the two counters are reworded (Diagnostic Bible 2.8.4 section 15.1A). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
+### 14.61 Revision record — 1.42.0 (2026-12-30)
+
+Languages, step 4b: Journey follows the page language (English, Russian, Arabic), and its layout is brought in line with the Home approved in 14.58 and 14.59 (owner: "Go ahead accurately and creatively", 2026-12-30). What Journey says about evidence, bands and repeats (Diagnostic Bible) is unchanged; the governed words "screener", "Screener result saved" and "This screener covers one Task 2 essay." are kept in English and carried into both translations sentence by sentence.
+
+- **Header.** The dark hero that repeated the page title is replaced by a light card: the sentence about the starting point, then one line with the count of checks done, a bar per check and the count of teacher reviews shared. The learner's name is no longer put in front of the sentence.
+- **Next step.** The same card as Home: blue outline, one title, one sentence, one full-width button. The step itself is still chosen by the rule in Diagnostic Bible 15B.1; each step now carries its sentence as a catalogue key, so Journey, Home and Assignments cannot drift apart in wording.
+- **All your work.** One card of rows. The whole row opens the work; on phones the row shows a chevron and the action name is kept for screen readers, on wide screens the action name is shown next to the chevron. Counts read as "label: number" ("Not started: 2").
+- **Folding sections** (teacher feedback, learning trail, the band explanation): one header line with the count on the far side and a drawn chevron; the eyebrow shows only when the section is open. The star mark before the teacher's name is removed.
+- **Learning trail.** Each record is one row that opens it, with the same chevron rule as "All your work".
+- **Starting checks.** Card notes are no longer cut after two lines: a sentence about the learner's record is never shortened with an ellipsis.
+- **Target score.** For self-paced Prime learners the small typed-number dialog is replaced by the sheet already used for the test plan: nine score buttons from 5.0 to 9.0, Save, Close. A score cannot be typed wrongly, so the validation messages are gone; a failed save says "Could not save. Please try again."
+- **What stays English:** skill names, the teacher's name and every word the teacher wrote (comments, next practice step, observations, conditions note, learning plan, report), task and mock titles, and the monthly report view. They are marked as English and read left to right; on an Arabic page English headings align to the right edge and English paragraphs to the left.
+- **Arabic.** Counts written as "4 / 4" are held left to right. The dates of reports follow the page language.
+- **Checked before approval was asked:** 16 states (school learner: every check done with reviews, the same with every section open, the learning plan open, nothing done, nothing done with no plan, a mix of in progress / time ended / no answers saved, waiting for review with paused and scheduled checks, the page failing to load, the starting-point summary failing; self-paced: no check, one check, all checks; Prime: all checks, the target sheet, the target sheet with a score picked) in English, Russian and Arabic at 390 px and 1366 px: no sideways scroll, nothing off-screen, no target under 40 px, no cut text, direction and language attributes right, nothing left in English but what is listed above.
+- **Not translated yet:** the start page for guests, the pages of the starting checks and their results, the growth page, Assignments, Targeted, review results, the Speaking practice mock, the monthly report view and the exam room. The language choice stays closed.
 
 ### 14.60 Revision record — 1.41.1 (2026-12-30)
 

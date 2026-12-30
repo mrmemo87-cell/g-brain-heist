@@ -429,3 +429,54 @@
 .ij-primary:hover { background: var(--bh-ielts-primary-hover); }
 .ij-primary.ij-primary--quiet { background: var(--bh-ielts-surface); color: var(--bh-ielts-primary); border-color: var(--bh-ielts-border); }
 .ij-primary.ij-primary--quiet:hover { background: var(--bh-ielts-secondary); }
+
+/* Journey, refreshed to match Home (IELTS Visual & UX Bible 14.61): a light progress card in place of the dark hero,
+   the next step as one card with one full-width button, no left-border card. */
+.ij-hero { align-items: stretch; flex-direction: column; gap: 14px; padding: 18px; border: 1px solid #dbe3f0; border-radius: 22px; background: #fff; }
+.ij-student .ij-hero h1, .ij-student .ij-hero .ij-hero-title { color: #0f172a; font-size: 1.25rem; line-height: 1.25; }
+.ij-student .ij-hero p { color: #475569; max-width: none; margin-bottom: 0; }
+.ij-progress { flex: none; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 12px; padding: 12px 14px; border: 0; border-radius: 16px; background: #e8eefc; color: #1e3a8a; text-align: start; }
+.ij-progress > strong { font-size: 1.6rem; line-height: 1.1; grid-row: span 2; }
+.ij-progress strong span { font-size: 1rem; color: #1e3a8a; opacity: .75; margin-left: 4px; }
+.ij-progress > span, .ij-progress small { font-size: .85rem; }
+.ij-progress > span { font-weight: 700; }
+.ij-progress small { color: #1e3a8a; grid-column: 2; }
+.ij-progress-segments { grid-column: 2; margin: 0; }
+.ij-progress-segments i { height: 6px; background: #c9d6f5; }
+.ij-progress-segments .ij-done { background: #1f8a5b; }
+.ij-next { flex-direction: column; align-items: stretch; gap: 12px; padding: 18px; border: 2px solid #1746b0; border-left-width: 2px; border-radius: 22px; background: #fff; }
+.ij-student .ij-next .ij-eyebrow { color: #1746b0; margin-bottom: 6px; }
+.ij-student .ij-next h2, .ij-student .ij-next h3 { font-size: 1.25rem; line-height: 1.25; overflow-wrap: anywhere; }
+.ij-next .ij-primary { width: 100%; min-height: 54px; border-radius: 16px; background: #1746b0; border-color: #1746b0; font-size: 1.02rem; }
+[data-ielts-language="ar"] .ij-student :is(h2, h3, h4)[lang="en"] { text-align: right; }
+[data-ielts-language="ar"] .ij-progress strong span { margin-left: 0; margin-right: 4px; }
+.ij-progress-segments { max-width: none; }
+/* Folding sections: one header line with the count and a drawn chevron on the far side. */
+.ij-student .isn-fold > summary.ij-section-heading { flex-wrap: nowrap; align-items: center; gap: 12px; margin-bottom: 0; min-height: 44px; }
+.ij-student .isn-fold > summary.ij-section-heading > div { flex: 1; min-width: 0; }
+.ij-student .isn-fold > summary .ij-eyebrow { margin-bottom: 4px; }
+.ij-student .isn-fold > summary h2 { margin: 0; font-size: 1.15rem; line-height: 1.3; }
+.ij-student .isn-fold > summary .ij-status { flex: none; align-items: center; gap: 8px; white-space: nowrap; }
+.ij-student .isn-fold > summary .ij-status::after { content: ''; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); }
+.ij-student .isn-fold[open] > summary .ij-status::after { content: ''; transform: translateY(2px) rotate(-135deg); }
+.ij-student .isn-fold > summary:not(:has(.ij-status))::after { content: ''; flex: none; width: 8px; height: 8px; margin-inline: 6px; border-right: 2px solid #34506a; border-bottom: 2px solid #34506a; transform: translateY(-2px) rotate(45deg); }
+.ij-student .isn-fold[open] > summary:not(:has(.ij-status))::after { transform: translateY(2px) rotate(-135deg); }
+.ij-student .isn-fold[open] > summary.ij-section-heading { margin-bottom: 14px; }
+.ij-student .isn-fold:not([open]) { padding-block: 14px; }
+/* Learning trail: each record is one row that opens it. */
+.ij-trail { margin: 14px 0 0; }
+.ij-trail li { position: relative; flex-wrap: nowrap; gap: 12px; padding: 12px 0; min-height: 60px; }
+.ij-trail li > .ij-link { position: static; flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; min-width: 44px; justify-content: flex-end; margin: 0; text-decoration: none; }
+.ij-trail li > .ij-link::before { content: ''; position: absolute; inset: 0; }
+.ij-trail li > .ij-link::after { content: ''; flex: none; width: 7px; height: 7px; border-top: 2px solid currentColor; border-right: 2px solid currentColor; transform: rotate(45deg); }
+[data-ielts-language="ar"] .ij-trail li > .ij-link::after { transform: rotate(-135deg); }
+@media (max-width: 640px) {
+  .ij-trail li > .ij-link { margin-left: 0; }
+}
+.ij-targets { grid-template-columns: repeat(3, 1fr); }
+.ij-student .isn-fold > summary.ij-section-heading { flex-wrap: wrap; }
+.ij-student .isn-fold > summary.ij-section-heading > div { flex: 1 1 8rem; }
+.ij-student .isn-fold:not([open]) > summary .ij-eyebrow { display: none; }
+.ep-targets.ij-targets { grid-template-columns: repeat(3, 1fr); }
+.ij-student .ij-observation > .ij-meta { display: block; }
+.ij-student .ij-observation > .ij-link { display: flex; width: fit-content; }

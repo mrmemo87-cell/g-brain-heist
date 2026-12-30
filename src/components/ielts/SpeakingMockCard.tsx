@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { mockHome, type MockHome } from "../../../services/ieltsSpeakingMockService";
+import { ENGLISH_CONTENT, useIeltsLocale } from "../../i18n/ielts/IeltsLocaleContext";
 
 const STATE_TEXT = {
   ready: "Ready to start · about 15 minutes",
@@ -13,6 +14,7 @@ const STATE_TEXT = {
 
 export default function SpeakingMockCard() {
   const navigate = useNavigate();
+  const { t } = useIeltsLocale();
   const [home, setHome] = useState<MockHome | null>(null);
   useEffect(() => {
     let live = true;
@@ -25,12 +27,12 @@ export default function SpeakingMockCard() {
   return (
     <section className="ij-next" aria-labelledby="speaking-mock-heading">
       <div>
-        <p className="ij-eyebrow">Speaking practice mock · Recorded examiner · Not an official IELTS test</p>
-        <h3 id="speaking-mock-heading">{m.title}</h3>
-        <p className="ij-meta">{STATE_TEXT[m.state]}</p>
+        <p className="ij-eyebrow">{t("Speaking practice mock · Recorded examiner · Not an official IELTS test")}</p>
+        <h3 id="speaking-mock-heading" {...ENGLISH_CONTENT}>{m.title}</h3>
+        <p className="ij-meta">{t(STATE_TEXT[m.state])}</p>
       </div>
       <button type="button" className="ij-primary" onClick={() => navigate(`/ielts/speaking-mock/${m.assignment_id}`)}>
-        {m.state === "ready" ? "Start the mock" : "Continue the mock"}
+        {t(m.state === "ready" ? "Start the mock" : "Continue the mock")}
       </button>
     </section>
   );

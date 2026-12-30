@@ -16,6 +16,17 @@ import IeltsSchoolStudentProgressModal from './components/IeltsSchoolStudentProg
 import { friendlyIeltsAdminError } from '../../lib/schoolAdminPresentation';
 import { resolveIeltsDashboardMode, type IeltsDashboardMode } from './ieltsDashboardMode';
 import { displayDateLocale } from '../../utils/displayDate';
+import '../../styles/ielts-course.css';
+import { IeltsLocaleScope, useIeltsLocale } from '../../i18n/ielts/IeltsLocale';
+import type { IeltsMessageKey } from '../../i18n/ielts/messages';
+
+const TARGET_BANDS = [5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9];
+/** A sentence in the page language, for the parts of this page that only learners see. */
+const Say = ({ k }: { k: IeltsMessageKey }) => <>{useIeltsLocale().t(k)}</>;
+const StudentJourneyShell = ({ children }: { children: React.ReactNode }) => {
+  const { t } = useIeltsLocale();
+  return <IeltsStudentShell active="journey" eyebrow={t('Your record')} title={t('My journey')} lead={t('Starting checks, teacher feedback and everything you have saved.')}>{children}</IeltsStudentShell>;
+};
 
 const formatDate = (value?: string | null, empty = 'No activity yet') => value && Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleDateString(displayDateLocale(), { dateStyle: 'medium' }) : empty;
 
@@ -213,14 +224,14 @@ const IeltsJourneyDashboard: React.FC<IeltsJourneyDashboardProps> = ({ embedded 
         {/* Loading */}
         {loadState === 'loading' && (
           <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '0.8rem', padding: '1.25rem', textAlign: 'center', color: 'var(--bh-ielts-foreground-muted)', fontSize: '0.875rem' }}>
-            Loading your IELTS journey…
+            {mode === 'student' ? <Say k="Loading your IELTS journey…" /> : 'Loading your IELTS journey…'}
           </div>
         )}
 
         {/* Error */}
         {loadState === 'error' && (
           <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '0.8rem', padding: '1rem', color: '#b91c1c', fontSize: '0.875rem' }}>
-            <p role="alert">{error}</p><button type="button" className="ij-link" onClick={() => setRetry(value => value + 1)}>Try again</button>
+            <p role="alert">{mode === 'student' ? <Say k="Unable to load the IELTS journey. Please try again." /> : error}</p><button type="button" className="ij-link" onClick={() => setRetry(value => value + 1)}>{mode === 'student' ? <Say k="Try again" /> : 'Try again'}</button>
           </div>
         )}
 
@@ -281,43 +292,23 @@ const IeltsJourneyDashboard: React.FC<IeltsJourneyDashboardProps> = ({ embedded 
           <IeltsStudentJourney journey={journey} startingPoint={startingPoint} allWork={embedded ? undefined : <IeltsJourneyAllWork />} workNext={embedded ? null : workNext} onSetTargetBand={isPrimeUser ? openTargetBandEditor : undefined} />
         )}
               {isEditingTargetBand && isPrimeUser && (
-                <div
-                  role="presentation"
-                  onClick={() => !isSavingTargetBand && setIsEditingTargetBand(false)}
-                  style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.48)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem', zIndex: 60 }}
-                >
-                  <div
-                    role="dialog"
-                    aria-modal="true"
-                    aria-label="Set target IELTS band"
-                    onClick={(e) => e.stopPropagation()}
-                    style={{ width: '100%', maxWidth: '360px', borderRadius: '0.9rem', border: '1px solid #e2e8f0', background: '#fff', boxShadow: '0 18px 44px rgba(15, 23, 42, 0.22)', padding: '1rem' }}
-                  >
-                    <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>Set target band</h3>
-                    <p style={{ margin: '0.35rem 0 0.75rem', fontSize: '0.75rem', color: 'var(--bh-ielts-foreground-muted)' }}>Choose your IELTS goal between 0.0 and 9.0 in 0.5 steps.</p>
-                    <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
-                      <input
-                        type="number"
-                        min={0}
-                        max={9}
-                        step={0.5}
-                        value={targetBandDraft}
-                        onChange={(e) => setTargetBandDraft(e.target.value)}
-                        placeholder="e.g. 7.5"
-                        style={{ width: '100%', border: '1px solid #cbd5e1', borderRadius: '0.5rem', padding: '0.45rem 0.55rem', fontSize: '0.82rem' }}
-                      />
+                <div className="ic-sheet-backdrop" onClick={() => !isSavingTargetBand && setIsEditingTargetBand(false)}>
+                  <div className="ic-sheet ep-sheet" role="dialog" aria-modal="true" aria-labelledby="ij-target-title" onClick={(e) => e.stopPropagation()}>
+                    <span className="ic-sheet-grip" aria-hidden="true" />
+                    <h2 id="ij-target-title"><Say k="What score do you need?" /></h2>
+                    <div className="ep-targets ij-targets" dir="ltr">
+                      {TARGET_BANDS.map((band) => (
+                        <button key={band} type="button" aria-pressed={Number(targetBandDraft) === band} className={`ep-target${Number(targetBandDraft) === band ? ' is-on' : ''}`} onClick={() => { setTargetBandDraft(band.toFixed(1)); setTargetBandError(null); }}>{band.toFixed(1)}</button>
+                      ))}
                     </div>
-                    <p style={{ margin: '0.55rem 0 0', fontSize: '0.68rem', color: targetBandError ? '#dc2626' : '#64748b' }}>
-                      {targetBandError ?? 'Band accepts 0.0 to 9.0 (0.5 steps).'}
-                    </p>
-                    <div style={{ marginTop: '0.75rem', display: 'flex', justifyContent: 'flex-end', gap: '0.45rem' }}>
-                      <button type="button" disabled={isSavingTargetBand} onClick={() => setIsEditingTargetBand(false)} style={{ border: '1px solid #cbd5e1', background: '#fff', color: '#475569', fontWeight: 700, borderRadius: '0.5rem', padding: '0.4rem 0.8rem', fontSize: '0.75rem', cursor: 'pointer' }}>
-                        Cancel
-                      </button>
-                      <button type="button" disabled={isSavingTargetBand} onClick={saveTargetBand} style={{ border: 'none', background: '#0ea5e9', color: '#fff', fontWeight: 700, borderRadius: '0.5rem', padding: '0.4rem 0.8rem', fontSize: '0.75rem', cursor: 'pointer' }}>
-                        {isSavingTargetBand ? 'Saving…' : 'Save'}
-                      </button>
-                    </div>
+                    <small className="ic-muted"><Say k="Your goal, set by you. Brains Heist never predicts your official score." /></small>
+                    {targetBandError && <p className="ih-note" role="alert"><Say k="Could not save. Please try again." /></p>}
+                    <button type="button" className="ic-btn ic-btn--primary ic-btn--block" disabled={isSavingTargetBand || !targetBandDraft} onClick={saveTargetBand}>
+                      <Say k={isSavingTargetBand ? 'Saving…' : 'Save'} />
+                    </button>
+                    <button type="button" className="ic-btn ic-btn--ghost ic-btn--block" disabled={isSavingTargetBand} onClick={() => setIsEditingTargetBand(false)}>
+                      <Say k="Close" />
+                    </button>
                   </div>
                 </div>
               )}
@@ -332,7 +323,7 @@ const IeltsJourneyDashboard: React.FC<IeltsJourneyDashboardProps> = ({ embedded 
     </div>
   );
   if (!embedded && mode === 'student') {
-    return <IeltsStudentShell active="journey" eyebrow="Your record" title="My journey" lead="Starting checks, teacher feedback and everything you have saved.">{page}</IeltsStudentShell>;
+    return <IeltsLocaleScope><StudentJourneyShell>{page}</StudentJourneyShell></IeltsLocaleScope>;
   }
   return page;
 };
