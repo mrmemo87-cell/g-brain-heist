@@ -41,8 +41,12 @@ import { DISPLAY_DATE, displayDateLocale } from '../../utils/displayDate';
 import IeltsTeacherPageBar from '../../components/ielts/teacher/IeltsTeacherPageBar';
 type Session = SpeakingSession & { source_hash: string; can_record: boolean };
 // Diagnostic Bible 2.7.0 section 10.12: a recorded-examiner mock is always labelled as unsupervised practice.
+import { withIeltsLocale } from "../../i18n/ielts/IeltsLocale";
+import { ENGLISH_CONTENT, useIeltsLocale } from "../../i18n/ielts/IeltsLocaleContext";
+import { ieltsTranslate, type IeltsT } from "../../i18n/ielts/translate";
+const english: IeltsT = (key, params) => ieltsTranslate("en", key, params);
 const sittingLabel = (kind: string) =>
-  kind === "practice_mock" ? "Practice mock · Recorded examiner · unsupervised" : kind === "same_form_practice" ? "Same-form practice" : "First sitting";
+  kind === "practice_mock" ? "Practice mock · Recorded examiner · unsupervised" as const : kind === "same_form_practice" ? "Same-form practice" as const : "First sitting" as const;
 function SoundMark() {
   return (
     <svg
@@ -65,11 +69,12 @@ function SoundMark() {
     </svg>
   );
 }
-function Cue({ session }: { session: SpeakingSession }) {
+function Cue({ session, t = english }: { session: SpeakingSession; t?: IeltsT }) {
   const card = session.package.parts.find((p) => p.part === 2)?.cue_card;
   return card ? (
     <article className="sp-cue">
-      <span className="sp-eyebrow">Part 2 · Topic card</span>
+      <span className="sp-eyebrow"><span translate="no">Part 2</span> · {t("Topic card")}</span>
+      <div {...ENGLISH_CONTENT}>
       <h2>{card.topic}</h2>
       <p>You should say:</p>
       <ul>
@@ -78,16 +83,14 @@ function Cue({ session }: { session: SpeakingSession }) {
         ))}
       </ul>
       <p className="sp-cue-explain">{card.explain}</p>
-      <small>
-        One minute to prepare. Speak for up to two minutes. You may make notes
-        on paper.
-      </small>
+      </div>
+      <small>{t("One minute to prepare. Speak for up to two minutes. You may make notes on paper.")}</small>
     </article>
   ) : null;
 }
-function ClipPlayer({ clip }: { clip: SpeakingClip }) {
+function ClipPlayer({ clip, t = english }: { clip: SpeakingClip; t?: IeltsT }) {
   const [url, setUrl] = useState(""),
-    [error, setError] = useState(""),
+    [error, setError] = useState<"" | "We could not open this clip. Please try again." | "Playback expired or failed. Open the recording again.">(""),
     [busy, setBusy] = useState(false);
   const audio = useRef<HTMLAudioElement>(null);
   // The floating player follows whichever recording was played last.
@@ -115,12 +118,12 @@ function ClipPlayer({ clip }: { clip: SpeakingClip }) {
     <article className="sp-clip">
       <div>
         <strong>
-          Part {clip.part} · {speakingTime(clip.duration_seconds)}
+          <span translate="no">Part {clip.part}</span> · <bdi dir="ltr">{speakingTime(clip.duration_seconds)}</bdi>
         </strong>
         <span className="sp-pill">
-          {clip.interrupted
+          {t(clip.interrupted
             ? "Interrupted · review conditions"
-            : "Saved recording"}
+            : "Saved recording")}
         </span>
       </div>
       {url ? (
@@ -142,14 +145,14 @@ function ClipPlayer({ clip }: { clip: SpeakingClip }) {
           disabled={busy}
           onClick={() => void load()}
         >
-          {busy ? "Opening…" : "Listen to recording"}
+          {t(busy ? "Opening…" : "Listen to recording")}
         </button>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{t(error)}</p>}
     </article>
   );
 }
-export default function IeltsSpeakingPilot() {
+function IeltsSpeakingPilot() {
   const { sessionId } = useParams<{ sessionId?: string }>();
   const navigate = useNavigate();
   const [home, setHome] = useState<SpeakingHome | null>(null),
@@ -549,26 +552,32 @@ export default function IeltsSpeakingPilot() {
     void draft();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session?.id, session?.status, session?.review, aiId, aiBusy, dirty]);
+  // The learner's view follows the page language; the teacher's studio stays English (IELTS Visual & UX Bible 14.66).
+  const locale = useIeltsLocale();
+  const learner = home ? !home.can_teacher : session ? !session.can_review : true;
+  const t = learner ? locale.t : english;
+  const known = learner ? locale.known : (text: string) => text;
+  const page = learner ? { dir: locale.dir, lang: locale.language, "data-ielts-language": locale.language } : { dir: "ltr" as const, lang: "en" };
   const header = (
     <header className="sp-hero">
       <div>
         <a className="sp-back" href="/ielts">
-          ← IELTS dashboard
+          <span aria-hidden="true" className="ielts-go">←</span> {learner ? t("IELTS home") : "IELTS dashboard"}
         </a>
-        <span className="sp-eyebrow">Brains Heist · Speaking studio</span>
+        <span className="sp-eyebrow">Brains Heist · {learner ? t("Speaking interview") : "Speaking studio"}</span>
         <h1>
           {session?.status === "submitted"
             ? session.can_review
               ? "Listen. Notice. Guide."
-              : session.review
+              : t(session.review
                 ? "Your voice. Your next step."
-                : "Your interview is saved."
-            : "A conversation that reveals your starting point."}
+                : "Your interview is saved.")
+            : t("A conversation that reveals your starting point.")}
         </h1>
         <p>
           {session
-            ? `${session.student_name} · ${sittingLabel(session.evidence_kind)} · Confidence: low`
-            : "Three parts. A real conversation. Clear feedback from your teacher."}
+            ? learner ? <><span {...ENGLISH_CONTENT}>{session.student_name}</span> · {t(sittingLabel(session.evidence_kind))} · {t("Confidence: low")}</> : `${session.student_name} · ${sittingLabel(session.evidence_kind)} · Confidence: low`
+            : t("Three parts. A real conversation. Clear feedback from your teacher.")}
         </p>
       </div>
       <SoundMark />
@@ -577,47 +586,47 @@ export default function IeltsSpeakingPilot() {
   return (
     <>
     <IeltsTeacherPageBar active={sessionId ? "reviews" : "speaking"} />
-    <main className="sp-page">
+    <main className="sp-page" {...page}>
       {header}
       {error && (
         <div className="sp-alert" role="alert">
-          {error}
+          {known(error)}
           <button
             className="sp-secondary"
             type="button"
             onClick={() => setRetry((n) => n + 1)}
             disabled={busy || recordActive || aiBusy || dirty}
           >
-            Check access again
+            {t("Check access again")}
           </button>
         </div>
       )}
       {loading ? (
         <section className="sp-card" role="status">
-          Opening your Speaking workspace…
+          {t("Opening your Speaking workspace…")}
         </section>
       ) : home ? (
         home.available ? (
           <>
             <section className="sp-card sp-intro">
               <span className="sp-pill">
-                {home.published
+                {t(home.published
                   ? "Reviewed Speaking interview"
                   : home.approved
                     ? "Named-user pilot"
-                    : "Content review · draft"}
+                    : "Content review · draft")}
               </span>
               <h2>
                 {home.can_teacher
                   ? home.student_name
                     ? `Interview with ${home.student_name}`
                     : "Choose your student"
-                  : "Your Speaking starting point"}
+                  : t("Your Speaking starting point")}
               </h2>
               <p>
                 {home.can_teacher
                   ? "Conduct the interview in person. This device records both speakers. The student can open the topic card from their account."
-                  : "Your teacher will guide the interview and record your answers. Your feedback will appear here after review."}
+                  : t("Your teacher will guide the interview and record your answers. Your feedback will appear here after review.")}
               </p>
               {home.can_teacher && home.published && (
                 <fieldset disabled={busy}>
@@ -676,20 +685,20 @@ export default function IeltsSpeakingPilot() {
                 </fieldset>
               )}
               <div className="sp-three">
-                {[
-                  "1 · Familiar topics",
-                  "2 · Your long turn",
-                  "3 · Deeper discussion",
-                ].map((t, i) => (
-                  <div key={t}>
-                    <span>{t}</span>
+                {([
+                  "Familiar topics",
+                  "Your long turn",
+                  "Deeper discussion",
+                ] as const).map((name, i) => (
+                  <div key={name}>
+                    <span>{i + 1} · {t(name)}</span>
                     <strong>
-                      {i === 1 ? "1 min to prepare" : "4–5 minutes"}
+                      {t(i === 1 ? "1 min to prepare" : "4–5 minutes")}
                     </strong>
                     <small>
-                      {i === 1
+                      {t(i === 1
                         ? "Then speak for up to 2 minutes"
-                        : "Natural answers and follow-up questions"}
+                        : "Natural answers and follow-up questions")}
                     </small>
                   </div>
                 ))}
@@ -732,10 +741,7 @@ export default function IeltsSpeakingPilot() {
                 </>
               )}
               {!home.approved && !home.can_teacher && (
-                <p>
-                  The teacher is reviewing the interview questions before the
-                  pilot begins.
-                </p>
+                <p>{t("The teacher is reviewing the interview questions before the pilot begins.")}</p>
               )}
             </section>
             {home.can_teacher && home.package && (
@@ -874,10 +880,8 @@ export default function IeltsSpeakingPilot() {
           </>
         ) : (
           <section className="sp-card">
-            <h2>Speaking is not available for this account.</h2>
-            <p>
-              Continue with your available IELTS practice from the dashboard.
-            </p>
+            <h2>{t("Speaking is not available for this account.")}</h2>
+            <p>{t("Continue with your available IELTS practice from the dashboard.")}</p>
           </section>
         )
       ) : session ? (
@@ -1103,22 +1107,19 @@ export default function IeltsSpeakingPilot() {
                 <p>
                   {session.can_review
                     ? "The student is taking this practice mock on their own. It appears for review once all three parts are saved."
-                    : "Your practice mock is still open. Continue it from your Journey."}
+                    : t("Your practice mock is still open. Continue it from your Journey.")}
                 </p>
               ) : (
                 <>
-                  <p>
-                    Your teacher is guiding and recording the interview. Open this
-                    topic card when your teacher tells you to.
-                  </p>
-                  <Cue session={session} />
+                  <p>{t("Your teacher is guiding and recording the interview. Open this topic card when your teacher tells you to.")}</p>
+                  <Cue session={session} t={t} />
                 </>
               )}
               <button
                 className="sp-secondary"
                 onClick={() => setRetry((n) => n + 1)}
               >
-                Check for saved feedback
+                {t("Check for saved feedback")}
               </button>
             </section>
           ) : (
@@ -1187,29 +1188,18 @@ export default function IeltsSpeakingPilot() {
                 {!session.review && (
                   <>
                     <span className="sp-pill">
-                      Awaiting teacher review · Confidence: low
+                      {t("Awaiting teacher review")} · {t("Confidence: low")}
                     </span>
-                    <h2>Your Speaking starting point</h2>
-                    <p>
-                      This interview samples all three parts. Your teacher
-                      listens to every part and gives a Speaking band, a band
-                      for each part and a band for each criterion. It is not an
-                      official IELTS result.
-                    </p>
+                    <h2>{t("Your Speaking starting point")}</h2>
+                    <p>{t("This interview samples all three parts. Your teacher listens to every part and gives a Speaking band, a band for each part and a band for each criterion. It is not an official IELTS result.")}</p>
                   </>
                 )}
                 {session.evidence_kind === "same_form_practice" && (
-                  <p>
-                    These questions were used before. This repeat is practice
-                    and does not measure improvement.
-                  </p>
+                  <p>{t("These questions were used before. This repeat is practice and does not measure improvement.")}</p>
                 )}
                 {(session.incidents > 0 ||
                   session.clips.some((c) => c.interrupted)) && (
-                  <p className="sp-alert">
-                    An interruption was recorded. Your teacher will consider the
-                    conditions when reviewing.
-                  </p>
+                  <p className="sp-alert">{t("An interruption was recorded. Your teacher will consider the conditions when reviewing.")}</p>
                 )}
               </section>
               )}
@@ -1223,16 +1213,16 @@ export default function IeltsSpeakingPilot() {
                 }
               >
                 <section className="sp-card" id="sp-step-1">
-                  <span className="sp-eyebrow">Original recordings</span>
-                  <h2>Listen to the evidence</h2>
+                  <span className="sp-eyebrow">{t("Original recordings")}</span>
+                  <h2>{t(learner ? "Listen to your recordings" : "Listen to the evidence")}</h2>
                   {session.clips.map((c) => (
-                    <ClipPlayer key={c.id} clip={c} />
+                    <ClipPlayer key={c.id} clip={c} t={t} />
                   ))}
                   {session.evidence_kind === "practice_mock" && <SpeakingMockAnswerMap sessionId={session.id} />}
                   <details>
-                    <summary>Questions and topic card</summary>
+                    <summary>{t("Questions and topic card")}</summary>
                     {session.package.parts.map((p) => (
-                      <section key={p.part}>
+                      <section key={p.part} {...ENGLISH_CONTENT}>
                         <h3>Part {p.part}</h3>
                         <ul>
                           {p.questions.map((q) => (
@@ -1241,7 +1231,7 @@ export default function IeltsSpeakingPilot() {
                         </ul>
                       </section>
                     ))}
-                    <Cue session={session} />
+                    <Cue session={session} t={t} />
                   </details>
                 </section>
                 {session.can_review && (
@@ -1564,24 +1554,24 @@ export default function IeltsSpeakingPilot() {
                   <section className="sp-card">
                     {session.review ? (
                       <>
-                        <span className="sp-eyebrow">★ Teacher feedback</span>
-                        <h2>Your next step starts here.</h2>
+                        <span className="sp-eyebrow">{t("Teacher feedback")}</span>
+                        <h2>{t("Your next step starts here.")}</h2>
                         {SPEAKING_CRITERIA.map((c) => (
                           <article key={c.key} className="sp-student-note">
-                            <h3>{c.label}</h3>
+                            <h3 {...ENGLISH_CONTENT}>{c.label}</h3>
                             <span className="sp-pill">
-                              {session.review!.fields.observations[c.key]
+                              {t(session.review!.fields.observations[c.key]
                                 .status === "insufficient_evidence"
                                 ? "More evidence needed"
                                 : session.review!.fields.observations[c.key]
                                       .status === "developing"
                                   ? "Practise next"
-                                  : "Observed in this interview"}
+                                  : "Observed in this interview")}
                             </span>
                             <p>
-                              <strong>★ Your teacher says</strong>
+                              <strong>{t("Your teacher says")}</strong>
                             </p>
-                            <p>
+                            <p {...ENGLISH_CONTENT}>
                               {
                                 session.review!.fields.observations[c.key]
                                   .comment
@@ -1590,28 +1580,25 @@ export default function IeltsSpeakingPilot() {
                           </article>
                         ))}
                         <article className="sp-student-note">
-                          <h3>★ Your teacher’s next practice step</h3>
-                          <p>{session.review.fields.next_step}</p>
+                          <h3>{t("Your teacher’s next practice step")}</h3>
+                          <p {...ENGLISH_CONTENT}>{session.review.fields.next_step}</p>
                         </article>
                         {session.review.fields.delivery_comment && (
                           <article className="sp-student-note">
-                            <h3>★ Your teacher’s note on conditions</h3>
-                            <p>{session.review.fields.delivery_comment}</p>
+                            <h3>{t("Your teacher’s note on conditions")}</h3>
+                            <p {...ENGLISH_CONTENT}>{session.review.fields.delivery_comment}</p>
                           </article>
                         )}
                       </>
                     ) : (
                       <>
-                        <h2>Your teacher will review your interview.</h2>
-                        <p>
-                          Your recordings are saved. Come back here to read your
-                          teacher’s feedback and next practice step.
-                        </p>
+                        <h2>{t("Your teacher will review your interview.")}</h2>
+                        <p>{t("Your recordings are saved. Come back here to read your teacher’s feedback and next practice step.")}</p>
                         <button
                           className="sp-secondary"
                           onClick={() => setRetry((n) => n + 1)}
                         >
-                          Check for feedback
+                          {t("Check for feedback")}
                         </button>
                       </>
                     )}
@@ -1623,9 +1610,10 @@ export default function IeltsSpeakingPilot() {
         </>
       ) : null}
       <footer className="sp-footer">
-        Brains Heist development snapshot · Not an official IELTS result.
+        {learner ? <>Brains Heist · {t("Not an official IELTS result")}</> : "Brains Heist development snapshot · Not an official IELTS result."}
       </footer>
     </main>
     </>
   );
 }
+export default withIeltsLocale(IeltsSpeakingPilot);
