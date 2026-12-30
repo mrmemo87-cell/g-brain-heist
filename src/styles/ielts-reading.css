@@ -134,7 +134,7 @@
 
 /* Arabic (right to left): arrows point the other way, spaced capitals are off because Arabic letters join.
    The passage, the question and the answers are English and keep reading left to right. */
-[dir="rtl"] .rd-top > .rd-icon-btn:first-child svg, [dir="rtl"] .rdr-next svg { transform: scaleX(-1); }
-[dir="rtl"] .rd-q-count, [dir="rtl"] .rd-q-type, [dir="rtl"] .rdr-kicker, [dir="rtl"] .rdr-card-kicker { letter-spacing: 0; }
-[dir="rtl"] [lang="en"] { letter-spacing: normal; }
-[dir="rtl"] .rd-q-count, [dir="rtl"] .rdr-card-kicker { font-size: .8rem; }
+[data-ielts-language="ar"] .rd-top > .rd-icon-btn:first-child svg, [data-ielts-language="ar"] .rdr-next svg { transform: scaleX(-1); }
+[data-ielts-language="ar"] .rd-q-count, [data-ielts-language="ar"] .rd-q-type, [data-ielts-language="ar"] .rdr-kicker, [data-ielts-language="ar"] .rdr-card-kicker { letter-spacing: 0; }
+[data-ielts-language="ar"] [lang="en"] { letter-spacing: normal; }
+[data-ielts-language="ar"] .rd-q-count, [data-ielts-language="ar"] .rdr-card-kicker { font-size: .8rem; }

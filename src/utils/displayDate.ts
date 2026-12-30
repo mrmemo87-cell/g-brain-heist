@@ -1,3 +1,4 @@
+import { isIeltsLearnerPath } from '../i18n/ielts/routes';
 import { readLanguage } from '../i18n/language';
 
 /**
@@ -7,6 +8,9 @@ import { readLanguage } from '../i18n/language';
 export const DISPLAY_DATE: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' };
 
 export function displayDateLocale(): string {
+  // IELTS learner pages are English unless the page itself is translated, and a translated page formats its own
+  // dates (ieltsDateLocale). So a date written with this helper on such a page is always English.
+  if (typeof window !== 'undefined' && isIeltsLearnerPath(window.location.pathname)) return 'en-GB';
   const storage = typeof window !== 'undefined' ? window.localStorage : undefined;
   const language = readLanguage(storage);
   if (language === 'ar') return 'ar-u-nu-latn';

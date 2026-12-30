@@ -1,7 +1,7 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.39.0
+**Version:** 1.39.1
 **Effective date:** 2026-12-29\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
@@ -439,6 +439,14 @@ Owner request after a worst-behaviour test of the Speaking practice mock (2026-1
 ### 14.40 Revision record — 1.27.2 (2026-12-10)
 
 Owner question about one student's progress page (2026-12-09), findings confirmed the same day. Section 13.17 student view: mock sections join the Listening and Reading cards, one paper sitting is one column, and the two counters are reworded (Diagnostic Bible 2.8.4 section 15.1A). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
+### 14.57 Revision record — 1.39.1 (2026-12-30)
+
+A fault reported by the owner with two phone screenshots (05:48 and 05:49 Asia/Bishkek), with Arabic chosen: on the English Home and Assignments pages the tab marker sat on the wrong tab (Journey while on Home), the "Brains Heist" arrow pointed right, and the date was written in Arabic.
+
+- **Cause.** The Arabic layout rules of 1.37.0 to 1.39.0 were written as `[dir="rtl"] …`. The app's outer layer is `dir="rtl"` whenever Arabic is chosen, also around IELTS pages that are still English, so those rules mirrored parts of English pages. The checks of 1.37.0 looked at the page direction and for Arabic words, not at the picture.
+- **Fix.** Every such rule is tied to a translated page (`[data-ielts-language="ar"] …`); a test refuses `[dir="rtl"]` in IELTS style files. Dates written with the shared date helper are English on IELTS learner pages; translated pages format their own dates.
+- **New check, from now on:** untranslated learner pages are compared pixel by pixel between English, Arabic and Russian. Home, Assignments, Targeted, Course, a unit, Mocks, Journey and League were identical in all three after the fix.
 
 ### 14.56 Revision record — 1.39.0 (2026-12-30)
 

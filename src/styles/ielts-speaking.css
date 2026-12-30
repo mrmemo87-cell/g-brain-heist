@@ -60,5 +60,5 @@
 }
 
 /* Arabic: clock values read left to right but sit on the same side as their labels. */
-[dir="rtl"] .spk-times dd { text-align: right; }
-[dir="rtl"] .spk-kicker, [dir="rtl"] .spk-live-label, [dir="rtl"] .spk-times dt { letter-spacing: 0; }
+[data-ielts-language="ar"] .spk-times dd { text-align: right; }
+[data-ielts-language="ar"] .spk-kicker, [data-ielts-language="ar"] .spk-live-label, [data-ielts-language="ar"] .spk-times dt { letter-spacing: 0; }

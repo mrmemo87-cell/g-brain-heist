@@ -262,9 +262,11 @@
 .isn-allwork-row a, .isn-allwork-row button { grid-column: 2; grid-row: 1 / span 2; display: inline-flex; align-items: center; min-height: 44px; padding: .4rem .9rem; border: 1px solid var(--bh-ielts-primary); border-radius: 10px; background: transparent; color: var(--bh-ielts-primary); font: inherit; font-weight: 600; text-decoration: none; white-space: nowrap; cursor: pointer; }
 @media (max-width: 420px) { .isn-allwork-row { grid-template-columns: 1fr; } .isn-allwork-row a, .isn-allwork-row button { grid-column: 1; grid-row: auto; justify-content: center; } }
 
-/* Right-to-left pages (Arabic): the way back points the other way, the tab marker starts from the right, and
+/* These rules are tied to a translated page (data-ielts-language), never to dir="rtl" alone: the app's outer layer is
+   right to left whenever Arabic is chosen, also around IELTS pages that are still English and left to right.
+   Right-to-left pages (Arabic): the way back points the other way, the tab marker starts from the right, and
    spaced capitals are switched off because Arabic letters join. */
-[dir="rtl"] .isn-back-arrow { display: inline-block; transform: scaleX(-1); }
-[dir="rtl"] .isn-indicator { left: auto; right: .3rem; transform: translateX(calc(var(--isn-i, 0) * -100%)); }
-[dir="rtl"] .isn-eyebrow { letter-spacing: 0; }
+[data-ielts-language="ar"] .isn-back-arrow { display: inline-block; transform: scaleX(-1); }
+[data-ielts-language="ar"] .isn-indicator { left: auto; right: .3rem; transform: translateX(calc(var(--isn-i, 0) * -100%)); }
+[data-ielts-language="ar"] .isn-eyebrow { letter-spacing: 0; }
 .isn-brand { direction: ltr; }

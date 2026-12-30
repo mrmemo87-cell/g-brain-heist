@@ -39,3 +39,10 @@ export function ieltsLanguageChoiceVisible(): boolean {
     return window.localStorage.getItem(PREVIEW_KEY) === '1';
   } catch { return false; }
 }
+
+/** The same question for a real address (with ids in it), for code that runs outside the router. */
+export function isIeltsLearnerPath(pathname: string): boolean {
+  if (!/^\/ielts(\/|$)/.test(pathname)) return false;
+  if (/^\/ielts\/exam\/[^/]+\/monitor\/?$/.test(pathname)) return false;
+  return !STAFF_ROUTES.filter((route) => !route.includes(':')).some((route) => pathname === route || pathname.startsWith(`${route}/`));
+}

@@ -84,7 +84,7 @@
 
 /* Arabic: prices, phone numbers and e-mail addresses keep reading left to right inside right-to-left text. */
 .ipr-plan-price b { unicode-bidi: isolate; }
-[dir="rtl"] .ipr-pass-kicker, [dir="rtl"] .ipr-plans legend, [dir="rtl"] .ipr-chip, [dir="rtl"] .ipr-plan-name em { letter-spacing: 0; }
+[data-ielts-language="ar"] .ipr-pass-kicker, [data-ielts-language="ar"] .ipr-plans legend, [data-ielts-language="ar"] .ipr-chip, [data-ielts-language="ar"] .ipr-plan-name em { letter-spacing: 0; }
 
-[dir="rtl"] .ipr-pass-kicker, [dir="rtl"] .ipr-plans legend, [dir="rtl"] .ipr-chip { font-size: .84rem; }
-[dir="rtl"] .ipr-plan-name em { font-size: .74rem; }
+[data-ielts-language="ar"] .ipr-pass-kicker, [data-ielts-language="ar"] .ipr-plans legend, [data-ielts-language="ar"] .ipr-chip { font-size: .84rem; }
+[data-ielts-language="ar"] .ipr-plan-name em { font-size: .74rem; }
