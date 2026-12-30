@@ -34,7 +34,7 @@
 
 /* Interface language (IELTS Visual & UX Bible 1.37.0). Each name is written in its own language and direction. */
 .ia-languages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin: .7rem 0 .6rem; }
-.ia-language { min-height: 48px; padding: .5rem .4rem; border-radius: 14px; border: 2px solid #dbe3f0; background: #fff; color: #0f172a; font: inherit; font-weight: 700; cursor: pointer; transition: border-color .18s, background .18s; }
+.ia-language { min-height: 48px; padding: .5rem .4rem; border-radius: 14px; border: 2px solid #dbe3f0; background: #fff; color: #0f172a; font: inherit; font-weight: 700; cursor: pointer; }
 .ia-language.is-on { border-color: #1746B0; background: #eff4ff; color: #1e3a8a; }
 .ia-language:focus-visible { outline: 3px solid rgba(23,70,176,.35); outline-offset: 2px; }
 [data-ielts-language="ar"] .ia-kicker { letter-spacing: 0; }

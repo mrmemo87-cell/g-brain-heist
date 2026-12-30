@@ -1,0 +1,61 @@
+// Home for self-paced learners and Course as a route list (IELTS Visual & UX Bible 1.40.0, record 14.58).
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
+const read=f=>readFileSync(f,'utf8');
+const messages=read('src/i18n/ielts/messages.ts');
+const has=k=>messages.includes('  '+JSON.stringify(k)+': {');
+
+test('learners without a school IELTS teacher get one Home, whatever their plan',()=>{
+ const home=read('src/pages/ielts/IeltsHome.tsx');
+ assert.match(home,/if \(isAuthenticated && dashboardSummary && !isIeltsAdminLandingRole\) \{\s*return <IeltsToday /);
+ assert.doesNotMatch(home,/IeltsPrimeDashboard|IeltsScreenerHub|Welcome back, \{summary/,'the four older layouts are retired');
+ const today=read('src/components/ielts/student/IeltsToday.tsx');
+ assert.match(today,/export default withIeltsLocale\(IeltsToday\)/);
+ const order=['<IeltsStreakCard','<IeltsMockCard onlyOpen','<IeltsHomeSpeakingMock','className="ity-next"','className="ity-doors"','<IeltsExamCountdown','className="ity-skills"','ity-prime'].map(x=>today.indexOf(x));
+ assert.ok(order.every((n,i)=>n>0&&(i===0||n>order[i-1])),'streak, work already started, one next step, doors, test date, skills, Prime: '+order);
+ assert.equal((today.match(/<h1/g)||[]).length,3,'one heading per branch of the next step');
+ assert.doesNotMatch(today,/ic-ring|IeltsCourseEntryCard|ic-medallion/,'the course map is not repeated on Home');
+});
+
+test('Course is a list of chapters that fold; the current unit says so in words',()=>{
+ const course=read('src/pages/ielts/IeltsCoursePath.tsx');
+ assert.match(course,/export default withIeltsLocale\(IeltsCoursePath\)/);
+ assert.match(course,/aria-expanded=\{open\}/);assert.match(course,/aria-expanded=\{unfolded\}/);
+ assert.match(course,/\{isCurrent && <><em className="icr-here">\{t\('You are here'\)\}<\/em>/,'never colour alone');
+ assert.doesNotMatch(course,/RouteTrail|laneOffset|ic-hero|ic-sheet-backdrop|ic-medallion/,'the winding map, the repeated hero and the unit sheet are gone');
+ assert.match(course,/<b \{\.\.\.ENGLISH_CONTENT\}>\{unit\.title\}<\/b>/,'unit titles are course material and stay English');
+});
+
+test('no emoji on Home, Course or the cards they show',()=>{
+ for(const f of ['src/components/ielts/student/IeltsToday.tsx','src/pages/ielts/IeltsCoursePath.tsx','src/components/ielts/IeltsExamPlan.tsx','src/components/ielts/IeltsSeatRequest.tsx','src/components/ielts/student/IeltsHomeSpeakingMock.tsx']){
+  assert.doesNotMatch(read(f).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm,''),/\p{Extended_Pictographic}|→|←/u,f);}
+ const habit=read('src/components/ielts/IeltsCourseHabit.tsx');
+ assert.doesNotMatch(habit,/🔥|🧊/,'the streak strip draws its marks');
+});
+
+test('text that arrives in English from the services is in the catalogue',()=>{
+ const habit=read('services/ieltsCourseHabitService.ts');
+ const labels=[...habit.slice(habit.indexOf('IELTS_DAILY_GOALS'),habit.indexOf('const habitCache')).matchAll(/(?:label|hint|xp): '([^']+)'/g)].map(m=>m[1]);
+ assert.ok(labels.length>=16);for(const l of labels)assert.ok(has(l),'not translated: '+l);
+ const theme=read('src/pages/ielts/ieltsCourseTheme.ts');
+ for(const m of theme.matchAll(/title: '([^']+)'/g))assert.ok(has(m[1]),'chapter not translated: '+m[1]);
+ const course=read('services/ieltsCourseService.ts');const access=course.slice(course.indexOf('export const ieltsCourseAccessMessage'));
+ for(const m of access.matchAll(/(?:title|body): '([^']{8,})'/g))assert.ok(has(m[1]),'access message not translated: '+m[1]);
+ const badges=read('supabase/migrations/20261104110000_ielts_course_leagues_badges.sql');
+ const rows=[...badges.matchAll(/\('[a-z]+-\d+', '[a-z]+', '([^']+)', '([^']+)', \d+,/g)];
+ assert.equal(rows.length,16);for(const [,title,detail] of rows){assert.ok(has(title),'badge not translated: '+title);assert.ok(has(detail),'badge detail not translated: '+detail);}
+ for(const tier of ['Bronze','Silver','Gold','Sapphire','Ruby','Emerald','Amethyst','Diamond'])assert.ok(has(tier),tier);
+ assert.ok(has('About 15 minutes · recorded examiner · not an official IELTS test'));
+});
+
+test('every sentence these pages ask for exists in the catalogue',()=>{
+ for(const f of ['src/components/ielts/student/IeltsToday.tsx','src/pages/ielts/IeltsCoursePath.tsx','src/components/ielts/IeltsCourseHabit.tsx','src/components/ielts/IeltsExamPlan.tsx','src/components/ielts/IeltsSeatRequest.tsx','src/components/ielts/student/IeltsHomeSpeakingMock.tsx']){
+  for(const line of read(f).split('\n')){if(!/\bt\(|plain:|named:|trackName|STATE = /.test(line))continue;
+   for(const m of line.matchAll(/'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"/g)){const v=(m[1]??m[2]??'').replace(/\\'/g,"'");
+    if(!/[A-Za-z]{2}/.test(v)||(!/[A-Z]/.test(v)&&!/ /.test(v)))continue; if(/^[a-z-]+( [a-z-]+)*$/.test(v)&&!has(v))continue; if(/^(M\d|ic-|ih-|ep-|icr-|ity-)|\/|^\$\{|^\. $/.test(v))continue;
+    assert.ok(has(v),`${f}: not in the catalogue: ${v}`);}}}
+});
+
+test('counts are written as label and number, so no plural forms are needed',()=>{
+ for(const k of ['Units done: {done} of {total}','Lessons done: {done} of {total}','Done: {done} of {total}','Days to your test: {n}'])assert.ok(has(k),k);
+ assert.doesNotMatch(messages,/"\{n\} (units|lessons|tasks|steps) /,'a count before a noun needs plural forms');
+});

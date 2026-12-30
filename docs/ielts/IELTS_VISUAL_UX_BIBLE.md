@@ -1,7 +1,7 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.39.1
+**Version:** 1.40.0
 **Effective date:** 2026-12-29\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
@@ -264,7 +264,7 @@ This section adds the presentation rules for Diagnostic Bible 2.0.0. The Diagnos
 - The mock capture screen is keyboard-first: one row per student, one column per item, Tab moves to the next item, and the save state is visible per row.
 
 ### 13.6 Self-paced course (Diagnostic Bible section 10.6)
-- The course map is a single winding path of units; milestones group units; the current unit is always identifiable by text ("You are here"), not only by colour or motion.
+- The course is a list of chapters that fold, each holding its units in order (1.40.0, record 14.58; before that, a single winding path); the current unit is always identifiable by text ("You are here"), not only by colour or motion.
 - A lesson is shown one section per card with visible step progress and Previous/Next buttons (44 px), swipe optional; every card remains readable with reduced motion.
 - Celebration motion (confetti) is decorative, short, never blocks input and is skipped under reduced motion.
 - Criterion estimate ranges may be drawn on a 0–9 scale bar; the bar always carries the text range and never an overall band.
@@ -439,6 +439,18 @@ Owner request after a worst-behaviour test of the Speaking practice mock (2026-1
 ### 14.40 Revision record — 1.27.2 (2026-12-10)
 
 Owner question about one student's progress page (2026-12-09), findings confirmed the same day. Section 13.17 student view: mock sections join the Listening and Reading cards, one paper sitting is one column, and the two counters are reworded (Diagnostic Bible 2.8.4 section 15.1A). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
+### 14.58 Revision record — 1.40.0 (2026-12-30)
+
+Stage 3 start: Home and Course rebuilt and translated together. The owner saw five phone screens on a design canvas and approved the Home direction and, for Course, the route list ("Ok as recommended C", 2026-12-30).
+
+- **Home for learners without a school IELTS teacher is one page for free, Prime and ended plans.** In order: the streak card (Blaze, the streak, what today still needs, the week), a mock test or Speaking practice mock that is already started or newly given (Diagnostic Bible 15B.1: continue your work), one "next step" card with one button (the current course unit; the way to Prime when the next unit is locked; the course when all units are done), three doors (results and feedback, starting checks, mock test), the test date, skill practice for Prime learners, and one IELTS Prime row. The course map is no longer repeated on Home. The four older Home layouts for these learners (before the first check, after it, Prime, ended plan) are retired; the school learner's Home is unchanged in this version and is next.
+- **Course is a route list (amends 13.6).** A short header (title, streak chip, progress bar with "Units done: N of M", the test date, the two paths), then four chapters that fold. The chapter holding the current unit opens by itself with that unit unfolded: its steps as chips and one button. Any unit can be unfolded in place; a locked unit says what opens it. The winding map, the hero that repeated the course title, the unit sheet and the "You are here" badge that covered the "Free" chip are gone. The page is about two screens instead of five.
+- **The streak** is a chip in the Course header and a card on Home; both open the same sheet. A streak of nought reads "No streak yet". The week strip shows short weekday names in the page language.
+- **No emoji** on Home, Course, the streak sheet's week strip, the test-date strip, the league card and the mock card: icons are drawn. Arrows that mean "go" are mirrored in Arabic.
+- **Language.** Home, Course, the streak sheet, the celebration, the test plan sheet, the seat request, the league card, the mock card and the Speaking practice mock card follow the page language (English, Russian, Arabic). Unit and task titles, lesson subtitles and skill names are course material and stay English, marked as English and right-aligned on Arabic pages. Badge names and details, chapter names, daily goals and XP rules arrive in English and are translated from the catalogue. Counts are written as "label: number".
+- **Checked before approval was asked:** 27 states of Home and Course (new learner, free, at the Prime wall, Prime at unit 1, Prime mid-course, all done, test in the past; vocabulary path; a locked unit of each kind; folded and unfolded chapters; the streak sheet with and without a streak; the plan sheet; the first-visit welcome; the celebration) in English, Russian and Arabic at 390 px and 1366 px: no sideways scroll, nothing off-screen, no cut text, no overlap, no touch target under 40 px, right direction, nothing left untranslated.
+- **Not checked:** a real phone, real accounts and real course data; Russian and Arabic wording has been read by nobody but the author.
 
 ### 14.57 Revision record — 1.39.1 (2026-12-30)
 

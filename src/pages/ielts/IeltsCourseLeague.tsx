@@ -1,3 +1,4 @@
+import { useIeltsLocale } from '../../i18n/ielts/IeltsLocaleContext';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import '../../styles/ielts-course.css';
@@ -38,6 +39,7 @@ function LeagueResultModal({ result, onClose }: { result: IeltsLeagueResult; onC
 /** The course map's league card: tier, place and time left. */
 export function IeltsLeagueCard() {
   const navigate = useNavigate();
+  const { t, known } = useIeltsLocale();
   const [league, setLeague] = useState<IeltsLeague | null>(() => cachedIeltsLeague());
   useEffect(() => { let alive = true; fetchIeltsLeague().then((l) => { if (alive) setLeague(l); }).catch(() => undefined); return () => { alive = false; }; }, []);
   if (!league) return null;
@@ -47,10 +49,10 @@ export function IeltsLeagueCard() {
       style={{ ['--tier-a' as string]: leagueTier(league.tier).a, ['--tier-b' as string]: leagueTier(league.tier).b } as React.CSSProperties}>
       <LeagueShield tier={league.tier} size={46} />
       <span className="lg-card-text">
-        <b>{league.tier_name} League</b>
-        <small>{league.joined && me ? `#${me.rank} of ${league.size} · ${leagueTimeLeft(league.ends_at)} left` : 'Earn XP this week to join'}</small>
+        <b>{t('{tier} League', { tier: known(league.tier_name) })}</b>
+        <small>{league.joined && me ? t('Place {rank} of {size}', { rank: me.rank, size: league.size }) : t('Earn XP this week to join')}</small>
       </span>
-      <span className="lg-card-go" aria-hidden="true">→</span>
+      <span className="lg-card-go ielts-go" aria-hidden="true">→</span>
     </button>
   );
 }

@@ -8,7 +8,7 @@ test('a student reading Writing check feedback gets student words and goes back 
 });
 test('an ended mock test is never offered as one to continue',()=>{
  const p=read('src/pages/ielts/IeltsMockHome.tsx');
- assert.match(p,/open\?\.time_over \? 'Your mock test time is over'/);assert.match(p,/open\.time_over \? 'Hand in what you saved' : 'Continue'/);
+ assert.match(p,/open\?\.time_over \? t\('Your mock test time is over'\)/);assert.match(p,/open\.time_over \? 'Hand in what you saved' : 'Continue'/);
  assert.match(p,/only the answers saved before the time ended count/);
 });
 test('the reason of an automatic task is not signed by a teacher; the title keeps its width; the mock has a way back',()=>{
