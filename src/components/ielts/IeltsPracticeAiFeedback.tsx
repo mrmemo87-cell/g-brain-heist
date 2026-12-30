@@ -202,12 +202,12 @@ export default function IeltsPracticeAiFeedback({ attemptId, mode, skill = 'writ
                     : (showTranscript ? t('Hide what we heard') : t('Show what we heard'))}
                 </button>
                 {showTranscript && (
-                  <div {...ENGLISH_CONTENT}><SpeakingTranscript
+                  <SpeakingTranscript
                     transcript={fields.transcript}
                     highlights={fields.highlights as SpeakingHighlight[] | undefined}
                     pronunciationWords={fields.pronunciation_words}
                     pronunciationAssessed={fields.pronunciation_assessed !== false}
-                  /></div>
+                  />
                 )}
               </div>
             )
@@ -232,7 +232,7 @@ export default function IeltsPracticeAiFeedback({ attemptId, mode, skill = 'writ
                   {showEssay ? t('Hide your essay with colour highlights and corrections') : t('Show your essay with colour highlights and corrections')}
                 </button>
                 {showEssay && (
-                  <div {...ENGLISH_CONTENT}><WritingEssayHighlights essay={fields.essay} taskNumber={fields.task_number} highlights={fields.highlights as WritingHighlight[] | undefined} /></div>
+                  <WritingEssayHighlights essay={fields.essay} taskNumber={fields.task_number} highlights={fields.highlights as WritingHighlight[] | undefined} />
                 )}
               </div>
             )

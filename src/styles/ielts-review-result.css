@@ -75,3 +75,11 @@
   .rr-crit h3 { font-size: .82rem; }
   .rr-crit-band { font-size: 1.7rem; }
 }
+
+/* Page frame (IELTS Visual & UX Bible 14.63): full width on phones, a card on wide screens; arrows mirror in Arabic. */
+.rr-page { min-height: 100vh; background: #f5f7fc; padding: clamp(.75rem, 3vw, 2rem); }
+.rr-shell { max-width: 54rem; margin: 0 auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 1rem; padding: clamp(1rem, 3vw, 1.5rem); }
+.rr-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-bottom: .5rem; padding: 0; border: 0; background: transparent; color: #1746b0; font: inherit; font-weight: 600; cursor: pointer; }
+.rr-title { margin: 0 0 1rem; color: #0f172a; font-size: 1.5rem; font-weight: 700; line-height: 1.25; }
+.rr-transcript-body .we-panel > .st-fine { display: none; }
+[data-ielts-language="ar"].rr-page .ielts-go { display: inline-block; transform: scaleX(-1); }

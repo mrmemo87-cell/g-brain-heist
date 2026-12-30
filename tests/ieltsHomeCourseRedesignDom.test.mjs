@@ -108,3 +108,12 @@ test('starting-check pages are translated for learners and staff views stay Engl
  const growth=r('src/pages/ielts/IeltsGrowthDashboard.tsx');assert.doesNotMatch(growth,/withIeltsLocale/,'the owner report stays English');
  const cat=r('src/i18n/ielts/messages.ts');for(const k of ['This screener does not give an IELTS band.','Short screener: this is not a complete IELTS skill assessment.','Practice result: {percent}% correct. This objective attempt is not a verified IELTS readiness band.'])assert.ok(cat.includes(JSON.stringify(k)+': {'),k);
 });
+
+// IELTS Visual & UX Bible 14.63: Assignments and the teacher-checked result follow the page language.
+test('Assignments and the teacher-checked result are translated; material and teacher words stay English',()=>{
+ const asg=read('src/pages/ielts/IeltsAssignedPractice.tsx');assert.match(asg,/export default withIeltsLocale\(IeltsAssignedPractice\)/);assert.match(asg,/<h2 \{\.\.\.ENGLISH_CONTENT\}[^>]*>\{assignment\.title\}/);assert.match(asg,/className=\{isExpanded \? undefined : 'isn-clamp'\}/,'an open set shows the teacher\'s description in full');assert.doesNotMatch(asg,/'task' : 'tasks'|📋/);
+ const res=read('src/pages/ielts/IeltsReviewResult.tsx');assert.match(res,/export default withIeltsLocale\(IeltsReviewResult\)/);assert.match(res,/<p \{\.\.\.ENGLISH_CONTENT\}>\{String\(value\)\}<\/p>/,'teacher feedback is marked as English');assert.doesNotMatch(res,/error\.message/,'no server message is shown to a learner');
+ for(const f of ['src/components/ielts/SpeakingTranscript.tsx','src/components/ielts/WritingEssayHighlights.tsx']){const s=read(f);assert.match(s,/const t = audience === 'teacher' \? english : locale\.t;/,f+': a teacher keeps English');assert.match(s,/className="st-text[^"]*" \{\.\.\.ENGLISH_CONTENT\}/);}
+ const card=read('src/components/ielts/student/IeltsWorkCard.tsx');assert.match(card,/className="ielts-go"/);
+ for(const k of ['Assignment completes automatically after all required items are finished.','This band is for this one Writing task only. It is not a full IELTS Writing band or an overall readiness band.','Tap a highlighted phrase to see the note and the correction.'])assert.ok(has(k),k);
+});

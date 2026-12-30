@@ -144,7 +144,7 @@ export function IeltsCardGroup({ title, count, tone = 'default', defaultOpen = t
     <details className={'isn-group isn-tone-' + tone} open={defaultOpen} id={id}>
       <summary>
         <span className="isn-group-title">{title}</span>
-        <span className="isn-count" dir="ltr">{count}</span>
+        <span className="isn-count" dir={/^[\d\s/]+$/.test(String(count)) ? 'ltr' : undefined}>{count}</span>
         <span className="isn-chevron" aria-hidden="true" />
       </summary>
       <div className="isn-group-body">{children}</div>

@@ -71,7 +71,7 @@ test('interview: teacher questions are shown in grey and never marked; legacy fe
     assert.match(teacher[0].textContent, /What do you like\?/);
     assert.equal(teacher[0].querySelectorAll('mark').length, 0, 'teacher words are never marked');
     assert.equal(m.doc.querySelectorAll('mark.st-pron').length, 1, 'only the student\'s "like" is marked');
-    assert.match(m.doc.querySelector('.st-legend').textContent, /Teacher's questions/);
+    assert.match(m.doc.querySelector('.st-legend').textContent, /Teacher’s questions/);
   } finally { m.close(); }
   const legacy = await mount({ highlights: undefined, pronunciationWords: undefined });
   try {
