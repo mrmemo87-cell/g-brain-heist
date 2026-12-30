@@ -72,7 +72,7 @@ test("the mock list shows the rewrite as 60 minutes of Writing, practice, and it
   const { w, dom, wait } = await open("/ielts/mocks", { rpc_ielts_mock_cbt_home: () => [entry] });
   await wait(() => w.document.body.textContent.includes("Mock Test 1 · Writing rewrite"));
   const text = w.document.querySelector(".mk-home-card").textContent;
-  assert.match(text, /About 60 min · Writing \(2 tasks\) · practice \(no band range\)/);
+  assert.match(text, /About 60 min · Writing \(tasks: 2\) · practice \(no band range\)/);
   assert.doesNotMatch(text, /headphones|Listening/);
   assert.match(text, /Your teacher checks them like your other writing/);
   dom.window.close();

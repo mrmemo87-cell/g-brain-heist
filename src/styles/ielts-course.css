@@ -606,3 +606,6 @@
 .ep-countdown-text b { font-size: .92rem; font-weight: 700; }
 .ep-countdown-text small { color: inherit; font-weight: 400; font-size: .8rem; opacity: .9; }
 .ep-countdown-edit { flex: none; font-size: .82rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.ic-nav .ic-link { min-width: 44px; min-height: 44px; }
+/* English course material inside an Arabic page: headings and short titles align to the page; long reading text stays left to right. */
+[data-ielts-language="ar"] :is(.ic-cover-title, .ic-cover-sub, .ic-locked-card h2, .ic-locked-card .ic-muted, .ic-task-body b, .iv-head h1)[lang="en"] { display: block; text-align: right; }

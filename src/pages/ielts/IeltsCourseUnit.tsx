@@ -9,7 +9,6 @@ import {
   ieltsCourseMapRoute,
   ieltsCourseTaskKey,
   ieltsCourseTaskRoute,
-  ieltsCourseUnitLabel,
   ieltsCourseUnitRoute,
   cachedIeltsCourseState,
   fetchIeltsCourseState,
@@ -22,6 +21,8 @@ import {
 import IeltsSeatRequest from '../../components/ielts/IeltsSeatRequest';
 import UnitMedalCelebration from '../../components/ielts/UnitMedalCelebration';
 import { chapterFor, primarySkill, skillTheme } from './ieltsCourseTheme';
+import { ENGLISH_CONTENT, useIeltsLocale } from '../../i18n/ielts/IeltsLocaleContext';
+import { withIeltsLocale } from '../../i18n/ielts/IeltsLocale';
 
 type UnitData = IeltsCourseUnitDetail | IeltsCourseUnitLocked;
 type Step = 'lesson' | 'practice' | 'done';
@@ -59,6 +60,7 @@ const IeltsCourseUnit: React.FC = () => {
   const params = useParams();
   const unitId = Number(params.unitId);
   const [unit, setUnit] = useState<UnitData | null>(null);
+  const { t, known } = useIeltsLocale();
   const [error, setError] = useState<string | null>(null);
   const [step, setStep] = useState<Step>('lesson');
   const [card, setCard] = useState(0);
@@ -73,7 +75,7 @@ const IeltsCourseUnit: React.FC = () => {
   });
 
   const load = useCallback(async () => {
-    if (!Number.isFinite(unitId) || unitId <= 0) { setError('This unit is not available.'); return; }
+    if (!Number.isFinite(unitId) || unitId <= 0) { setError(t('This unit is not available.')); return; }
     setError(null);
     try {
       await syncIeltsCourseProgress(unitId);
@@ -81,8 +83,8 @@ const IeltsCourseUnit: React.FC = () => {
       setUnit(next);
       if (!isLocked(next) && next.completed && !celebrated(next.id)) { markCelebrated(next.id); setCelebrate(true); }
       if (!isLocked(next)) setStep(next.completed ? 'done' : next.lesson_viewed ? 'practice' : 'lesson');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'The unit could not load.');
+    } catch {
+      setError(t('The unit could not load.'));
     }
   }, [unitId]);
 
@@ -102,7 +104,7 @@ const IeltsCourseUnit: React.FC = () => {
   const doneCount = detail ? detail.tasks.filter((t) => t.completed).length : 0;
   const isVocab = unit?.track === 'vocabulary';
   const mapRoute = ieltsCourseMapRoute(unit?.track);
-  const label = (position: number) => ieltsCourseUnitLabel({ track: unit?.track, position });
+  const label = (position: number) => (isVocab ? `V${position}` : t('Unit {n}', { n: position }));
 
   const cards: Card[] = useMemo(() => {
     if (!detail) return [];
@@ -140,8 +142,8 @@ const IeltsCourseUnit: React.FC = () => {
       void refreshHabit();
       setStep(result.completed ? 'done' : 'practice');
       if (result.completed && !celebrated(detail.id)) { markCelebrated(detail.id); setCelebrate(true); }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Your progress could not be saved.');
+    } catch {
+      setError(t('Your progress could not be saved.'));
     } finally {
       setSaving(false);
     }
@@ -151,14 +153,14 @@ const IeltsCourseUnit: React.FC = () => {
   const current = cards[card];
 
   return (
-    <IeltsStudentShell focus={{ label: isVocab ? 'Vocabulary path' : 'Course map', to: mapRoute }}>
+    <IeltsStudentShell focus={{ label: t(isVocab ? 'Vocabulary path' : 'Course'), to: mapRoute }}>
       <div className="ic-page ic-page--embedded" style={{ ['--tone' as string]: theme.tone, ['--soft' as string]: theme.soft } as React.CSSProperties}>
         <main className="ic-main">
           <IeltsHabitCelebration habit={habit} />
           {error && (
             <div className="ic-notice ic-notice--error" role="alert">
               <b>{error}</b>
-              <button type="button" className="ic-btn ic-btn--ghost" onClick={() => void load()}>Retry</button>
+              <button type="button" className="ic-btn ic-btn--ghost" onClick={() => void load()}>{t('Try again')}</button>
             </div>
           )}
 
@@ -168,38 +170,38 @@ const IeltsCourseUnit: React.FC = () => {
             <section className="ic-card ic-locked-card">
               <span className="ic-locked-icon" aria-hidden="true">🔒</span>
               <p className="ic-eyebrow">{label(unit.position)}</p>
-              <h2>{unit.title}</h2>
-              {unit.subtitle && <p className="ic-muted">{unit.subtitle}</p>}
+              <h2 {...ENGLISH_CONTENT}>{unit.title}</h2>
+              {unit.subtitle && <p className="ic-muted" {...ENGLISH_CONTENT}>{unit.subtitle}</p>}
               {unit.locked_reason === 'previous_unit' ? (
-                <p>{isVocab ? 'Finish the previous vocabulary lesson first. Lessons open in order.' : 'Finish the previous unit first. Units open in order so each technique builds on the last.'}</p>
+                <p>{t(isVocab ? 'Finish the previous vocabulary lesson first. Lessons open in order.' : 'Finish the previous unit first. Units open in order so each technique builds on the last.')}</p>
               ) : (
                 <>
-                  <p><b>{ieltsCourseAccessMessage(unit.access_reason).title || 'This unit needs full course access.'}</b> {ieltsCourseAccessMessage(unit.access_reason).body}</p>
-                  {ieltsCourseAccessMessage(unit.access_reason).cta === 'prime' && <button type="button" className="ic-btn ic-btn--gold ic-btn--block" onClick={() => navigate('/ielts/apply-prime')}>Unlock with IELTS Prime</button>}
+                  <p><b>{ieltsCourseAccessMessage(unit.access_reason).title ? known(ieltsCourseAccessMessage(unit.access_reason).title) : t('This unit needs full course access.')}</b> {known(ieltsCourseAccessMessage(unit.access_reason).body)}</p>
+                  {ieltsCourseAccessMessage(unit.access_reason).cta === 'prime' && <button type="button" className="ic-btn ic-btn--gold ic-btn--block" onClick={() => navigate('/ielts/apply-prime')}>{t('Unlock with IELTS Prime')}</button>}
                   {ieltsCourseAccessMessage(unit.access_reason).askSchool && <IeltsSeatRequest block />}
                 </>
               )}
-              <button type="button" className="ic-btn ic-btn--ghost ic-btn--block" onClick={() => navigate(mapRoute)}>Back to the course map</button>
+              <button type="button" className="ic-btn ic-btn--ghost ic-btn--block" onClick={() => navigate(mapRoute)}>{t('Back to the course')}</button>
             </section>
           )}
 
           {detail && (
             <>
-              <nav className="ic-unit-steps" aria-label="Unit steps">
+              <nav className="ic-unit-steps" aria-label={t('Unit steps')}>
                 {(['lesson', 'practice', 'done'] as Step[]).map((s, i) => {
                   const complete = s === 'lesson' ? detail.lesson_viewed : s === 'practice' ? doneCount === detail.tasks.length && detail.tasks.length > 0 : detail.completed;
                   const reachable = s === 'lesson' || (s === 'practice' && detail.lesson_viewed) || (s === 'done' && detail.completed);
                   return (
                     <button key={s} type="button" disabled={!reachable} aria-current={step === s ? 'step' : undefined}
                       className={`ic-unit-step${complete ? ' is-done' : ''}`} onClick={() => setStep(s)}>
-                      <span aria-hidden="true">{complete ? '✓' : i + 1}</span>{s === 'lesson' ? 'Lesson' : s === 'practice' ? <>Practice <small className="ic-step-count">{doneCount}/{detail.tasks.length}</small></> : 'Done'}
+                      <span aria-hidden="true">{complete ? '✓' : i + 1}</span>{s === 'lesson' ? t('Lesson') : s === 'practice' ? <>{t('Practice')} <small className="ic-step-count" dir="ltr">{doneCount}/{detail.tasks.length}</small></> : t('Done')}
                     </button>
                   );
                 })}
               </nav>
 
               {step === 'lesson' && current && (
-                <section className="ic-story" aria-roledescription="carousel" aria-label="Lesson">
+                <section className="ic-story" aria-roledescription="carousel" aria-label={t('Lesson')}>
                   <div className="ic-story-bars" aria-hidden="true">
                     {cards.map((_, i) => <span key={i} className={i < card ? 'is-past' : i === card ? 'is-now' : ''} />)}
                   </div>
@@ -210,7 +212,7 @@ const IeltsCourseUnit: React.FC = () => {
                     className={`ic-story-card ic-story-card--${current.kind}`}
                     role="group"
                     aria-roledescription="slide"
-                    aria-label={`${card + 1} of ${cards.length}`}
+                    aria-label={`${card + 1} / ${cards.length}`}
                     onTouchStart={(e) => { touch.current = e.touches[0]?.clientX ?? null; }}
                     onTouchEnd={(e) => {
                       const start = touch.current; touch.current = null;
@@ -225,31 +227,31 @@ const IeltsCourseUnit: React.FC = () => {
                           <span className="ic-cover-num">{isVocab ? `V${detail.position}` : detail.position}</span>
                           <span className="ic-cover-icon">{theme.icon}</span>
                         </div>
-                        <p className="ic-eyebrow">{isVocab ? `Vocabulary · ${label(detail.position)}` : `Chapter ${chapterFor(detail.position).index} · ${chapterFor(detail.position).title}`}</p>
-                        <h1 className="ic-cover-title">{detail.title}</h1>
-                        {detail.subtitle && <p className="ic-cover-sub">{detail.subtitle}</p>}
+                        <p className="ic-eyebrow">{isVocab ? `${t('Vocabulary')} · ${label(detail.position)}` : `${t('Chapter {n}', { n: chapterFor(detail.position).index })} · ${known(chapterFor(detail.position).title)}`}</p>
+                        <h1 className="ic-cover-title" {...ENGLISH_CONTENT}>{detail.title}</h1>
+                        {detail.subtitle && <p className="ic-cover-sub" {...ENGLISH_CONTENT}>{detail.subtitle}</p>}
                         <div className="ic-cover-meta">
                           {detail.focus_skills.map((s) => <span key={s} className="ic-chip" style={{ ['--tone' as string]: skillTheme[s].tone } as React.CSSProperties}>{skillTheme[s].icon} {skillTheme[s].label}</span>)}
-                          <span className="ic-chip">⏱ {detail.estimated_minutes} min</span>
+                          <span className="ic-chip">{t('about {n} min', { n: detail.estimated_minutes })}</span>
                         </div>
-                        {detail.lesson.intro && <p className="ic-lead">{detail.lesson.intro}</p>}
+                        {detail.lesson.intro && <p className="ic-lead" {...ENGLISH_CONTENT}>{detail.lesson.intro}</p>}
                       </>
                     )}
                     {current.kind === 'section' && (
-                      <>
+                      <div className="ic-material" {...ENGLISH_CONTENT}>
                         <span className="ic-section-num" aria-hidden="true">{String(current.n).padStart(2, '0')}</span>
                         <h2>{current.title}</h2>
                         {current.body.split('\n').map((p, i) => {
                           const m = /^([A-Z][A-Za-z /'-]{1,24}):\s+(.*)$/.exec(p);
                           return m ? <p key={i} className="ic-body ic-body--term"><span className="ic-term">{m[1]}</span>{m[2]}</p> : <p key={i} className="ic-body">{p}</p>;
                         })}
-                      </>
+                      </div>
                     )}
                     {current.kind === 'example' && (
                       <>
-                        <p className="ic-eyebrow">Worked example</p>
-                        <h2>{current.label}</h2>
-                        <div className="ic-paper">
+                        <p className="ic-eyebrow">{t('Worked example')}</p>
+                        <h2 {...ENGLISH_CONTENT}>{current.label}</h2>
+                        <div className="ic-paper" {...ENGLISH_CONTENT}>
                           <span className="ic-paper-tab" aria-hidden="true">EXAM PAPER</span>
                           {current.text.split('\n').map((line, i) => <p key={i}>{line}</p>)}
                         </div>
@@ -257,9 +259,9 @@ const IeltsCourseUnit: React.FC = () => {
                     )}
                     {current.kind === 'tips' && (
                       <>
-                        <p className="ic-eyebrow">Remember</p>
-                        <h2>{['', 'One thing', 'Two things', 'Three things', 'Four things', 'Five things'][current.tips.length] ?? `${current.tips.length} things`} to take into practice</h2>
-                        <ul className="ic-tips">
+                        <p className="ic-eyebrow">{t('Remember')}</p>
+                        <h2>{t('Take these into practice')}</h2>
+                        <ul className="ic-tips" {...ENGLISH_CONTENT}>
                           {current.tips.map((tip, i) => <li key={tip} style={{ ['--n' as string]: i } as React.CSSProperties}><span aria-hidden="true">✓</span>{tip}</li>)}
                         </ul>
                       </>
@@ -267,39 +269,39 @@ const IeltsCourseUnit: React.FC = () => {
                     {current.kind === 'ready' && (
                       <>
                         <span className="ic-ready-icon" aria-hidden="true">🚀</span>
-                        <h2>Ready to practise?</h2>
-                        <p className="ic-body">{isVocab
-                          ? `Six short steps. Each one marks itself and explains every answer.`
-                          : <>Use what you just learned on {detail.tasks.length === 1 ? 'one real task' : `${detail.tasks.length} real tasks`}. Writing and Speaking get feedback in about a minute.</>}</p>
+                        <h2>{t('Ready to practise?')}</h2>
+                        <p className="ic-body">{t(isVocab
+                          ? 'Six short steps. Each one marks itself and explains every answer.'
+                          : 'Now use what you just learned in the tasks below. Writing and Speaking get feedback in about a minute.')}</p>
                         <ul className="ic-ready-list">
-                          {detail.tasks.map((t) => <li key={ieltsCourseTaskKey(t)}><span aria-hidden="true">{isVocab ? t.position : skillTheme[t.skill].icon}</span>{t.title || skillTheme[t.skill].label}<small>{t.minutes ? `${t.minutes} min` : ''}</small></li>)}
+                          {detail.tasks.map((task) => <li key={ieltsCourseTaskKey(task)}><span aria-hidden="true">{isVocab ? task.position : skillTheme[task.skill].icon}</span><span {...ENGLISH_CONTENT}>{task.title || skillTheme[task.skill].label}</span><small>{task.minutes ? t('{n} min', { n: task.minutes }) : ''}</small></li>)}
                         </ul>
                         <button type="button" className="ic-btn ic-btn--primary ic-btn--block ic-btn--glow" disabled={saving} onClick={() => void startPractice()}>
-                          {saving ? 'Saving…' : detail.lesson_viewed ? 'Back to practice' : 'Start practice'} <span aria-hidden="true">→</span>
+                          {t(saving ? 'Saving…' : detail.lesson_viewed ? 'Back to practice' : 'Start practice')} <span aria-hidden="true" className="ielts-go">→</span>
                         </button>
                       </>
                     )}
                   </div>
                   <div className="ic-story-nav">
-                    <button type="button" className="ic-round" disabled={card === 0} onClick={() => go(-1)} aria-label="Previous card">←</button>
-                    <span className="ic-story-count" aria-live="polite">{card + 1} / {cards.length}</span>
+                    <button type="button" className="ic-round" disabled={card === 0} onClick={() => go(-1)} aria-label={t('Previous card')}><span aria-hidden="true" className="ielts-go">←</span></button>
+                    <span className="ic-story-count" aria-live="polite" dir="ltr">{card + 1} / {cards.length}</span>
                     {card < cards.length - 1
-                      ? <button type="button" className="ic-round ic-round--primary" onClick={() => go(1)} aria-label="Next card">→</button>
+                      ? <button type="button" className="ic-round ic-round--primary" onClick={() => go(1)} aria-label={t('Next card')}><span aria-hidden="true" className="ielts-go">→</span></button>
                       : <span className="ic-round ic-round--ghost" aria-hidden="true" />}
                   </div>
                 </section>
               )}
 
               {step === 'practice' && (
-                <section className="ic-card ic-practice" aria-label="Practice">
-                  <p className="ic-eyebrow">{label(detail.position)} · {isVocab ? 'steps' : 'practice'}</p>
-                  <h2>{isVocab ? 'Six steps to the mixed check' : 'Put it into practice'}</h2>
-                  <p className="ic-muted">{isVocab
+                <section className="ic-card ic-practice" aria-label={t('Practice')}>
+                  <p className="ic-eyebrow">{label(detail.position)} · {t(isVocab ? 'Steps' : 'Practice')}</p>
+                  <h2>{t(isVocab ? 'Six steps to the mixed check' : 'Put it into practice')}</h2>
+                  <p className="ic-muted">{t(isVocab
                     ? 'Work through the steps in order. Each one starts with a short LEARN FIRST box, and every answer is explained after you submit. Step 6 mixes everything together.'
-                    : 'Finish every task to clear this stop. Writing and Speaking count as soon as you submit, and you can get feedback straight after.'}</p>
-                  <div className="ic-practice-meter" role="progressbar" aria-valuemin={0} aria-valuemax={detail.tasks.length} aria-valuenow={doneCount} aria-label={isVocab ? 'Steps done' : 'Tasks done'}>
+                    : 'Finish every task to clear this unit. Writing and Speaking count as soon as you submit, and you can get feedback straight after.')}</p>
+                  <div className="ic-practice-meter" role="progressbar" aria-valuemin={0} aria-valuemax={detail.tasks.length} aria-valuenow={doneCount} aria-label={t(isVocab ? 'Steps done' : 'Tasks done')}>
                     <span style={{ width: `${detail.tasks.length ? (100 * doneCount) / detail.tasks.length : 0}%` }} />
-                    <b>{doneCount} of {detail.tasks.length} done</b>
+                    <b>{t('Done: {done} of {total}', { done: doneCount, total: detail.tasks.length })}</b>
                   </div>
                   <div className="ic-tasklist">
                     {detail.tasks.map((task, i) => (
@@ -308,16 +310,16 @@ const IeltsCourseUnit: React.FC = () => {
                         onClick={() => openTask(task.route)}>
                         <span className="ic-task-icon" aria-hidden="true">{task.completed ? '✓' : isVocab ? task.position : skillTheme[task.skill].icon}</span>
                         <span className="ic-task-body">
-                          <b>{task.title || `${skillTheme[task.skill].label} practice`}</b>
-                          <span>{isVocab ? `Step ${task.position}${task.position === detail.tasks.length ? ' · mixed check' : ''}` : skillTheme[task.skill].label}{task.display_code ? ` · ${task.display_code}` : ''}{task.minutes ? ` · ${task.minutes} min` : ''}</span>
+                          <b {...ENGLISH_CONTENT}>{task.title || `${skillTheme[task.skill].label} practice`}</b>
+                          <span>{isVocab ? `${t('Step {n}', { n: task.position })}${task.position === detail.tasks.length ? ` · ${t('mixed check')}` : ''}` : skillTheme[task.skill].label}{task.display_code ? ` · ${task.display_code}` : ''}{task.minutes ? ` · ${t('{n} min', { n: task.minutes })}` : ''}</span>
                         </span>
-                        <span className="ic-task-go">{task.completed ? 'Review' : 'Start'} <span aria-hidden="true">→</span></span>
+                        <span className="ic-task-go">{t(task.completed ? 'Review' : 'Start')} <span aria-hidden="true" className="ielts-go">→</span></span>
                       </button>
                     ))}
                   </div>
                   <div className="ic-nav">
-                    <button type="button" className="ic-btn ic-btn--ghost" onClick={() => { setCard(0); setStep('lesson'); }}>Re-read the lesson</button>
-                    <button type="button" className="ic-btn ic-btn--ghost" onClick={() => void load()}>Refresh progress</button>
+                    <button type="button" className="ic-btn ic-btn--ghost" onClick={() => { setCard(0); setStep('lesson'); }}>{t('Re-read the lesson')}</button>
+                    <button type="button" className="ic-btn ic-btn--ghost" onClick={() => void load()}>{t('Refresh progress')}</button>
                   </div>
                 </section>
               )}
@@ -328,57 +330,57 @@ const IeltsCourseUnit: React.FC = () => {
                     {celebrate && <Confetti />}
                     {celebrate && <UnitMedalCelebration label={isVocab ? `V${detail.position}` : String(detail.position)} />}
                     <div className="ic-medal" aria-hidden="true"><span>{isVocab ? `V${detail.position}` : detail.position}</span></div>
-                    <p className="ic-eyebrow ic-eyebrow--light">{isVocab ? 'Lesson cleared' : 'Stop cleared'}</p>
-                    <h2>{label(detail.position)} complete</h2>
-                    <p>{detail.is_free_preview && accessReason
-                      ? (isVocab ? 'You finished the free vocabulary lesson. Five more are waiting.' : 'You finished the free unit. Nineteen more stops are waiting on your route.')
+                    <p className="ic-eyebrow ic-eyebrow--light">{t(isVocab ? 'Lesson cleared' : 'Unit cleared')}</p>
+                    <h2>{t('{unit} complete', { unit: label(detail.position) })}</h2>
+                    <p>{t(detail.is_free_preview && accessReason
+                      ? (isVocab ? 'You finished the free vocabulary lesson. Five more are waiting.' : 'You finished the free unit. Nineteen more units are waiting in your course.')
                       : detail.next_unit_id
-                      ? (isVocab ? 'The next vocabulary lesson is open. Keep the momentum going.' : 'The next stop on your route is open. Keep the momentum going.')
-                      : (isVocab ? 'That was the last vocabulary lesson. You have finished the whole path.' : 'That was the final stop. You have finished the whole route.')}</p>
+                      ? (isVocab ? 'The next vocabulary lesson is open. Keep the momentum going.' : 'The next unit is open. Keep the momentum going.')
+                      : (isVocab ? 'That was the last vocabulary lesson. You have finished the whole path.' : 'That was the final unit. You have finished the whole course.'))}</p>
                     {detail.is_free_preview && accessReason ? null : detail.next_unit_id ? (
-                      <button type="button" className="ic-btn ic-btn--light ic-btn--glow" onClick={() => navigate(ieltsCourseUnitRoute(detail.next_unit_id as number))}>{isVocab ? 'Next lesson' : 'Next unit'} <span aria-hidden="true">→</span></button>
+                      <button type="button" className="ic-btn ic-btn--light ic-btn--glow" onClick={() => navigate(ieltsCourseUnitRoute(detail.next_unit_id as number))}>{t(isVocab ? 'Next lesson' : 'Next unit')} <span aria-hidden="true" className="ielts-go">→</span></button>
                     ) : (
-                      <button type="button" className="ic-btn ic-btn--light" onClick={() => navigate(mapRoute)}>Back to the course map</button>
+                      <button type="button" className="ic-btn ic-btn--light" onClick={() => navigate(mapRoute)}>{t('Back to the course')}</button>
                     )}
                   </section>
                   {detail.is_free_preview && (accessReason === 'prime_required' || accessReason === 'school_seat_missing') && (
                     <section className="po-card" aria-labelledby="po-title">
                       <div className="po-glow" aria-hidden="true" />
                       <p className="po-kicker">IELTS Prime</p>
-                      <h3 id="po-title">{isVocab ? 'Unlock V2 to V6 and the full course' : 'Unlock the next 19 units'}</h3>
+                      <h3 id="po-title">{t(isVocab ? 'Unlock V2 to V6 and the full course' : 'Unlock the next 19 units')}</h3>
                       <ul className="po-list">
-                        <li>All 20 units: Reading, Listening, Writing and Speaking</li>
-                        <li>The whole vocabulary path: 6 lessons, 36 steps</li>
-                        <li>Writing and Speaking feedback on all four criteria</li>
-                        <li>Keep your streak, league and badges going</li>
+                        <li>{t('All 20 units: Reading, Listening, Writing and Speaking')}</li>
+                        <li>{t('The whole vocabulary path: 6 lessons, 36 steps')}</li>
+                        <li>{t('Writing and Speaking feedback on all four criteria')}</li>
+                        <li>{t('Keep your streak, league and badges going')}</li>
                       </ul>
-                      <div className="po-price"><b>$34.50</b><span>for 3 months · most popular</span></div>
-                      <button type="button" className="ic-btn ic-btn--gold ic-btn--block ic-btn--glow" onClick={() => navigate('/ielts/apply-prime')}>See Prime plans <span aria-hidden="true">→</span></button>
-                      <p className="po-fine">From $14.50 a month. Cancel the monthly plan anytime.</p>
+                      <div className="po-price"><b dir="ltr">$34.50</b><span>{t('for 3 months · most popular')}</span></div>
+                      <button type="button" className="ic-btn ic-btn--gold ic-btn--block ic-btn--glow" onClick={() => navigate('/ielts/apply-prime')}>{t('See Prime plans')} <span aria-hidden="true" className="ielts-go">→</span></button>
+                      <p className="po-fine">{t('From $14.50 a month. Cancel the monthly plan anytime.')}</p>
                       {accessReason === 'school_seat_missing' && <IeltsSeatRequest block tone="dark" />}
                     </section>
                   )}
                   <section className="ic-card">
-                    <h3>{isVocab ? 'Review this lesson' : 'Review this unit'}</h3>
+                    <h3>{t(isVocab ? 'Review this lesson' : 'Review this unit')}</h3>
                     <div className="ic-tasklist">
                       {detail.tasks.map((task) => (
                         <button key={ieltsCourseTaskKey(task)} type="button" className="ic-task ic-task--done"
                           style={{ ['--tone' as string]: skillTheme[task.skill].tone, ['--soft' as string]: skillTheme[task.skill].soft } as React.CSSProperties}
                           onClick={() => openTask(task.route)}>
                           <span className="ic-task-icon" aria-hidden="true">✓</span>
-                          <span className="ic-task-body"><b>{task.title || skillTheme[task.skill].label}</b><span>{isVocab ? `Step ${task.position}` : skillTheme[task.skill].label}</span></span>
-                          <span className="ic-task-go">Open <span aria-hidden="true">→</span></span>
+                          <span className="ic-task-body"><b {...ENGLISH_CONTENT}>{task.title || skillTheme[task.skill].label}</b><span>{isVocab ? t('Step {n}', { n: task.position }) : skillTheme[task.skill].label}</span></span>
+                          <span className="ic-task-go">{t('Open')} <span aria-hidden="true" className="ielts-go">→</span></span>
                         </button>
                       ))}
                     </div>
-                    <button type="button" className="ic-btn ic-btn--ghost" onClick={() => { setCard(0); setStep('lesson'); }}>Re-read the lesson</button>
+                    <button type="button" className="ic-btn ic-btn--ghost" onClick={() => { setCard(0); setStep('lesson'); }}>{t('Re-read the lesson')}</button>
                   </section>
                 </>
               )}
 
               <div className="ic-nav">
-                {detail.prev_unit_id ? <button type="button" className="ic-link" onClick={() => navigate(ieltsCourseUnitRoute(detail.prev_unit_id as number))}>← {label(detail.position - 1)}</button> : <span />}
-                {detail.completed && detail.next_unit_id ? <button type="button" className="ic-link" onClick={() => navigate(ieltsCourseUnitRoute(detail.next_unit_id as number))}>{label(detail.position + 1)} →</button> : null}
+                {detail.prev_unit_id ? <button type="button" className="ic-link" onClick={() => navigate(ieltsCourseUnitRoute(detail.prev_unit_id as number))}><span aria-hidden="true" className="ielts-go">←</span> {label(detail.position - 1)}</button> : <span />}
+                {detail.completed && detail.next_unit_id ? <button type="button" className="ic-link" onClick={() => navigate(ieltsCourseUnitRoute(detail.next_unit_id as number))}>{label(detail.position + 1)} <span aria-hidden="true" className="ielts-go">→</span></button> : null}
               </div>
             </>
           )}
@@ -388,4 +390,4 @@ const IeltsCourseUnit: React.FC = () => {
   );
 };
 
-export default IeltsCourseUnit;
+export default withIeltsLocale(IeltsCourseUnit);
