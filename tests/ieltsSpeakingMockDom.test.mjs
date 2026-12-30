@@ -254,12 +254,12 @@ test("checks, then each question plays once, records by itself, allows one repla
     assert.deepEqual(plain(m.w.__mock.audio[1]), ["intro", "p1.intro", "p1.q1"]);
     assert.ok(!m.w.__mock.audio.flat().some((k) => k.startsWith("p2.") || k.startsWith("p3.") || k === "p1.q3"), "later questions are not fetched ahead");
     assert.match(m.text(), /Part 1/);
-    assert.equal(m.w.document.querySelector("button[disabled]")?.textContent, "I've finished", "no accidental finish in the first seconds");
+    assert.equal(m.w.document.querySelector("button[disabled]")?.textContent, "I’ve finished", "no accidental finish in the first seconds");
     m.click("Hear the question again (once)");
     await m.wait(() => !m.text().includes("Hear the question again"));
     assert.equal(m.w.__paused, 1, "recording pauses while the question replays");
     await m.wait(() => !m.w.document.querySelector("button[disabled]"), 300);
-    m.click("I've finished");
+    m.click("I’ve finished");
     await m.wait(() => m.w.__mock.calls.filter((c) => c[0] === "begin").length === 2, 300);
     assert.equal(m.w.__mock.calls.find((c) => c[0] === "begin" && c[1] === "p1.q2")[1], "p1.q2");
     await m.wait(() => m.w.__mock.calls.some((c) => c[0] === "send"), 300);

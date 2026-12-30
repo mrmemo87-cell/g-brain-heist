@@ -86,3 +86,6 @@
 .sms-candidate { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .sms-candidate input { min-height: 44px; flex: 1 1 180px; font: inherit; padding: 0 10px; border: 1px solid var(--bh-ielts-border, #dce5ef); border-radius: 10px; }
 .sms-candidate button, .sms-candidate audio { min-height: 44px; }
+
+/* Arabic (IELTS Visual & UX Bible 14.65): arrows that mean "go" are mirrored. */
+[data-ielts-language="ar"].sm-page .ielts-go { display: inline-block; transform: scaleX(-1); }
