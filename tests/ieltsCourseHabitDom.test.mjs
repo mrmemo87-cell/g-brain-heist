@@ -35,14 +35,13 @@ async function mount(path,habits){
  return{dom,w,bodies,errors,wait};
 }
 
-test('the course map shows the streak, today\'s goal and freezes, and the sheet changes the daily goal',async()=>{
+test('the course shows the streak as a chip; its sheet has the week, the freezes and changes the daily goal',async()=>{
  const m=await mount('/ielts/course',[habit()]);try{
-  await m.wait(()=>m.w.document.querySelector('.ih-bar:not(.ih-bar--loading)'));
-  const bar=m.w.document.querySelector('.ih-bar');
-  assert.match(bar.textContent,/4 day streak/);
-  assert.match(bar.textContent,/One step today makes it 5 days in a row\./);
-  assert.match(bar.textContent,/0\/20/);
-  assert.ok(bar.classList.contains('is-waiting'),'an unlit streak gently pulses');
+  await m.wait(()=>m.w.document.querySelector('.ih-chip:not(.ih-chip--loading)'));
+  const bar=m.w.document.querySelector('.ih-chip');
+  assert.equal(bar.querySelector('b').textContent,'4');
+  assert.match(bar.getAttribute('aria-label'),/4 day streak\. Open streak details/);
+  assert.ok(!bar.classList.contains('is-lit'),'the flame is lit only after today\'s practice');
   assert.doesNotMatch(m.w.document.body.textContent,/lose|lost|disappoint/i,'no guilt wording');
   bar.click();
   await m.wait(()=>m.w.document.querySelector('.ih-sheet'));
@@ -140,7 +139,7 @@ test('a new independent learner gets a three-question welcome; the plan becomes 
   assert.equal(sent.p_module,'academic');assert.equal(sent.p_target,6.5);assert.equal(sent.p_exam_date,null);
   assert.deepEqual(sent.p_acquisition,{utm_source:'instagram',utm_campaign:'nov'},'the ad campaign is recorded once');
   await m.wait(()=>m.w.document.querySelector('.ep-countdown'));
-  assert.match(m.w.document.querySelector('.ep-countdown').textContent,/43 days to your test/);
+  assert.match(m.w.document.querySelector('.ep-countdown').textContent,/Days to your test: 43/);
   assert.match(m.w.document.querySelector('.ep-countdown').textContent,/Academic · goal 6\.5/);
   assert.equal(m.w.document.querySelector('.isn-back'),null,'independent learners are not sent back into the game');
   assert.deepEqual(m.errors,[]);

@@ -201,8 +201,8 @@ button.mk-nav-part--closed { min-height: 40px; }
 .mk-mark-comment { margin: .5rem 0 1rem; }
 
 /* Course map card */
-.mk-course-card { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .7rem; width: 100%; padding: .65rem .9rem; border-radius: 20px; border: 1px solid #c7d2fe; background: linear-gradient(120deg, #eef2ff, #fff 70%); font: inherit; text-align: left; cursor: pointer; color: #0f172a; box-shadow: 0 6px 16px rgba(15, 23, 42, .06); }
-.mk-course-icon { font-size: 1.7rem; }
+.mk-course-card { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .7rem; width: 100%; padding: .65rem .9rem; border-radius: 20px; border: 1px solid #c7d2fe; background: linear-gradient(120deg, #eef2ff, #fff 70%); font: inherit; text-align: start; cursor: pointer; color: #0f172a; box-shadow: 0 6px 16px rgba(15, 23, 42, .06); }
+.mk-course-icon { display: grid; color: #4338ca; }
 .mk-course-text { display: grid; }
 .mk-course-text b { font-size: .98rem; font-weight: 900; }
 .mk-course-text small { color: #475569; }

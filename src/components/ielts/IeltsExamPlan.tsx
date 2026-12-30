@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { saveIeltsExamPlan, type IeltsCourseHabit, type IeltsExamPlan } from '../../../services/ieltsCourseHabitService';
 import { Blaze } from './IeltsGameArt';
 import { useSheetDismiss } from './useSheetDismiss';
+import { useIeltsLocale } from '../../i18n/ielts/IeltsLocaleContext';
 
 const MODULES = [
   { id: 'academic', label: 'Academic', hint: 'For university' },
@@ -28,15 +29,16 @@ export function IeltsExamPlanSheet({ initial, onDone, onClose, firstVisit }: {
   const [noDate, setNoDate] = useState(Boolean(initial?.onboarded && !initial?.date));
   const [target, setTarget] = useState<number | null>(initial?.target ?? null);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
+  const { t, known } = useIeltsLocale();
 
   const save = async () => {
     setSaving(true);
-    setError(null);
+    setError(false);
     try {
       onDone(await saveIeltsExamPlan({ module, date: noDate || !date ? null : date, target }));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save.');
+    } catch {
+      setError(true);
     } finally {
       setSaving(false);
     }
@@ -50,50 +52,50 @@ export function IeltsExamPlanSheet({ initial, onDone, onClose, firstVisit }: {
         {step === 0 ? (
           <div className="ep-welcome">
             <Blaze mood="cheer" size={120} />
-            <h2 id="ep-title">Welcome! I'm Blaze.</h2>
-            <p>I'll keep your IELTS prep on track: short lessons, real practice and a streak to protect. Three quick questions and we start.</p>
-            <button type="button" className="ic-btn ic-btn--primary ic-btn--block ic-btn--glow" onClick={() => setStep(1)}>Let's go <span aria-hidden="true">→</span></button>
+            <h2 id="ep-title">{t("Welcome! I'm Blaze.")}</h2>
+            <p>{t("I'll keep your IELTS prep on track: short lessons, real practice and a streak to protect. Three quick questions and we start.")}</p>
+            <button type="button" className="ic-btn ic-btn--primary ic-btn--block ic-btn--glow" onClick={() => setStep(1)}>{t("Let's go")}</button>
           </div>
         ) : (
           <>
-            <h2 id="ep-title">Your IELTS plan</h2>
-            <p className="ic-muted">Everything is optional and you can change it any time.</p>
+            <h2 id="ep-title">{t('Your IELTS plan')}</h2>
+            <p className="ic-muted">{t('Everything is optional and you can change it any time.')}</p>
 
             <fieldset className="ep-group">
-              <legend>Which test are you taking?</legend>
+              <legend>{t('Which test are you taking?')}</legend>
               <div className="ep-options">
                 {MODULES.map((m) => (
                   <button key={m.id} type="button" aria-pressed={module === m.id} className={`ep-option${module === m.id ? ' is-on' : ''}`} onClick={() => setModule(m.id)}>
-                    <b>{m.label}</b><small>{m.hint}</small>
+                    <b>{known(m.label)}</b><small>{known(m.hint)}</small>
                   </button>
                 ))}
               </div>
             </fieldset>
 
             <fieldset className="ep-group">
-              <legend>When is your test?</legend>
+              <legend>{t('When is your test?')}</legend>
               <input className="ep-date" type="date" min={today()} max={maxDate()} value={noDate ? '' : date} disabled={noDate}
-                aria-label="Test date" onChange={(e) => setDate(e.target.value)} />
-              <label className="ep-check"><input type="checkbox" checked={noDate} onChange={(e) => setNoDate(e.target.checked)} /> Not booked yet</label>
+                aria-label={t('Test date')} onChange={(e) => setDate(e.target.value)} />
+              <label className="ep-check"><input type="checkbox" checked={noDate} onChange={(e) => setNoDate(e.target.checked)} /> {t('Not booked yet')}</label>
             </fieldset>
 
             <fieldset className="ep-group">
-              <legend>What score do you need?</legend>
+              <legend>{t('What score do you need?')}</legend>
               <div className="ep-targets">
                 {TARGETS.map((t) => (
                   <button key={t} type="button" aria-pressed={target === t} className={`ep-target${target === t ? ' is-on' : ''}`} onClick={() => setTarget(target === t ? null : t)}>{t.toFixed(1)}</button>
                 ))}
               </div>
-              <small className="ic-muted">Your goal, set by you. Brains Heist never predicts your official score.</small>
+              <small className="ic-muted">{t('Your goal, set by you. Brains Heist never predicts your official score.')}</small>
             </fieldset>
 
-            {error && <p className="ih-note" role="alert">{error}</p>}
+            {error && <p className="ih-note" role="alert">{t('Could not save. Please try again.')}</p>}
             <button type="button" className="ic-btn ic-btn--primary ic-btn--block ic-btn--glow" disabled={saving} onClick={() => void save()}>
-              {saving ? 'Saving…' : firstVisit ? 'Start my course' : 'Save my plan'} <span aria-hidden="true">→</span>
+              {t(saving ? 'Saving…' : firstVisit ? 'Start my course' : 'Save my plan')}
             </button>
             {firstVisit
-              ? <button type="button" className="ic-link" onClick={() => void save()} disabled={saving}>Skip for now</button>
-              : <button type="button" className="ic-btn ic-btn--ghost ic-btn--block" onClick={onClose}>Close</button>}
+              ? <button type="button" className="ic-link" onClick={() => void save()} disabled={saving}>{t('Skip for now')}</button>
+              : <button type="button" className="ic-btn ic-btn--ghost ic-btn--block" onClick={onClose}>{t('Close')}</button>}
           </>
         )}
       </div>
@@ -101,26 +103,22 @@ export function IeltsExamPlanSheet({ initial, onDone, onClose, firstVisit }: {
   );
 }
 
-const moduleLabel = (m: IeltsExamPlan['module']) => (m === 'academic' ? 'Academic' : m === 'general' ? 'General Training' : 'IELTS');
-
-/** Countdown card on the course map. Tap to edit the plan. */
+/** The test-date strip on Home and Course. Tap to edit the plan. */
 export function IeltsExamCountdown({ exam, onEdit }: { exam: IeltsExamPlan; onEdit: () => void }) {
+  const { t } = useIeltsLocale();
   const days = exam.days_left;
-  const headline = days === null ? 'Add your test date'
-    : days < 0 ? 'How did your test go?'
-      : days === 0 ? "Test day. You've got this!"
-        : days === 1 ? '1 day to your test'
-          : `${days} days to your test`;
+  const headline = days === null ? t('Add your test date')
+    : days < 0 ? t('How did your test go?')
+      : days === 0 ? t("Test day. You've got this!")
+        : t('Days to your test: {n}', { n: days });
+  const module = exam.module === 'academic' ? 'Academic' : exam.module === 'general' ? 'General Training' : 'IELTS';
   return (
     <button type="button" className={`ep-countdown${days !== null && days >= 0 && days <= 14 ? ' is-soon' : ''}`} onClick={onEdit}>
-      <span className="ep-cal" aria-hidden="true">
-        <span className="ep-cal-top">{exam.module === 'academic' ? 'AC' : exam.module === 'general' ? 'GT' : 'IELTS'}</span>
-        <b>{days !== null && days >= 0 ? days : '?'}</b>
-      </span>
       <span className="ep-countdown-text">
         <b>{headline}</b>
-        <small>{moduleLabel(exam.module)} · {exam.target ? `goal ${exam.target.toFixed(1)}` : 'set your goal'} · edit</small>
+        <small><span dir="ltr">{module}</span> · {exam.target ? t('goal {band}', { band: exam.target.toFixed(1) }) : t('set your goal')}</small>
       </span>
+      <span className="ep-countdown-edit">{t('Change')}</span>
     </button>
   );
 }

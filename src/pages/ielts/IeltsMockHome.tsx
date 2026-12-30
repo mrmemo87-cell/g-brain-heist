@@ -1,3 +1,4 @@
+import { useIeltsLocale } from '../../i18n/ielts/IeltsLocaleContext';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import '../../styles/ielts-mock-cbt.css';
@@ -29,23 +30,31 @@ const attemptLine = (e: MockHomeEntry, a: MockAttemptSummary) => mockSections(e.
 const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString([], { day: 'numeric', month: 'short' }) : '');
 
 /** Course map card: shown only when a computer mock is open for this learner. */
-export function IeltsMockCard() {
+/** `onlyOpen`: Home shows this card only for a mock test that is already started (Diagnostic Bible 15B.1, continue your work). */
+export function IeltsMockCard({ onlyOpen = false }: { onlyOpen?: boolean } = {}) {
   const navigate = useNavigate();
+  const { t } = useIeltsLocale();
   const [entries, setEntries] = useState<MockHomeEntry[] | null>(null);
   useEffect(() => { let alive = true; fetchMockHome().then((e) => { if (alive) setEntries(e); }).catch(() => undefined); return () => { alive = false; }; }, []);
   if (!entries?.length) return null;
   const open = entries.flatMap((e) => e.attempts).find((a) => a.status === 'in_progress');
+  if (onlyOpen && !open) return null;
   const ready = entries.find((e) => e.available);
   const rewrite = ready?.kind === 'writing_rewrite' || ready?.kind === 'writing_mock';
+  const title = open?.time_over ? t('Your mock test time is over') : open ? t('Continue your mock test') : rewrite ? ready.title : t('Full mock test');
+  const detail = open?.time_over ? t('Hand in what you saved')
+    : open ? (open.section === 'done' ? t('Finishing up') : t('{section} is next', { section: sectionLabel[open.section] }))
+      : rewrite ? t('Both Writing tasks on screen, 60 minutes') : t('Listening, Reading and Writing, like the real computer test');
   return (
     <button type="button" className="mk-course-card" onClick={() => navigate(open && !open.time_over ? ieltsMockAttemptRoute(open.id) : IELTS_MOCKS_ROUTE)}>
-      <span className="mk-course-icon" aria-hidden="true">📝</span>
-      <span className="mk-course-text">
-        <b>{open?.time_over ? 'Your mock test time is over' : open ? 'Continue your mock test' : rewrite ? ready.title : 'Full mock test'}</b>
-        <small>{open?.time_over ? 'Hand in what you saved' : open ? (open.section === 'done' ? 'Finishing up' : `${sectionLabel[open.section]} is next`)
-          : rewrite ? 'Both Writing tasks on screen, 60 minutes' : 'Listening, Reading and Writing, like the real computer test'}</small>
+      <span className="mk-course-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.500 2M9 2h6" /></svg>
       </span>
-      <span className="mk-course-go" aria-hidden="true">→</span>
+      <span className="mk-course-text">
+        <b>{title}</b>
+        <small>{detail}</small>
+      </span>
+      <span className="mk-course-go ielts-go" aria-hidden="true">→</span>
     </button>
   );
 }

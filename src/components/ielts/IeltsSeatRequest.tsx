@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useIeltsAccount } from '../../lib/ieltsAudience';
+import { useIeltsLocale } from '../../i18n/ielts/IeltsLocaleContext';
 import { listMyPendingProgrammeAccessRequests, requestProgrammeAccess } from '../../../services/programmeAccessRequestService';
 
 type RequestState = 'idle' | 'sending' | 'sent' | 'error';
@@ -11,6 +12,7 @@ type RequestState = 'idle' | 'sending' | 'sent' | 'error';
 export default function IeltsSeatRequest({ block = false, tone = 'light' }: { block?: boolean; tone?: 'light' | 'dark' }) {
   const account = useIeltsAccount();
   const [state, setState] = useState<RequestState>('idle');
+  const { t } = useIeltsLocale();
 
   useEffect(() => {
     if (!account?.canRequestSeat) return;
@@ -37,9 +39,9 @@ export default function IeltsSeatRequest({ block = false, tone = 'light' }: { bl
   return (
     <div className={'ic-seat ic-seat--' + tone + (block ? ' ic-seat--block' : '')}>
       <button type="button" className="ic-btn ic-btn--ghost" disabled={state === 'sending' || state === 'sent'} onClick={() => void send()}>
-        {state === 'sending' ? 'Sending…' : state === 'sent' ? 'Seat requested from your school ✓' : 'Or ask my school for a seat'}
+        {t(state === 'sending' ? 'Sending…' : state === 'sent' ? 'Seat requested from your school' : 'Or ask my school for a seat')}
       </button>
-      {state === 'error' && <p className="ic-seat-error" role="alert">The request could not be sent. Please try again.</p>}
+      {state === 'error' && <p className="ic-seat-error" role="alert">{t('The request could not be sent. Please try again.')}</p>}
     </div>
   );
 }
