@@ -42,7 +42,7 @@ test('task loads without autoplay or keys; steps one at a time, explicit play, s
  await m.goTo('Listen');m.button('Play recording').click();await m.wait(()=>m.plays()===1);
  await m.goTo('Question 1 of 6');assert.equal(m.w.document.querySelectorAll('.il-step-body input').length,1,'one question per step');
  m.change(m.w.document.querySelector('.il-step-body input'),'Sunday');await m.wait(()=>m.w.document.querySelector('.il-step-body input').value==='Sunday');
- await m.next();assert.equal(m.heading(),'Question 2 of 6');await m.goTo('Check your answers');assert.match(m.w.document.body.textContent,/1 of 6 answered/);
+ await m.next();assert.equal(m.heading(),'Question 2 of 6');await m.goTo('Check your answers');assert.match(m.w.document.body.textContent,/Answered: 1 of 6/);
  m.button('Submit for review').click();await m.wait(()=>m.w.document.body.textContent.includes('Task result: 1 / 6'));
  assert.match(m.w.document.body.textContent,/L-001 · Photography workshop/);assert.equal(m.calls.filter(c=>c.fn==='rpc_ielts_learning_save').length,1);assert.equal(m.calls.filter(c=>c.fn==='rpc_ielts_learning_submit').length,1);assert.match(m.w.document.body.textContent,/Accepted:\s*Sunday/);assert.deepEqual(m.errors,[]);m.dom.window.close();
 });

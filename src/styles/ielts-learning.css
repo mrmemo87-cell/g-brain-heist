@@ -424,3 +424,11 @@ mark.il-step-hl { padding: 0 .15em; border-radius: .25em; color: inherit; backgr
 .il-picker .il-tag--warn { background:#fde7e7; color:#8a1c1c; }
 .il-picker .il-tag--muted { color:var(--bh-ielts-foreground-muted, #4c6076); }
 .il-picker .il-picker-all summary { cursor:pointer; color:var(--bh-ielts-primary); font-weight:600; min-height:44px; display:flex; align-items:center; }
+
+/* IELTS Visual & UX Bible 14.64: buttons that bring their own look keep it inside a task page. */
+.il-shell button.sp-secondary { background: var(--bh-ielts-surface); color: var(--bh-ielts-primary); border: 1px solid var(--bh-ielts-border); }
+.il-shell button.isn-locked { background: #fffbeb; color: inherit; border: 1px solid #fde68a; }
+[data-ielts-language="ar"] .il-step-why, [data-ielts-language="ar"] .il-step-goal { border-left: 0; border-right: 3px solid var(--bh-ielts-success); }
+[data-ielts-language="ar"] .il-step-answer span, [data-ielts-language="ar"] .il-step-why span, [data-ielts-language="ar"] .il-step-badge { margin-right: 0; margin-left: .4rem; }
+[data-ielts-language="ar"] .il-step-why bdi, [data-ielts-language="ar"] .il-step-note span[lang="en"] { display: block; margin-top: .3rem; text-align: left; }
+[data-ielts-language="ar"] .il-shell :is(p, li, div, article)[lang="en"] { text-align: left; }

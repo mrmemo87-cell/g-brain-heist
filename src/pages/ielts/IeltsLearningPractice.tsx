@@ -33,7 +33,14 @@ import { IeltsTargetedGroups } from "../../components/ielts/IeltsTargetedPractic
 import { SpeakingMockGroup } from "../../components/ielts/student/IeltsSpeakingMockWork";
 import TargetedStepPlayer, { TargetedResultSteps } from "../../components/ielts/TargetedStepPlayer";
 import { displayDateLocale, DISPLAY_DATE_TIME } from '../../utils/displayDate';
-const criterionLabels: Record<string, string> = {
+import { withIeltsLocale } from '../../i18n/ielts/IeltsLocale';
+import { ENGLISH_CONTENT, useIeltsLocale } from '../../i18n/ielts/IeltsLocaleContext';
+import { ieltsDateLocale, ieltsTranslate, type IeltsT } from '../../i18n/ielts/translate';
+import type { IeltsMessageKey } from '../../i18n/ielts/messages';
+
+// The teacher's view of a task stays English; the learner's view follows the page language (IELTS Visual & UX Bible 14.64).
+const english: IeltsT = (key, params) => ieltsTranslate('en', key, params);
+const criterionLabels: Record<string, IeltsMessageKey> = {
   task_response: "Answering and developing the task",
   coherence_cohesion: "Organising and linking ideas",
   lexical_resource: "Using words accurately",
@@ -41,14 +48,14 @@ const criterionLabels: Record<string, string> = {
   fluency_coherence: "Speaking clearly and connecting ideas",
   pronunciation: "Making your speech easy to understand",
 };
-function RecordingPlayer({ path }: { path: string }) {
+function RecordingPlayer({ path, t = english }: { path: string; t?: IeltsT }) {
   const [url, setUrl] = useState(""),
-    [error, setError] = useState("");
+    [error, setError] = useState(false);
   useEffect(() => {
     let active = true;
     learningRecordingAudio(path)
       .then((u) => active && setUrl(u))
-      .catch(() => active && setError("The saved clip could not load."));
+      .catch(() => active && setError(true));
     return () => {
       active = false;
     };
@@ -60,30 +67,30 @@ function RecordingPlayer({ path }: { path: string }) {
           controls
           preload="metadata"
           src={url}
-          aria-label="Saved student response"
+          aria-label={t('Saved response')}
         />
       )}
       {error && (
         <p role="alert">
-          {error}{" "}
+          {t('The saved clip could not load.')}{" "}
           <button
             onClick={() =>
               void learningRecordingAudio(path)
                 .then((u) => {
                   setUrl(u);
-                  setError("");
+                  setError(false);
                 })
-                .catch(() => setError("The saved clip could not load."))
+                .catch(() => setError(true))
             }
           >
-            Reload saved clip
+            {t('Reload saved clip')}
           </button>
         </p>
       )}
     </div>
   );
 }
-const feedbackLabels: Record<FeedbackKey, string> = {
+const feedbackLabels: Record<FeedbackKey, IeltsMessageKey> = {
   went_well: "What went well",
   work_on: "What to work on",
   practice: "How to practise",
@@ -95,7 +102,7 @@ const blankFeedback: LearningFeedback = {
   practice: "",
   check_again: "",
 };
-export default function IeltsLearningPractice() {
+function IeltsLearningPractice() {
   const navigate = useNavigate();
   const [teacherContext, setTeacherContext] = useState<LearningReviewContext | null>(null);
   const [contextError, setContextError] = useState("");
@@ -359,6 +366,10 @@ export default function IeltsLearningPractice() {
             "pronunciation",
           ]
         : [];
+  const locale = useIeltsLocale();
+  const learner = !detail?.manager;
+  const t = learner ? locale.t : english;
+  const known = learner ? locale.known : (text: string) => text;
   const submit = async () => {
     const d = current.current;
     if (!d || recordingActive || pending) return;
@@ -386,10 +397,7 @@ export default function IeltsLearningPractice() {
   };
   const audioBlock = detail && skill === "listening" ? (
               <>
-                <p>
-                  The recording includes 30 seconds to read and 15 seconds to
-                  finish.
-                </p>
+                <p>{t('The recording includes 30 seconds to read and 15 seconds to finish.')}</p>
                 {url && (
                   <audio
                     ref={audio}
@@ -457,18 +465,18 @@ export default function IeltsLearningPractice() {
                     disabled={!url || working || detail.status === "closed"}
                     onClick={() => void play()}
                   >
-                    {playing
+                    {t(playing
                       ? "Pause"
                       : position > 0
                         ? "Resume recording"
-                        : "Play recording"}
+                        : "Play recording")}
                   </button>
                   {detail.purpose === "guided_practice" && (
                     <button
                       disabled={!url || working}
                       onClick={() => void play(true)}
                     >
-                      Replay from start
+                      {t('Replay from start')}
                     </button>
                   )}
                   <button
@@ -482,26 +490,24 @@ export default function IeltsLearningPractice() {
                         )
                     }
                   >
-                    Reload recording
+                    {t('Reload recording')}
                   </button>
                 </div>
                 <p className="il-muted">
-                  Saved position: {Math.floor(position / 60)}:
-                  {String(Math.floor(position % 60)).padStart(2, "0")} ·
-                  playback resumes only when you choose.
+                  {t('Saved position:')} <bdi dir="ltr">{Math.floor(position / 60)}:{String(Math.floor(position % 60)).padStart(2, "0")}</bdi> · {t('playback resumes only when you choose.')}
                 </p>
               </>
   ) : null;
   const pendingNotice = pending && detail && !detail.manager && !detail.result ? (
               <div className="il-alert">
-                <p>This device has answers that differ from the server copy.</p>
+                <p>{t('This device has answers that differ from the server copy.')}</p>
                 <button
                   onClick={() => {
                     update(pending);
                     setPending(null);
                   }}
                 >
-                  Use my device answers
+                  {t('Use my device answers')}
                 </button>
                 <button
                   onClick={() => {
@@ -509,7 +515,7 @@ export default function IeltsLearningPractice() {
                     setPending(null);
                   }}
                 >
-                  Keep server answers
+                  {t('Keep server answers')}
                 </button>
               </div>
   ) : null;
@@ -517,7 +523,7 @@ export default function IeltsLearningPractice() {
     <>
       {error && (
         <p role="alert" className="il-alert">
-          {error}
+          {known(error)}
         </p>
       )}
       {workspace && <IeltsTargetedGroups tasks={workspace.allocations} waiting={workspace.waiting ?? 0} />}
@@ -806,15 +812,15 @@ export default function IeltsLearningPractice() {
                 pendingNotice={pendingNotice}
                 recorder={skill === "speaking" ? (
                   <>
-                    <p>Save your clip before submitting. Keep this tab open while recording.</p>
+                    <p>{t('Save your clip before submitting. Keep this tab open while recording.')}</p>
                     {detail.status !== "closed" && (
                       <LearningSpeakingRecorder detail={detail} enabled={!disabled} onSaved={recordingSaved} onActiveChange={setRecordingActive} />
                     )}
                     {(detail.recordings ?? []).map((clip, i) => (
                       <article key={clip.id}>
-                        <h3>Saved clip {i + 1} · {Math.round(clip.duration_seconds)} seconds</h3>
-                        {clip.interrupted && <p>An interruption was recorded. Your teacher will consider the conditions.</p>}
-                        <RecordingPlayer path={clip.path} />
+                        <h3>{t('Saved clip {n} · {seconds} seconds', { n: i + 1, seconds: Math.round(clip.duration_seconds) })}</h3>
+                        {clip.interrupted && <p>{t('An interruption was recorded. Your teacher will consider the conditions.')}</p>}
+                        <RecordingPlayer path={clip.path} t={t} />
                       </article>
                     ))}
                   </>
@@ -824,31 +830,31 @@ export default function IeltsLearningPractice() {
                 onSave={() => void save()}
               />
               {/* A task Brains Heist chose has no single source page: never link to one that does not exist. */}
-              {detail.source_attempt_id && <p className="il-step-source"><Link className="il-inline-link" to={detail.source_route ?? "/ielts/screener-result/" + detail.source_attempt_id}>Why was this set for me? See the evidence</Link></p>}
+              {detail.source_attempt_id && <p className="il-step-source"><Link className="il-inline-link" to={detail.source_route ?? "/ielts/screener-result/" + detail.source_attempt_id}>{t('Why was this set for me? See the evidence')}</Link></p>}
             </>
           )}
           {detail.review && !detail.manager && (
             <section className="il-card il-teacher">
               <p className="il-eyebrow">
-                TEACHER FEEDBACK · {detail.review.reviewer}
+                {t('Teacher feedback')} · <span {...ENGLISH_CONTENT}>{detail.review.reviewer}</span>
               </p>
               {detail.review.fields.criteria &&
                 Object.entries(detail.review.fields.criteria).map(
                   ([k, value]) => (
                     <div key={k}>
-                      <h3>{criterionLabels[k] ?? k}</h3>
-                      <p>{value}</p>
+                      <h3>{criterionLabels[k] ? t(criterionLabels[k]) : k}</h3>
+                      <p {...ENGLISH_CONTENT}>{value}</p>
                     </div>
                   ),
                 )}
               {(Object.keys(feedbackLabels) as FeedbackKey[]).map((k) => (
                 <div key={k}>
-                  <h3>{feedbackLabels[k]}</h3>
-                  <p>{detail.review!.fields[k]}</p>
+                  <h3>{t(feedbackLabels[k])}</h3>
+                  <p {...ENGLISH_CONTENT}>{detail.review!.fields[k]}</p>
                 </div>
               ))}
               <p className="il-muted">
-                Shared {new Date(detail.review.reviewed_at).toLocaleString(displayDateLocale(), DISPLAY_DATE_TIME)}
+                {t('Shared {date}', { date: new Date(detail.review.reviewed_at).toLocaleString(ieltsDateLocale(locale.language), DISPLAY_DATE_TIME) })}
               </p>
             </section>
           )}
@@ -988,19 +994,19 @@ export default function IeltsLearningPractice() {
             </section>
           )}
           <IeltsEmailStatusLine queued={emailQueued} error={emailError} />
-          <Link to={detail.manager ? teacherRoute : "/ielts/practice/targeted"}>{detail.manager ? "Back to assigned work and reviews →" : "All targeted practice →"}</Link>
+          <Link to={detail.manager ? teacherRoute : "/ielts/practice/targeted"}>{detail.manager ? "Back to assigned work and reviews →" : <>{t('All targeted practice')} <span aria-hidden="true" className="ielts-go">→</span></>}</Link>
         </>
       )}
-      {!workspace && !detail && <p role="status">{message}</p>}
+      {!workspace && !detail && <p role="status">{known(message)}</p>}
     </>
   );
-  const title = <>{ieltsMaterialTitle(detail?.display_code, detail?.title ?? "Targeted practice")}<IeltsMaterialProvenance label={detail?.originality_label}/></>;
+  const title = <>{detail ? <span {...ENGLISH_CONTENT}>{ieltsMaterialTitle(detail.display_code, detail.title ?? "Targeted practice")}</span> : t('Targeted practice')}<IeltsMaterialProvenance label={detail?.originality_label}/></>;
   if (detail && !detail.manager) {
     return (
-      <IeltsStudentShell focus={{ label: "Targeted practice", to: "/ielts/practice/targeted" }}>
+      <IeltsStudentShell focus={{ label: t('Targeted practice'), to: "/ielts/practice/targeted" }}>
         <div className="il-shell il-shell--student">
           <header>
-            <p className="il-eyebrow">BRAINS HEIST · PURPOSEFUL PRACTICE</p>
+            <p className="il-eyebrow">Brains Heist · {t('Purposeful practice')}</p>
             <h1>{title}</h1>
           </header>
           {inner}
@@ -1010,7 +1016,7 @@ export default function IeltsLearningPractice() {
   }
   if (!allocationId) {
     return (
-      <IeltsStudentShell active="targeted" eyebrow="Chosen for you" title="Targeted practice" lead="Short tasks chosen from your own results. Start one, continue saved work or read your feedback.">
+      <IeltsStudentShell active="targeted" eyebrow={t('Chosen for you')} title={t('Targeted practice')} lead={t('Short tasks chosen from your own results. Start one, continue saved work or read your feedback.')}>
         {/* Speaking practice mocks from a teacher, folded closed (UX Bible 13.14). */}
         <SpeakingMockGroup />
         <div className="il-shell il-shell--student">{inner}</div>
@@ -1018,9 +1024,9 @@ export default function IeltsLearningPractice() {
     );
   }
   return (
-    <main className="il-shell">
+    <main className="il-shell" {...(detail?.manager ? { lang: 'en', dir: 'ltr' as const } : { lang: locale.language, dir: locale.dir, 'data-ielts-language': locale.language })}>
       <header>
-        <p className="il-eyebrow">BRAINS HEIST · PURPOSEFUL PRACTICE</p>
+        <p className="il-eyebrow">{detail?.manager ? 'BRAINS HEIST · PURPOSEFUL PRACTICE' : <>Brains Heist · {t('Purposeful practice')}</>}</p>
         <h1>{title}</h1>
         {detail?.manager && <Link to={teacherRoute}>← Review desk</Link>}
         {detail?.manager && <p className="il-eyebrow">TEACHER REVIEW{teacherContext ? " · " + teacherContext.student_name : ""}</p>}
@@ -1029,3 +1035,4 @@ export default function IeltsLearningPractice() {
     </main>
   );
 }
+export default withIeltsLocale(IeltsLearningPractice);

@@ -17,6 +17,9 @@ export interface RecordingWorkflow<T> {
   incident: (id: string) => Promise<unknown>;
   abandon: (id: string, clip: string) => Promise<unknown>;
 }
+import { useIeltsLocale } from "../../i18n/ielts/IeltsLocaleContext";
+import { ieltsTranslate, type IeltsT } from "../../i18n/ielts/translate";
+const english: IeltsT = (key, params) => ieltsTranslate("en", key, params);
 interface Props<T extends { id: string }> {
   workflow?: RecordingWorkflow<T>;
   session: T;
@@ -33,6 +36,10 @@ export function SpeakingRecorder<T extends { id: string } = SpeakingSession>({
   onActiveChange,
   workflow,
 }: Props<T>) {
+  // The practice recorder follows the page language; the teacher-led interview recorder stays English.
+  const locale = useIeltsLocale();
+  const t = workflow ? locale.t : english;
+  const known = workflow ? locale.known : (text: string) => text;
   const [recording, setRecording] = useState(false),
     [busy, setBusy] = useState(false),
     [elapsed, setElapsed] = useState(0),
@@ -355,25 +362,24 @@ export function SpeakingRecorder<T extends { id: string } = SpeakingSession>({
   return (
     <section
       className="sp-recorder"
-      aria-label={workflow ? "Practice recording" : "Interview recording"}
+      aria-label={workflow ? t("Practice recording") : "Interview recording"}
       aria-busy={busy}
     >
       {lost && (
         <div className="sp-not-recording" role="alert" data-testid="speaking-not-recording">
-          <strong>Not recording</strong>
-          <p>
-            {workflow ? "Your response" : `Part ${lost.part}`} stopped after{" "}
-            {speakingTime(lost.seconds)}. Anything said after that was not captured.
-          </p>
-          <p>
-            Save the interrupted clip, then record{" "}
-            {workflow ? "your response" : `Part ${lost.part}`} again before moving on.
-          </p>
+          <strong>{t("Not recording")}</strong>
+          {workflow ? (<>
+            <p>{t("Your response stopped after {time}. Anything said after that was not captured.", { time: speakingTime(lost.seconds) })}</p>
+            <p>{t("Save the interrupted clip, then record your response again before moving on.")}</p>
+          </>) : (<>
+            <p>{`Part ${lost.part}`} stopped after {speakingTime(lost.seconds)}. Anything said after that was not captured.</p>
+            <p>Save the interrupted clip, then record {`Part ${lost.part}`} again before moving on.</p>
+          </>)}
         </div>
       )}
       {error && (
         <p role="alert" className="sp-alert">
-          {error}
+          {known(error)}
         </p>
       )}
       {!recording && !pending.some((a) => !a.archived) && (
@@ -384,11 +390,11 @@ export function SpeakingRecorder<T extends { id: string } = SpeakingSession>({
             disabled={busy}
             onClick={() => void checkMic()}
           >
-            {busy ? "Checking microphone…" : "Check microphone · 3 seconds"}
+            {t(busy ? "Checking microphone…" : "Check microphone · 3 seconds")}
           </button>
           {testUrl && (
             <div>
-              <audio src={testUrl} controls aria-label="Microphone test" />
+              <audio src={testUrl} controls aria-label={t("Microphone test")} />
               <label className="sp-check">
                 <input
                   type="checkbox"
@@ -398,7 +404,7 @@ export function SpeakingRecorder<T extends { id: string } = SpeakingSession>({
                   }
                 />
                 {workflow
-                  ? "I listened: my voice can be heard clearly."
+                  ? t("I listened: my voice can be heard clearly.")
                   : "I listened: both voices can be heard clearly."}
               </label>
             </div>
@@ -409,21 +415,21 @@ export function SpeakingRecorder<T extends { id: string } = SpeakingSession>({
             disabled={!tested || busy || !enabled}
             onClick={() => void start()}
           >
-            {workflow ? "Record my response" : `Record Part ${part}`}
+            {workflow ? t("Record my response") : `Record Part ${part}`}
           </button>
         </>
       )}
       {recording && (
         <div className="sp-recording">
           <span className="sp-record-dot" aria-hidden="true" />
-          <strong>Recording · {speakingTime(elapsed)}</strong>
+          <strong>{t("Recording")} · <bdi dir="ltr">{speakingTime(elapsed)}</bdi></strong>
           <button className="sp-secondary" type="button" onClick={() => stop()}>
-            Stop and protect clip
+            {t("Stop and protect clip")}
           </button>
           <p>
-            Keep this tab open.{" "}
+            {t("Keep this tab open.")}{" "}
             {workflow
-              ? "Aim for 45–90 seconds. Recording stops at 2:00."
+              ? t("Aim for 45–90 seconds. Recording stops at 2:00.")
               : part === 2
                 ? "The long turn stops at 2:00."
                 : "Aim for 4–5 minutes. Recording stops at 5:00."}
@@ -433,15 +439,15 @@ export function SpeakingRecorder<T extends { id: string } = SpeakingSession>({
       {pending.map((a) => (
         <div key={a.id} className="sp-local">
           <strong>
-            {workflow ? "Your response" : `Part ${a.part}`} ·{" "}
-            {a.interrupted || !a.complete
+            {workflow ? t("Your response") : `Part ${a.part}`} ·{" "}
+            {t(a.interrupted || !a.complete
               ? "Interrupted clip"
-              : "Clip ready to save"}
+              : "Clip ready to save")}
           </strong>
           <p>
-            {a.archived
+            {t(a.archived
               ? "Kept as a device backup after an interruption. It has not been submitted as assessment evidence."
-              : "Upload this clip before continuing. Keep this page open if a device-saving warning appears."}
+              : "Upload this clip before continuing. Keep this page open if a device-saving warning appears.")}
           </p>
           <button
             className="sp-primary"
@@ -449,7 +455,7 @@ export function SpeakingRecorder<T extends { id: string } = SpeakingSession>({
             disabled={busy || !!a.archived}
             onClick={() => void save(a)}
           >
-            {busy ? "Checking and uploading…" : "Save recording"}
+            {t(busy ? "Checking and uploading…" : "Save recording")}
           </button>
           <button
             className="sp-secondary"
@@ -467,7 +473,7 @@ export function SpeakingRecorder<T extends { id: string } = SpeakingSession>({
               setTimeout(() => URL.revokeObjectURL(url), 1000);
             }}
           >
-            Download device backup
+            {t("Download device backup")}
           </button>
           {error && !a.archived && (
             <button
@@ -504,14 +510,14 @@ export function SpeakingRecorder<T extends { id: string } = SpeakingSession>({
                 }
               }}
             >
-              Keep interrupted backup and record a new clip
+              {t("Keep interrupted backup and record a new clip")}
             </button>
           )}
         </div>
       ))}
       {busy && (
         <p role="status">
-          Please keep this page open while this step finishes.
+          {t("Please keep this page open while this step finishes.")}
         </p>
       )}
     </section>
