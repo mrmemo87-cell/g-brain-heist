@@ -1,7 +1,7 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.42.5
+**Version:** 1.42.6
 **Effective date:** 2026-12-29\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
@@ -439,6 +439,20 @@ Owner request after a worst-behaviour test of the Speaking practice mock (2026-1
 ### 14.40 Revision record — 1.27.2 (2026-12-10)
 
 Owner question about one student's progress page (2026-12-09), findings confirmed the same day. Section 13.17 student view: mock sections join the Listening and Reading cards, one paper sitting is one column, and the two counters are reworded (Diagnostic Bible 2.8.4 section 15.1A). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
+### 14.67 Revision record — 1.42.6 (2026-12-30)
+
+Languages, step 4h: the exam room (`/ielts/exam/:id`), where learners take the starting checks and teacher-run exams. Everything around the test follows the page language (English, Russian, Arabic). The test itself stays English.
+
+- **The door.** Every screen before the test opens and after it closes is one card, `IeltsExamDoor`, with one action: opening, could not open, opens in (a countdown) or opens on (a date in words when it is a day or more away), cancelled, paused, closed, not on your list, not open right now, not found, not ready yet, cannot open (with the server's reason code small and in English), ready to start, continue where you stopped, open again, answers are in. The old cards said "Resume token required", "Attempt voided" and showed the server's raw error text; a refused learner could read "You are allowed to start this IELTS exam".
+- **Before you begin.** The start card lists only rules this page really applies: leaving the page, copying and pasting are recorded with the attempt; the recording pauses when the learner leaves, the timer does not; every passage must be opened before submitting; the minimum word count; answers save by themselves. It shows the number of questions (or "One essay"), and the time remaining when the learner returns to a started test.
+- **After submitting.** A short Reading or Listening check now shows the same result body as the saved-result page (`IeltsScreenerEvidence`), not a second, older panel.
+- **The test screen stays English**, marked as English and left to right, like the real test: header, timer, section buttons, saving status, instructions, passages, questions, the recording notes and the submit bar.
+- **Three kinds of message follow the page language even inside the test**, because they are about the learner's device and work, not about the test: connection and saving trouble, trouble with the recording, and the question before submitting with unanswered questions (buttons "Keep answering" and "Submit incomplete work").
+- **Two faults fixed on the way.** Submit was switched off while a save was running. Leaving the last answer starts a save, so a tap on Submit within a few seconds of answering was lost; the button now stays on, and submitting sends every answer itself. The header went on saying "Exam is live" after an exam had closed or an attempt was locked; it now says "Answers locked".
+- **Layout.** The 72 px kept at the top of the exam room for the floating language button is removed: that button is not shown on IELTS pages.
+- **Checked before approval was asked:** 44 states (12 door states, 6 after submitting, 8 start and reopen states, 18 test-screen states including offline, a failed save, a failed recording, a failed submit, the last minutes, a pause, a close, a lock, a cancellation and a removal in the middle of a test) in three languages at 390 px and 1366 px, with no findings.
+- **Not translated yet:** the full mock test (`/ielts/mocks/:id`), the old Prime Listening trial test inside the school's Extra Practice list, and the old guided practice pack (`/ielts/session/:id`), which no page links to. The language choice stays closed.
 
 ### 14.66 Revision record — 1.42.5 (2026-12-30)
 

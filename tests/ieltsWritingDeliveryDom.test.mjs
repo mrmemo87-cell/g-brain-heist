@@ -24,8 +24,8 @@ Object.defineProperty(w.navigator,'onLine',{get:()=>online});
  return new Response(JSON.stringify(result),{status:200,headers:{'Content-Type':'application/json'}});};
  w.eval(bundle.outputFiles[0].text);
  const wait=async(fn)=>{for(let i=0;i<150;i++){if(fn())return;await new Promise(r=>setTimeout(r,15));}throw Error('UI did not settle: '+w.document.body.textContent);};
- await wait(()=>w.document.body.textContent.includes('Resume screener'));
- [...w.document.querySelectorAll('button')].find(b=>b.textContent.includes('Resume screener')).click();await wait(()=>w.document.querySelector('textarea'));
+ await wait(()=>w.document.body.textContent.includes('Resume check'));
+ [...w.document.querySelectorAll('button')].find(b=>b.textContent.includes('Resume check')).click();await wait(()=>w.document.querySelector('textarea'));
  return{dom,w,calls,wait,who,holdSave(value){holdSave=value;if(!value)saveReply?.();},holdStatus(value){holdStatus=value;if(!value)statusReply?.();},disconnect(){online=false;w.dispatchEvent(new w.Event('offline'));},reconnect(){online=true;w.dispatchEvent(new w.Event('online'));},fail(value){failSave=value;}};
 }
 for(const width of [390,1440])test(`Writing delivery at ${width}px retains edits through offline, failed saves, backgrounding and remount`,async()=>{
@@ -54,7 +54,7 @@ test('idle exam performs compact single-flight polls without saving unchanged an
  await new Promise(r=>setTimeout(r,180));
  assert.equal(calls.filter(c=>c.fn==='rpc_ielts_exam_status').length,before+1,'slow status requests cannot overlap');
  ui.who.event_status='paused';ui.holdStatus(false);
- await wait(()=>w.document.body.textContent.includes('Paused by teacher'));
+ await wait(()=>w.document.body.textContent.includes('Your teacher paused the test'));
  ui.who.event_status='live';await wait(()=>w.document.querySelector('textarea'));
  assert.equal(calls.filter(c=>c.fn==='rpc_ielts_autosave_attempt').length,0);
  ui.who.allowed=false;ui.who.reason='ielts_not_in_school_agreement';

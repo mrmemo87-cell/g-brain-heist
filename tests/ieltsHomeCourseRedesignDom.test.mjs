@@ -144,3 +144,19 @@ test('the Speaking interview is translated for a learner; the teacher studio sta
  const map=read('src/components/ielts/SpeakingMockAnswerMap.tsx');assert.match(map,/const t = teacher \? english : locale\.t;/);
  for(const k of ['This interview samples all three parts. Your teacher listens to every part and gives a Speaking band, a band for each part and a band for each criterion. It is not an official IELTS result.','Recorded examiner · you took this practice mock alone, without supervision.'])assert.ok(has(k),k);
 });
+
+// IELTS Visual & UX Bible 14.67: the exam room. Around the test the page language; the test itself English.
+test('the exam room is translated around the test and the test screen stays English',()=>{
+ const page=read('src/pages/ielts/IeltsExamMode.tsx');assert.match(page,/export default withIeltsLocale\(IeltsExamMode\)/);
+ assert.match(page,/<div className="min-h-screen bg-slate-50 text-slate-900" \{\.\.\.ENGLISH_CONTENT\}>/,'the test screen is marked as English');
+ assert.doesNotMatch(page,/Resume token required|Attempt voided|StateCard/,'the old cards are gone');
+ assert.doesNotMatch(page,/body=\{error \?\?/,'the server error text is not shown to a learner');
+ assert.match(page,/<IeltsScreenerEvidence result=\{diagnosticResult\}/,'one result body for the saved page and the exam room');
+ assert.match(read('src/pages/ielts/IeltsGovernedScreenerResult.tsx'),/<IeltsScreenerEvidence result=\{result\}/);
+ const submit=page.slice(page.indexOf('onClick={() => void handleSubmit()}')-420,page.indexOf('onClick={() => void handleSubmit()}'));
+ assert.doesNotMatch(submit,/disabled=\{[^}]*saveState === 'saving'/,'Submit is never switched off by a running save');
+ assert.match(page,/labels=\{\{ cancel: t\('Keep answering'\), busy: t\('Submitting…'\) \}\} attrs=\{page\}/,'the question before submitting follows the page language');
+ const door=read('src/components/ielts/IeltsExamDoor.tsx');assert.match(door,/<bdi dir="ltr">\{clock\}<\/bdi>/);assert.match(door,/className="xr-code" \{\.\.\.ENGLISH_CONTENT\}/);
+ const css=read('src/styles/ielts-exam.css');assert.doesNotMatch(css,/calc\(72px/,'no space is kept for a button that is not shown');
+ for(const k of ['Stay on this page until you submit. Leaving it, copying or pasting is recorded with your attempt.','You’re offline. Answers are saved on this device. Keep this page open; we’ll send them when you reconnect.','Your latest changes could not save. Keep this page open; we will retry.','The audio could not load. Your answers are safe. Tell your teacher before continuing.','This test is not on your list','Your work is saved. Press the button to open it on this device. The timer does not start again.'])assert.ok(has(k),k);
+});

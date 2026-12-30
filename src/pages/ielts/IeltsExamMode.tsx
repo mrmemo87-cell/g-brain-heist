@@ -1,5 +1,9 @@
 import { IeltsConfirm } from '../../components/ielts/IeltsUi';
-import { responseCoverage, coverageLabel, coverageNextStep } from '../../../services/ieltsResponseCoverage';
+import { IeltsExamDoor } from '../../components/ielts/IeltsExamDoor';
+import { IeltsScreenerEvidence } from '../../components/ielts/IeltsScreenerEvidence';
+import { withIeltsLocale } from '../../i18n/ielts/IeltsLocale';
+import { ENGLISH_CONTENT, useIeltsLocale } from '../../i18n/ielts/IeltsLocaleContext';
+import { ieltsDateLocale } from '../../i18n/ielts/translate';
 import { IeltsWritingEditor } from '../../components/ielts/IeltsWritingEditor';
 import { IeltsWritingResult } from '../../components/ielts/IeltsWritingResult';
 import { fetchWritingScreenerResult } from '../../../services/ieltsWritingScreenerService';
@@ -12,6 +16,7 @@ import { ieltsRequestDelay } from '../../../services/ieltsDeliveryRequestPolicy'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import '../../styles/ielts-exam.css';
 import '../../styles/ielts-feedback.css';
+import '../../styles/ielts-screener-result.css';
 import { useParams } from 'react-router-dom';
 import {
   createExamIdempotencyKey,
@@ -90,18 +95,19 @@ export const formatRemaining = (seconds: number): string => {
     : `${minutes}:${String(secs).padStart(2, '0')}`;
 };
 
-const formatLocalDateTime = (value?: string | null): string => {
-  if (!value) return 'not set';
+const formatLocalDateTime = (value: string | null | undefined, locale: string): string | null => {
+  if (!value) return null;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'not set';
-  return date.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleString(locale, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 };
 
-const availabilityMessage = (whoami: IeltsExamWhoamiResponse | null): string => {
-  if (whoami?.reason === 'form_unavailable') return 'No active exam form is available yet. Please wait for your teacher to finish setup.';
-  if (whoami?.reason === 'not_assigned') return 'You are not assigned to this exam. Ask your teacher to check the assignment list.';
-  if (whoami?.reason === 'exam_not_available') return 'Exam not live yet or temporarily unavailable. Please wait for your teacher.';
-  return `Reason: ${whoami?.reason ?? 'unknown'}. Please contact your teacher if this looks wrong.`;
+/** Why the door stays shut, in the learner's words: [title, what to do, tone]. Unknown reasons also show their code. */
+const CLOSED_DOOR: Record<string, [string, string, 'closed' | 'wait']> = {
+  not_assigned: ['This test is not on your list', 'Ask your teacher to add you, then check again.', 'closed'],
+  exam_not_available: ['This test is not open right now', 'Wait for your teacher, then check again.', 'wait'],
+  exam_not_found: ['We could not find this test', 'The link may be old. Ask your teacher for the new one.', 'closed'],
+  form_unavailable: ['This test is not ready yet', 'Your teacher is still setting it up. Check again in a moment.', 'wait'],
 };
 
 const makeLocalDraftKey = (attemptId: string) => `ielts_exam_local_draft_${attemptId}`;
@@ -126,18 +132,11 @@ const writeLocalDraft = (attemptId: string | null, answers: AnswersBySection) =>
   } catch { return false; }
 };
 
-const stateTitleFor = (whoami: IeltsExamWhoamiResponse | null): string => {
-  if (!whoami) return 'Checking exam access…';
-  if (whoami.reason === 'not_assigned') return 'You are not assigned to this IELTS exam.';
-  if (whoami.reason === 'exam_not_available') return 'This IELTS exam is not currently available.';
-  if (whoami.reason === 'exam_not_found') return 'IELTS exam not found.';
-  if (whoami.status === 'submitted' || whoami.status === 'auto_submitted') return 'Your exam has already been submitted.';
-  if (whoami.status === 'in_progress') return 'Resume your IELTS exam.';
-  return 'You are allowed to start this IELTS exam.';
-};
-
 const IeltsExamMode: React.FC = () => {
   const { examEventId } = useParams<{ examEventId: string }>();
+  const { t, known, dir, language } = useIeltsLocale();
+  const page = { dir, lang: language, 'data-ielts-language': language };
+  const dateLocale = ieltsDateLocale(language);
   const [loadState, setLoadState] = useState<LoadState>('loading');
   const [error, setError] = useState<string | null>(null);
   const [writingResult, setWritingResult] = useState<WritingScreenerResult | null>(null);
@@ -773,7 +772,6 @@ const IeltsExamMode: React.FC = () => {
       answered: questions.filter(question => Boolean(answers[section.id]?.[question.id]?.trim())).length };
   });
   const unansweredCount = submissionCoverage.reduce((count, section) => count + section.total - section.answered, 0);
-  const resultCoverage = responseCoverage(diagnosticResult?.confidence.items_answered, diagnosticResult?.confidence.items_possible);
 
 
   const status = submission?.status ?? whoami?.attempt_status ?? attempt?.status ?? whoami?.status;
@@ -799,26 +797,40 @@ const IeltsExamMode: React.FC = () => {
   });
   const inProgress = Boolean(attempt && !isSubmitted);
 
+  // ── The door: every screen before the test opens and after it closes follows the page language (Bible 14.67). ──
+  const onlySkill = availableSections.length === 1 ? availableSections[0].label : null;
+  const doorEyebrow = isScreener && onlySkill
+    ? t('Your {skill} starting check', { skill: onlySkill })
+    : availableSections.length > 0 ? t('IELTS exam') : t('IELTS test');
+  const checkAgain = (run: () => void) => ({ label: t('Check again'), onClick: run });
+  const opensAt = formatLocalDateTime(whoami?.starts_at, dateLocale);
+  const closesAt = formatLocalDateTime(whoami?.ends_at, dateLocale);
+  const window_ = opensAt && closesAt ? t('Opens: {start} · Closes: {end}', { start: opensAt, end: closesAt }) : undefined;
+
   if (loadState === 'loading') {
-    return <ExamFrame><StateCard title="Loading controlled IELTS exam…" body="Checking your assignment and exam window." /></ExamFrame>;
+    return <ExamFrame page={page}><IeltsExamDoor tone="loading" eyebrow={t('IELTS test')} title={t('Opening your test…')} body={t('Checking your place and the test time.')} /></ExamFrame>;
   }
 
   if (loadState === 'error') {
-    return <ExamFrame><StateCard title="Could not load exam" body={error ?? 'Please reconnect and try again.'} actionLabel="Retry" onAction={() => void loadWhoami()} /></ExamFrame>;
+    // The server's own words stay out of the learner's sight; the fix is the same whatever went wrong.
+    return <ExamFrame page={page}><IeltsExamDoor tone="problem" eyebrow={t('IELTS test')} title={t('We could not open your test')} body={t('Check your connection and try again. Nothing is lost.')} action={{ label: t('Try again'), onClick: () => void loadWhoami() }} /></ExamFrame>;
   }
 
   if (isBeforeStart && !isSubmitted) {
+    const farAway = startCountdownSeconds >= 86400;
     return (
-      <ExamFrame>
-        <StateCard
-          eyebrow={lifecycleMeta.label}
-          title={eventStatus === 'scheduled' ? 'Scheduled start in' : 'Starts in'}
+      <ExamFrame page={page}>
+        <IeltsExamDoor
+          tone="wait"
+          eyebrow={doorEyebrow}
+          title={farAway && opensAt ? t('Your test opens on') : t('Your test opens in')}
+          clock={farAway && opensAt ? undefined : formatIeltsCountdown(startCountdownSeconds)}
+          when={farAway && opensAt ? opensAt : undefined}
           body={eventStatus === 'scheduled'
-            ? `${formatIeltsCountdown(startCountdownSeconds)} until the scheduled start. Your invigilator must also launch the exam before you can begin.`
-            : `${formatIeltsCountdown(startCountdownSeconds)} until the exam opens in your local time.`}
-          secondaryText={`Local start: ${formatLocalDateTime(whoami?.starts_at)} · Local end: ${formatLocalDateTime(whoami?.ends_at)}`}
-          actionLabel="Check again"
-          onAction={() => void loadWhoami()}
+            ? t('Your teacher also has to open the test before you can begin.')
+            : t('This page opens the test when the time comes.')}
+          fine={farAway ? (closesAt ? t('Closes: {end}', { end: closesAt }) : undefined) : window_}
+          action={checkAgain(() => void loadWhoami())}
         />
       </ExamFrame>
     );
@@ -826,12 +838,13 @@ const IeltsExamMode: React.FC = () => {
 
   if (syncState === 'voided') {
     return (
-      <ExamFrame>
-        <StateCard
-          eyebrow="Voided"
-          title="Attempt voided"
-          body="This attempt was voided by the teacher."
-          secondaryText="Answer inputs and the submit button are locked. Please wait for your teacher's instructions."
+      <ExamFrame page={page}>
+        <IeltsExamDoor
+          tone="closed"
+          eyebrow={doorEyebrow}
+          title={t('This attempt was cancelled')}
+          body={t('Your teacher cancelled this attempt, so you cannot answer or submit here.')}
+          fine={t('Wait for your teacher’s instructions.')}
         />
       </ExamFrame>
     );
@@ -839,14 +852,14 @@ const IeltsExamMode: React.FC = () => {
 
   if (isPaused && !isSubmitted) {
     return (
-      <ExamFrame>
-        <StateCard
-          eyebrow="Paused"
-          title="Paused by teacher"
-          body="This exam is paused by the teacher. Keep this page open and wait for instructions."
-          secondaryText={`Exam window: ${formatLocalDateTime(whoami?.starts_at)} to ${formatLocalDateTime(whoami?.ends_at)} · Remaining time is held at ${formatRemaining(remainingSeconds)}.`}
-          actionLabel="Check again"
-          onAction={() => void refreshLiveState()}
+      <ExamFrame page={page}>
+        <IeltsExamDoor
+          tone="paused"
+          eyebrow={doorEyebrow}
+          title={t('Your teacher paused the test')}
+          body={t('Keep this page open and wait. Your answers stay as they are.')}
+          facts={[<>{t('Time held at:')} <bdi dir="ltr">{formatRemaining(remainingSeconds)}</bdi></>]}
+          action={checkAgain(() => void refreshLiveState())}
         />
       </ExamFrame>
     );
@@ -854,67 +867,104 @@ const IeltsExamMode: React.FC = () => {
 
   if (isAfterExamWindow && !isSubmitted) {
     return (
-      <ExamFrame>
-        <StateCard
-          title="This IELTS exam is closed."
-          body={`Expired exam. The local end time was ${formatLocalDateTime(whoami?.ends_at)}. Please contact your teacher if this is unexpected.`}
-          actionLabel="Check again"
-          onAction={() => void loadWhoami()}
+      <ExamFrame page={page}>
+        <IeltsExamDoor
+          tone="closed"
+          eyebrow={doorEyebrow}
+          title={t('This test is closed')}
+          body={closesAt
+            ? <>{t('It closed on {date}.', { date: closesAt })} {t('Ask your teacher if you did not expect this.')}</>
+            : t('Ask your teacher if you did not expect this.')}
+          action={checkAgain(() => void loadWhoami())}
         />
       </ExamFrame>
     );
   }
 
   if (!whoami?.allowed && !isSubmitted) {
+    const [title, body, tone] = CLOSED_DOOR[whoami?.reason ?? ''] ?? ['You cannot open this test right now', 'Ask your teacher for help.', 'closed'];
     return (
-      <ExamFrame>
-        <StateCard
-          title={stateTitleFor(whoami)}
-          body={availabilityMessage(whoami)}
-          actionLabel="Check again"
-          onAction={() => void loadWhoami()}
+      <ExamFrame page={page}>
+        <IeltsExamDoor
+          tone={tone}
+          eyebrow={doorEyebrow}
+          title={known(title)}
+          body={known(body)}
+          code={CLOSED_DOOR[whoami?.reason ?? ''] ? undefined : (whoami?.reason ?? 'unknown')}
+          action={checkAgain(() => void loadWhoami())}
         />
       </ExamFrame>
     );
   }
 
   if (isSubmitted) {
+    const back = { href: '/ielts', label: 'Back to IELTS' };
     return (
-      <ExamFrame>
+      <ExamFrame page={page}>
         {writingResult && <IeltsWritingResult result={writingResult} onRefresh={() => setResultRetry(n => n + 1)} />}
-        {!diagnosticResult && !writingResult && <StateCard
-          title="IELTS assessment submitted"
-          body="Your answers have been received and locked for review."
-          secondaryText="Your answers are saved. Your teacher can help you with the next step."
+        {!diagnosticResult && !writingResult && <IeltsExamDoor
+          tone="done"
+          eyebrow={doorEyebrow}
+          title={t('Your answers are in')}
+          body={t('They are saved and locked. There is nothing more to do here.')}
+          alert={diagnosticError ? known(diagnosticError) : null}
+          action={diagnosticError ? { label: t('Load result again'), onClick: () => setResultRetry((n) => n + 1) } : undefined}
+          back={{ href: back.href, label: t('Back to IELTS') }}
+          fine={diagnosticError ? undefined : t('Your teacher can help you with the next step.')}
         />}
-        {diagnosticError && <div className="mx-auto max-w-2xl p-5" role="alert"><p>{diagnosticError}</p><button type="button" className="mt-3 rounded-xl bg-slate-900 px-5 py-3 text-white" onClick={() => setResultRetry((n) => n + 1)}>Load result again</button></div>}
-        {diagnosticResult && <section aria-label="Screener result" className="mx-auto my-8 max-w-2xl rounded-2xl border border-cyan-200 bg-white p-6 text-slate-900 shadow-sm">
-          <h2 className="text-xl font-bold">{coverageLabel(resultCoverage)}</h2>
-          <p className="mt-3 text-3xl font-bold">{diagnosticResult.raw_score} / {diagnosticResult.marks_possible}</p>
-          <p className="mt-2 text-sm text-slate-600">Screener score · Confidence: low</p>
-          <p className="mt-3 text-sm">This short check samples part of your learning. It does not give an IELTS band.</p>
-          <p className="mt-3 text-sm">{diagnosticResult.confidence.items_answered} of {diagnosticResult.confidence.items_possible} items answered · {diagnosticResult.confidence.constructs_with_responses} of {diagnosticResult.confidence.constructs_sampled} sampled skills have responses.</p>
-          {diagnosticResult.integrity_state === 'review_required' && <p className="mt-3 text-sm text-amber-800">Your teacher should review the assessment conditions before interpreting this result.</p>}
-          <p className="mt-4 font-medium">{coverageNextStep(resultCoverage, diagnosticResult.next_step)}</p>
-          <a href="/ielts" className="mt-5 inline-flex rounded-xl bg-blue-700 px-5 py-3 font-semibold text-white">Back to IELTS</a>
-          <details className="mt-4 text-sm"><summary className="cursor-pointer font-semibold">What this result can tell us</summary><ul className="mt-2 list-disc space-y-2 pl-5">{diagnosticResult.warnings.map((message) => <li key={message}>{message}</li>)}</ul></details>
-        </section>}
+        {diagnosticResult && <main className="ix-workspace isr-page xr-result" {...page}>
+          <header className="isr-heading">
+            <p className="ix-eyebrow">{t('Starting checks')}</p>
+            <h1>{t('Your answers are in')}</h1>
+            <p className="ix-muted">{t('A starting point for the next learning conversation.')}</p>
+          </header>
+          <IeltsScreenerEvidence result={diagnosticResult} back={back} staff={false} t={t} known={known} />
+        </main>}
       </ExamFrame>
     );
   }
 
+  // What the learner should know before the clock starts: only rules this page really applies.
+  const questionTotal = submissionCoverage.reduce((count, section) => count + section.total, 0);
+  const hasListening = availableSections.some((section) => section.id === 'listening');
+  const readingPassageCount = getIeltsReadingPassages(getPayloadForSection(formPayload, 'reading')).length;
+  const minimumWords = isWritingScreener && isObject(writingPayload) && typeof writingPayload.minimum_words === 'number' ? writingPayload.minimum_words : null;
+  const rules = [
+    t('Stay on this page until you submit. Leaving it, copying or pasting is recorded with your attempt.'),
+    ...(hasListening ? [t('Use headphones if you can. The recording pauses when you leave the page, but the timer does not.')] : []),
+    ...(readingPassageCount > 1 ? [t('Open every passage. You can submit only after you have opened them all.')] : []),
+    ...(minimumWords ? [t('Write at least {n} words.', { n: minimumWords })] : []),
+    t('Your answers save by themselves. If the internet drops, keep this page open.'),
+  ];
+  const resuming = Boolean(whoami.attempt_id);
+  const startAction = {
+    label: isScreener
+      ? (resuming ? t('Resume check') : onlySkill ? t('Start {skill} check', { skill: onlySkill }) : t('Start check'))
+      : (resuming ? t('Resume exam') : t('Start exam')),
+    busyLabel: t('Please wait…'),
+    busy: isStarting,
+    onClick: () => void startOrResume(),
+  };
+
   if (canStart && !inProgress) {
     return (
-      <ExamFrame>
-        <StateCard
-          eyebrow={isScreener ? `${availableSections[0]?.label ?? 'IELTS'} screener` : 'IELTS Exam Mode'}
-          title={isScreener ? (whoami.attempt_id ? `Continue your ${availableSections[0]?.label ?? 'IELTS'} screener.` : `Your ${availableSections[0]?.label ?? 'IELTS'} screener is ready.`) : stateTitleFor(whoami)}
-          body={getIeltsAttemptTimeMessage(Boolean(whoami.attempt_id), remainingSeconds)}
-          secondaryText={whoami.attempt_id ? 'Your saved answers will reopen. The timer continues from your existing attempt.' : 'The timer starts when you begin. Your answers save automatically.'}
-          alert={error}
-          actionLabel={isScreener ? (whoami.attempt_id ? 'Resume screener' : 'Start screener') : (whoami.attempt_id ? 'Resume exam' : 'Start exam')}
-          onAction={() => void startOrResume()}
-          busy={isStarting}
+      <ExamFrame page={page}>
+        <IeltsExamDoor
+          tone="ready"
+          eyebrow={doorEyebrow}
+          title={resuming ? t('Continue where you stopped') : t('Ready when you are.')}
+          facts={[
+            ...(resuming ? [<>{t('Time remaining:')} <bdi dir="ltr">{formatIeltsCountdown(remainingSeconds)}</bdi></>] : []),
+            ...(isWritingScreener ? [t('One essay')] : questionTotal > 0 ? [t('Questions: {n}', { n: questionTotal })] : []),
+            ...(availableSections.length > 1 ? [<bdi {...ENGLISH_CONTENT}>{availableSections.map((section) => section.label).join(' · ')}</bdi>] : []),
+          ]}
+          rulesTitle={t('Before you begin')}
+          rules={rules}
+          alert={error ? known(error) : null}
+          action={startAction}
+          fine={resuming
+            ? t('Your saved answers will open again. The timer did not stop while you were away.')
+            : t('The timer starts when you press the button.')}
         />
       </ExamFrame>
     );
@@ -922,28 +972,31 @@ const IeltsExamMode: React.FC = () => {
 
   if (!attempt) {
     return (
-      <ExamFrame>
-        <StateCard
-          title="Resume token required"
-          body="This attempt exists, but this browser needs to reopen it securely. Press Resume to continue without restarting the timer."
-          alert={error}
-          actionLabel="Resume exam"
-          onAction={() => void startOrResume()}
-          busy={isStarting}
+      <ExamFrame page={page}>
+        <IeltsExamDoor
+          tone="ready"
+          eyebrow={doorEyebrow}
+          title={t('Open your test again')}
+          body={t('Your work is saved. Press the button to open it on this device. The timer does not start again.')}
+          alert={error ? known(error) : null}
+          action={{ ...startAction, label: isScreener ? t('Resume check') : t('Resume exam') }}
         />
       </ExamFrame>
     );
   }
 
+  // ── The test itself stays English, like the real one. Only trouble with the device and the last question before
+  //    submitting follow the page language: they are about the learner's work, not about the test. ──
+  const notice = { ...page, className: 'xr-banner' };
   return (
-    <ExamFrame>
-      <div className="min-h-screen bg-slate-50 text-slate-900">
+    <ExamFrame page={page}>
+      <div className="min-h-screen bg-slate-50 text-slate-900" {...ENGLISH_CONTENT}>
         <header className="border-b border-slate-200 bg-white px-4 py-4 shadow-sm">
           <div className="mx-auto flex max-w-6xl flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">{isScreener ? `${SECTIONS.find(section => section.id === activeSection)?.label ?? 'IELTS'} screener` : 'Controlled IELTS Exam Mode'} · {isPaused ? 'Paused by teacher' : 'Exam is live'}</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">{isScreener ? `${SECTIONS.find(section => section.id === activeSection)?.label ?? 'IELTS'} screener` : 'Controlled IELTS Exam Mode'} · {isPaused ? 'Paused by teacher' : syncState === 'active' ? 'Exam is live' : 'Answers locked'}</p>
               <h1 className="text-2xl font-semibold text-slate-950">{isScreener ? `${SECTIONS.find(section => section.id === activeSection)?.label ?? 'IELTS'} starting-point check` : 'IELTS Exam'}</h1>
-              <p className="text-sm text-slate-500">{isPaused ? 'Editing is disabled while the teacher has paused the exam.' : 'Use only this exam window. Your work autosaves every 8 seconds.'}</p>
+              <p className="text-sm text-slate-500">{isPaused ? 'Editing is disabled while the teacher has paused the exam.' : syncState === 'active' ? 'Use only this exam window. Your work autosaves every 8 seconds.' : 'Your answers can no longer be changed here.'}</p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-slate-50 px-5 py-3 text-right">
               <p className="text-xs font-semibold uppercase text-slate-500">Remaining time</p>
@@ -953,11 +1006,11 @@ const IeltsExamMode: React.FC = () => {
         </header>
 
         <main className="mx-auto max-w-6xl px-4 py-6">
-          {error && <Banner tone="error" message={error} />}
-          {offline && <Banner tone="warning" message={localDraftSaved ? "You’re offline. Answers are saved on this device. Keep this page open; we’ll send them when you reconnect." : "You’re offline and this browser could not save your latest answers. Keep this page open and reconnect to save."} />}
-          {!offline && warning && <Banner tone="warning" message={warning} onDismiss={() => setWarning(null)} />}
-          {!offline && saveState === 'error' && shouldIeltsAutosaveRun(syncState) && <Banner tone="warning" message={saveMessage} />}
-          {syncState !== 'active' && teacherActionMessage && <Banner tone="warning" message={teacherActionMessage} />}
+          {error && <Banner tone="error" message={known(error)} attrs={notice} />}
+          {offline && <Banner tone="warning" attrs={notice} message={t(localDraftSaved ? "You’re offline. Answers are saved on this device. Keep this page open; we’ll send them when you reconnect." : "You’re offline and this browser could not save your latest answers. Keep this page open and reconnect to save.")} />}
+          {!offline && warning && <Banner tone="warning" message={known(warning)} attrs={notice} dismiss={t('Dismiss')} onDismiss={() => setWarning(null)} />}
+          {!offline && saveState === 'error' && shouldIeltsAutosaveRun(syncState) && <Banner tone="warning" message={known(saveMessage)} attrs={notice} />}
+          {syncState !== 'active' && teacherActionMessage && <Banner tone="warning" message={known(teacherActionMessage)} attrs={notice} />}
 
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3">
             <div className="flex flex-wrap gap-2">
@@ -1135,7 +1188,9 @@ const IeltsExamMode: React.FC = () => {
               <p className="text-sm text-slate-600">{unansweredCount} unanswered. Check every section before submitting. If the connection drops, keep this page open and retry.</p>
               <button
                 type="button"
-                disabled={unvisitedPassages.length > 0 || isSubmitting || saveState === 'saving' || !shouldIeltsAutosaveRun(syncState)}
+                // Never disabled while a save is running: leaving the last answer starts a save, and a button that
+                // switches off under the finger loses the tap. Submitting sends every answer itself.
+                disabled={unvisitedPassages.length > 0 || isSubmitting || !shouldIeltsAutosaveRun(syncState)}
                 onClick={() => void handleSubmit()}
                 className="rounded-xl bg-blue-700 px-6 py-3 font-semibold text-white shadow-sm transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-400"
               >
@@ -1149,12 +1204,13 @@ const IeltsExamMode: React.FC = () => {
               </button>
             </div>}
           </footer>
-          {confirmIncomplete && <IeltsConfirm title="Submit with unanswered questions?" busy={isSubmitting}
-            action="Submit incomplete work" onCancel={() => setConfirmIncomplete(false)}
+          {confirmIncomplete && <IeltsConfirm title={t('Submit with unanswered questions?')} busy={isSubmitting}
+            action={t('Submit incomplete work')} labels={{ cancel: t('Keep answering'), busy: t('Submitting…') }} attrs={page}
+            onCancel={() => setConfirmIncomplete(false)}
             onConfirm={() => void handleSubmit(true)}>
-            <p>{unansweredCount} questions are unanswered. You can cancel and continue answering while time remains.</p>
-            <ul>{submissionCoverage.map(section => <li key={section.label}>{section.label}: {section.answered} of {section.total} answered</li>)}</ul>
-            <p>Unanswered questions receive no marks. Missing responses do not show inability; your teacher may need a fresh check.</p>
+            <p>{t('Unanswered questions: {n}. You can go back and keep answering while there is time.', { n: unansweredCount })}</p>
+            <ul>{submissionCoverage.map(section => <li key={section.label}><bdi {...ENGLISH_CONTENT}>{section.label}</bdi> · {t('Answered: {done} of {total}', { done: section.answered, total: section.total })}</li>)}</ul>
+            <p>{t('Unanswered questions get no marks. Blank answers do not show what you can do; your teacher may need a fresh check.')}</p>
           </IeltsConfirm>}
         </main>
       </div>
@@ -1162,52 +1218,21 @@ const IeltsExamMode: React.FC = () => {
   );
 };
 
-const ExamFrame: React.FC<React.PropsWithChildren> = ({ children }) => {
+const ExamFrame: React.FC<React.PropsWithChildren<{ page: Record<string, string> }>> = ({ children, page }) => {
   useEffect(() => {
     document.body.classList.add('ielts-exam-mode');
     return () => document.body.classList.remove('ielts-exam-mode');
   }, []);
-  return <div className="ielts-exam-frame min-h-screen bg-slate-50 font-sans text-slate-900">{children}</div>;
+  return <div className="ielts-exam-frame min-h-screen bg-slate-50 font-sans text-slate-900" {...page}>{children}</div>;
 };
 
-const StateCard: React.FC<{
-  title: string;
-  body: string;
-  eyebrow?: string;
-  secondaryText?: string;
-  alert?: string | null;
-  actionLabel?: string;
-  onAction?: () => void;
-  busy?: boolean;
-}> = ({ title, body, eyebrow = 'IELTS Exam Mode', secondaryText, alert, actionLabel, onAction, busy }) => (
-  <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10 text-slate-900">
-    <div className="w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-      <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">{eyebrow}</p>
-      <h1 className="text-2xl font-semibold text-slate-950">{title}</h1>
-      <p className="mt-3 text-lg font-semibold leading-7 text-slate-800">{body}</p>
-      {secondaryText && <p className="mt-3 text-xs leading-5 text-slate-500">{secondaryText}</p>}
-      {alert && <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-left text-sm text-red-800">{alert}</div>}
-      {actionLabel && onAction && (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={onAction}
-          className="mt-6 rounded-xl bg-blue-700 px-5 py-3 font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-400"
-        >
-          {busy ? 'Please wait…' : actionLabel}
-        </button>
-      )}
-    </div>
-  </div>
-);
-
-const Banner: React.FC<{ tone: 'warning' | 'error'; message: string; onDismiss?: () => void }> = ({ tone, message, onDismiss }) => (
+const Banner: React.FC<{ tone: 'warning' | 'error'; message: string; attrs: Record<string, string>; dismiss?: string; onDismiss?: () => void }> = ({ tone, message, attrs, dismiss, onDismiss }) => (
   <div role={tone === 'error' ? 'alert' : 'status'} className={`mb-4 rounded-xl border px-4 py-3 text-sm ${tone === 'error' ? 'border-red-200 bg-red-50 text-red-800' : 'border-amber-200 bg-amber-50 text-amber-800'}`}>
-    <div className="flex items-start justify-between gap-3">
+    <div {...attrs}>
       <span>{message}</span>
-      {onDismiss && <button type="button" className="font-semibold" onClick={onDismiss}>Dismiss</button>}
+      {onDismiss && <button type="button" onClick={onDismiss}>{dismiss}</button>}
     </div>
   </div>
 );
 
-export default IeltsExamMode;
+export default withIeltsLocale(IeltsExamMode);
