@@ -16,7 +16,7 @@ import '../../styles/ielts-guest.css';
  * finishing practice, never a score.
  */
 
-type Lang = 'ru' | 'en';
+type Lang = 'ru' | 'en' | 'ar';
 type Kind = 'tfng' | 'vocab';
 
 interface Item {
@@ -38,41 +38,41 @@ const TFNG = ['TRUE', 'FALSE', 'NOT GIVEN'];
 const ITEMS: Item[] = [
   {
     kind: 'tfng',
-    prompt: { ru: 'Верно, неверно или не сказано?', en: 'True, false or not given?' },
+    prompt: { ru: 'Верно, неверно или не сказано?', en: 'True, false or not given?', ar: 'صحيح، خطأ، أم غير مذكور؟' },
     statement: 'The library had more than 2,000 books when it opened.',
     options: TFNG,
     answer: 'FALSE',
-    why: { ru: 'В тексте «fewer than 2,000» — меньше, а не больше. Утверждение противоречит тексту → FALSE.', en: 'The text says "fewer than 2,000", so the statement contradicts it → FALSE.' },
+    why: { ru: 'В тексте «fewer than 2,000» — меньше, а не больше. Утверждение противоречит тексту → FALSE.', en: 'The text says "fewer than 2,000", so the statement contradicts it → FALSE.', ar: 'النص يقول «fewer than 2,000» أي أقل لا أكثر، فالعبارة تناقض النص: الإجابة FALSE.' },
   },
   {
     kind: 'tfng',
-    prompt: { ru: 'Верно, неверно или не сказано?', en: 'True, false or not given?' },
+    prompt: { ru: 'Верно, неверно или не сказано?', en: 'True, false or not given?', ar: 'صحيح، خطأ، أم غير مذكور؟' },
     statement: 'Readers below the age of 18 still prefer paper books.',
     options: TFNG,
     answer: 'TRUE',
-    why: { ru: '«Below the age of 18» = «under 18», «prefer» = «more popular with». Те же мысли другими словами → TRUE.', en: '"Below the age of 18" = "under 18" and "prefer" = "more popular with": a paraphrase → TRUE.' },
+    why: { ru: '«Below the age of 18» = «under 18», «prefer» = «more popular with». Те же мысли другими словами → TRUE.', en: '"Below the age of 18" = "under 18" and "prefer" = "more popular with": a paraphrase → TRUE.', ar: '«Below the age of 18» تعني «under 18»، و«prefer» تعني «more popular with»: المعنى نفسه بكلمات أخرى، فالإجابة TRUE.' },
   },
   {
     kind: 'tfng',
-    prompt: { ru: 'Верно, неверно или не сказано?', en: 'True, false or not given?' },
+    prompt: { ru: 'Верно, неверно или не сказано?', en: 'True, false or not given?', ar: 'صحيح، خطأ، أم غير مذكور؟' },
     statement: 'Green Street is the busiest library in the city.',
     options: TFNG,
     answer: 'NOT GIVEN',
-    why: { ru: 'О том, какая библиотека самая загруженная, в тексте ничего нет → NOT GIVEN. Не додумывайте!', en: 'The text never compares it with other libraries → NOT GIVEN. Never guess from your own ideas.' },
+    why: { ru: 'О том, какая библиотека самая загруженная, в тексте ничего нет → NOT GIVEN. Не додумывайте!', en: 'The text never compares it with other libraries → NOT GIVEN. Never guess from your own ideas.', ar: 'النص لا يقارنها بمكتبات أخرى إطلاقًا: الإجابة NOT GIVEN. لا تخمّن من معلوماتك.' },
   },
   {
     kind: 'vocab',
-    prompt: { ru: 'Что значит «predominantly»?', en: 'What does "predominantly" mean?' },
+    prompt: { ru: 'Что значит «predominantly»?', en: 'What does "predominantly" mean?', ar: 'ما معنى «predominantly»؟' },
     options: ['mostly', 'only', 'never'],
     answer: 'mostly',
-    why: { ru: '«Predominantly» = mostly (в основном), но не «only». Из-за такой разницы TRUE превращается в FALSE.', en: '"Predominantly" means mostly, not only. That small difference turns a TRUE into a FALSE.' },
+    why: { ru: '«Predominantly» = mostly (в основном), но не «only». Из-за такой разницы TRUE превращается в FALSE.', en: '"Predominantly" means mostly, not only. That small difference turns a TRUE into a FALSE.', ar: '«Predominantly» تعني mostly (في الغالب) لا only (فقط). هذا الفرق الصغير يحوّل TRUE إلى FALSE.' },
   },
   {
     kind: 'vocab',
-    prompt: { ru: 'Какое слово ближе всего к «reluctant»?', en: 'Which word is closest to "reluctant"?' },
+    prompt: { ru: 'Какое слово ближе всего к «reluctant»?', en: 'Which word is closest to "reluctant"?', ar: 'أي كلمة أقرب إلى «reluctant»؟' },
     options: ['unwilling', 'unable', 'unhappy'],
     answer: 'unwilling',
-    why: { ru: '«Reluctant» = unwilling (не хочет), а не unable (не может). Частая ловушка в Reading.', en: '"Reluctant" means unwilling, not unable. A common Reading trap.' },
+    why: { ru: '«Reluctant» = unwilling (не хочет), а не unable (не может). Частая ловушка в Reading.', en: '"Reluctant" means unwilling, not unable. A common Reading trap.', ar: '«Reluctant» تعني unwilling (غير راغب) لا unable (غير قادر). فخ شائع في Reading.' },
   },
 ];
 
@@ -101,6 +101,7 @@ const T = {
     loadError: 'Не удалось загрузить урок. Проверь интернет и попробуй ещё раз.',
     retry: 'Попробовать снова',
     skipLesson: 'Пропустить и сохранить прогресс',
+    correct: 'Верно!', almost: 'Почти!', lessonDone: 'Урок пройден ✓', continueCourse: 'Продолжить курс →', title: 'Разминка IELTS — Brains Heist',
   },
   en: {
     warmup: 'IELTS warm-up · 1 minute',
@@ -126,16 +127,45 @@ const T = {
     loadError: 'Could not load the lesson. Check your connection and try again.',
     retry: 'Try again',
     skipLesson: 'Skip and save my progress',
+    correct: 'Correct!', almost: 'Almost!', lessonDone: 'Lesson done ✓', continueCourse: 'Continue the course →', title: 'IELTS warm-up — Brains Heist',
+  },
+  ar: {
+    warmup: 'إحماء IELTS · دقيقة واحدة',
+    of: 'من',
+    passage: 'اقرأ النص',
+    next: 'التالي',
+    result: 'أحسنت! اشتعل Blaze 🔥',
+    score: (s: number, n: number) => `الإجابات الصحيحة: ${s} من ${n}`,
+    tfng: 'True / False / Not Given',
+    words: 'كلمات خادعة',
+    honest: 'هذا إحماء وليس درجة IELTS. يبيّن لك من أين تبدأ.',
+    focusTfng: 'ابدأ بـ Reading: تعلّم التفريق بين FALSE و NOT GIVEN. هذا أول درس في الدورة.',
+    focusWords: 'قراءة ممتازة! الخطوة التالية: الكلمات التي تغيّر المعنى. ابدأ بالدرس الأول.',
+    focusAll: 'بداية قوية! الدرس الأول يشرح كيف يعمل IELTS وكيف لا تخسر الدرجات السهلة.',
+    lessonCta: 'الدرس الأول: 3 دقائق ←',
+    lessonOf: (i: number, n: number) => `الدرس · ${i} من ${n}`,
+    example: 'مثال',
+    tips: 'نصائح',
+    saveTitle: 'احفظ تقدّمك 🔥',
+    saveBody: (s: number, n: number) => `أنهيت الإحماء (${s} من ${n}) ودرسك الأول. أنشئ حسابًا مجانيًا في دقيقة: بعده تدريب بإجابات مصحَّحة، ويبقى Blaze مشتعلًا ما دمت تذاكر.`,
+    saveCta: 'احفظ تقدّمي مجانًا',
+    noCard: 'بلا بطاقة · عبر Google أو البريد الإلكتروني',
+    loadError: 'تعذّر تحميل الدرس. تحقق من اتصالك وحاول مرة أخرى.',
+    retry: 'حاول مرة أخرى',
+    skipLesson: 'تخطَّ واحفظ تقدّمي',
+    correct: 'صحيح!', almost: 'قريب!', lessonDone: 'أنهيت الدرس ✓', continueCourse: 'تابع الدورة ←', title: 'إحماء IELTS — Brains Heist',
   },
 };
 
-const prefersRussian = (): boolean => {
+// Arabic is shown only where it was chosen (the landing choice or the app's language), never from the browser
+// alone, until the landing page and sign-in are in Arabic too (IELTS Visual & UX Bible 14.62).
+const guestLanguage = (): Lang => {
   try {
     const saved = window.localStorage.getItem('bh_ielts_landing_lang');
-    if (saved === 'ru') return true;
-    if (saved === 'en') return false;
+    if (saved === 'ru' || saved === 'en' || saved === 'ar') return saved;
+    if (window.localStorage.getItem('brains-heist:ui-language:v1') === 'ar') return 'ar';
   } catch { /* storage blocked */ }
-  return /^(ru|ky|kk)/i.test(navigator.language || '');
+  return /^(ru|ky|kk)/i.test(navigator.language || '') ? 'ru' : 'en';
 };
 
 interface GuestLesson {
@@ -151,7 +181,7 @@ interface GuestLesson {
 
 type Card = { kind: 'intro' | 'section' | 'example' | 'tips'; title?: string; body?: string; list?: string[] };
 
-const lessonCards = (l: GuestLesson, t: (typeof T)['ru']): Card[] => {
+const lessonCards = (l: GuestLesson, t: { example: string; tips: string }): Card[] => {
   const cards: Card[] = [];
   if (l.lesson.intro) cards.push({ kind: 'intro', title: l.title, body: l.lesson.intro });
   for (const s of l.lesson.sections || []) if (s?.body) cards.push({ kind: 'section', title: s.title, body: s.body });
@@ -162,7 +192,7 @@ const lessonCards = (l: GuestLesson, t: (typeof T)['ru']): Card[] => {
 
 const IeltsGuestStart: React.FC = () => {
   const navigate = useNavigate();
-  const [lang] = useState<Lang>(() => (prefersRussian() ? 'ru' : 'en'));
+  const [lang] = useState<Lang>(guestLanguage);
   const t = T[lang];
   const [phase, setPhase] = useState<'quiz' | 'result' | 'lesson' | 'save'>('quiz');
   const [index, setIndex] = useState(0);
@@ -174,7 +204,7 @@ const IeltsGuestStart: React.FC = () => {
   const [signedIn, setSignedIn] = useState(false);
 
   useEffect(() => {
-    document.title = lang === 'ru' ? 'Разминка IELTS — Brains Heist' : 'IELTS warm-up — Brains Heist';
+    document.title = t.title;
     document.documentElement.lang = lang;
     ensureIeltsEntry('/ielts/start');
     let refHost: string | null = null;
@@ -244,7 +274,7 @@ const IeltsGuestStart: React.FC = () => {
     loadLesson();
   };
 
-  const cards = useMemo(() => (lesson ? lessonCards(lesson, t) : []), [lesson, t]);
+  const cards = useMemo(() => (lesson ? lessonCards(lesson, lang === 'ar' ? T.en : t) : []), [lesson, t, lang]);
 
   const finishLesson = () => {
     saveIeltsGuestProgress({ lessonDone: true, unitId: lesson?.unit_id });
@@ -262,7 +292,7 @@ const IeltsGuestStart: React.FC = () => {
   const progressPct = phase === 'quiz' ? ((index + (picked ? 1 : 0)) / ITEMS.length) * 100 : 100;
 
   return (
-    <main className="gs-page">
+    <main className="gs-page" dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang} data-ielts-language={lang}>
       <div className="gs-shell">
         <header className="gs-top">
           <span className="gs-brand"><img src="/logo.png" alt="" width={28} height={28} />Brains Heist IELTS</span>
@@ -280,11 +310,11 @@ const IeltsGuestStart: React.FC = () => {
             {item.kind === 'tfng' && (
               <details className="gs-passage" open>
                 <summary>{t.passage}</summary>
-                <p lang="en" translate="no" className="notranslate">{PASSAGE}</p>
+                <p lang="en" dir="ltr" translate="no" className="notranslate">{PASSAGE}</p>
               </details>
             )}
             <h1 className="gs-question">{item.prompt[lang]}</h1>
-            {item.statement && <p key={index} className="gs-statement notranslate" lang="en" translate="no">“{item.statement}”</p>}
+            {item.statement && <p key={index} className="gs-statement notranslate" lang="en" dir="ltr" translate="no">“{item.statement}”</p>}
             <div className={`gs-options ${item.kind === 'tfng' ? 'gs-options-3' : ''}`}>
               {item.options.map(option => {
                 const state = !picked ? '' : option === item.answer ? 'is-right' : option === picked ? 'is-wrong' : 'is-dim';
@@ -301,10 +331,10 @@ const IeltsGuestStart: React.FC = () => {
             {picked && (
               <div className={`gs-feedback ${picked === item.answer ? 'is-right' : 'is-wrong'}`} role="status">
                 <span className="gs-feedback-blaze" aria-hidden="true"><Blaze mood={picked === item.answer ? 'cheer' : 'happy'} size={44} /></span>
-                <p><b>{picked === item.answer ? (lang === 'ru' ? 'Верно!' : 'Correct!') : (lang === 'ru' ? 'Почти!' : 'Almost!')}</b> {item.why[lang]}</p>
+                <p><b>{picked === item.answer ? t.correct : t.almost}</b> {item.why[lang]}</p>
               </div>
             )}
-            {picked && <button type="button" className="gs-primary" onClick={next} autoFocus>{t.next} →</button>}
+            {picked && <button type="button" className="gs-primary" onClick={next} autoFocus>{t.next} <span aria-hidden="true" className="ielts-go">→</span></button>}
           </section>
         )}
 
@@ -314,8 +344,8 @@ const IeltsGuestStart: React.FC = () => {
             <h1 className="gs-title">{t.result}</h1>
             <p className="gs-score">{t.score(score, ITEMS.length)}</p>
             <ul className="gs-breakdown">
-              <li><span>{t.tfng}</span><b>{tfngScore}/3</b></li>
-              <li><span>{t.words}</span><b>{wordScore}/2</b></li>
+              <li><span>{t.tfng}</span><b dir="ltr">{tfngScore}/3</b></li>
+              <li><span>{t.words}</span><b dir="ltr">{wordScore}/2</b></li>
             </ul>
             <p className="gs-focus">{focus}</p>
             <p className="gs-honest">{t.honest}</p>
@@ -337,13 +367,13 @@ const IeltsGuestStart: React.FC = () => {
               <>
                 <p className="gs-kicker">{t.lessonOf(card + 1, cards.length)}</p>
                 <div className="gs-progress gs-progress-thin" aria-hidden="true"><span style={{ width: `${((card + 1) / cards.length) * 100}%` }} /></div>
-                <article key={card} className={`gs-lesson notranslate gs-lesson-${cards[card].kind}`} lang="en" translate="no">
+                <article key={card} className={`gs-lesson notranslate gs-lesson-${cards[card].kind}`} lang="en" dir="ltr" translate="no">
                   {cards[card].title && <h1 className="gs-lesson-title">{cards[card].title}</h1>}
                   {cards[card].body?.split('\n').filter(Boolean).map((p, i) => <p key={i}>{p}</p>)}
                   {cards[card].list && <ul>{cards[card].list!.map((tip, i) => <li key={i}>{tip}</li>)}</ul>}
                 </article>
                 <button type="button" className="gs-primary" onClick={() => (card + 1 < cards.length ? setCard(card + 1) : finishLesson())}>
-                  {card + 1 < cards.length ? `${t.next} →` : (lang === 'ru' ? 'Урок пройден ✓' : 'Lesson done ✓')}
+                  {card + 1 < cards.length ? <>{t.next} <span aria-hidden="true" className="ielts-go">→</span></> : t.lessonDone}
                 </button>
               </>
             )}
@@ -355,7 +385,7 @@ const IeltsGuestStart: React.FC = () => {
             <span className="gs-hero-blaze" aria-hidden="true"><Blaze mood="cheer" size={112} /></span>
             <h1 className="gs-title">{t.saveTitle}</h1>
             <p className="gs-focus">{t.saveBody(score, ITEMS.length)}</p>
-            <button type="button" className="gs-primary" onClick={goSave}>{signedIn ? (lang === 'ru' ? 'Продолжить курс →' : 'Continue the course →') : t.saveCta}</button>
+            <button type="button" className="gs-primary" onClick={goSave}>{signedIn ? t.continueCourse : t.saveCta}</button>
             {!signedIn && <p className="gs-honest">{t.noCard}</p>}
           </section>
         )}

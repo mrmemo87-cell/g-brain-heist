@@ -1,7 +1,7 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.42.0
+**Version:** 1.42.1
 **Effective date:** 2026-12-29\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
@@ -439,6 +439,19 @@ Owner request after a worst-behaviour test of the Speaking practice mock (2026-1
 ### 14.40 Revision record — 1.27.2 (2026-12-10)
 
 Owner question about one student's progress page (2026-12-09), findings confirmed the same day. Section 13.17 student view: mock sections join the Listening and Reading cards, one paper sitting is one column, and the two counters are reworded (Diagnostic Bible 2.8.4 section 15.1A). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
+### 14.62 Revision record — 1.42.1 (2026-12-30)
+
+Languages, step 4c: the pages around the starting checks follow the page language (English, Russian, Arabic). Wording about evidence, bands and repeats is unchanged in English and carried over sentence by sentence; "screener" stays the English word.
+
+- **Start page of a check** (Reading, Listening, Writing; every status: ready, in progress, done, time ended, scheduled, paused, not available, failed to load). The page background is the light IELTS canvas instead of a dark frame, and "Return to IELTS home" is a quiet outlined button so the page has one main action.
+- **Saved check result.** A learner reads it in the page language; a teacher, school admin or the owner always reads it in English. The page waits until it knows who is looking before it shows text. The sentences the server sends (next step, cautions) are translated from a fixed list.
+- **Essay feedback page (learner's view).** Header, status, starting band card, criteria labels, the rewrite panel. The teacher's comments, the criteria names, quotes from the essay, the task and the essay stay English and are marked as English. The star before teacher notes is removed. The teacher's review desk on the same address is untouched and stays English; the learner's view switches the word-by-word page layer off for itself. An essay that fails to open shows a neutral header, because the page cannot know yet whose view it is.
+- **Practice result (Reading and Listening marks).** Rebuilt in the layout of the saved check result. The tile "Answered / Total", which always repeated the total, is gone; the page shows correct answers and the number to look at again. The percentage is a whole number.
+- **Guest start page.** Arabic added beside Russian and English. Arabic shows only where it was chosen (the landing choice or the app language), never from the browser language alone, because the landing page and sign-in are not in Arabic yet. Inside the English lesson the labels "Example" and "Tips" stay English on an Arabic page.
+- **Stays English by rule:** the growth report (owner only) and every staff view.
+- **Checked before approval was asked:** 52 states (24 start-page states, 6 saved results including no answers with conditions to review, unknown coverage, missing and failed, 7 essay-feedback states including waiting, no essay, a repeat with a saved rewrite, failed and not found, 5 practice results, 10 guest states from the first question to "save your progress" including a wrong answer and a lesson that fails to load) in three languages at 390 px and 1366 px, with no findings; a teacher with Arabic chosen sees the saved result in English, left to right.
+- **Not translated yet:** the Speaking interview page, Assignments, Targeted, review results, the Speaking practice mock, the monthly report view and the exam room. The language choice stays closed.
 
 ### 14.61 Revision record — 1.42.0 (2026-12-30)
 

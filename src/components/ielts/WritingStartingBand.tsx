@@ -1,5 +1,6 @@
 import React from 'react';
 import type { WritingStartingPoint } from '../../../services/ieltsWritingScreener';
+import { useIeltsLocale } from '../../i18n/ielts/IeltsLocaleContext';
 
 /**
  * Writing screener starting point (Diagnostic Bible 2.6.0 section 10.11, Visual & UX Bible 13.10).
@@ -48,20 +49,21 @@ export function WritingStartingBandPicker({ estimate, value, saved, disabled, on
 }
 
 export function WritingStartingBandCard({ point, pending }: { point?: WritingStartingPoint | null; pending: boolean }) {
+  const { t } = useIeltsLocale();
   if (!point) {
-    return pending ? <p className="mt-4 rounded-xl bg-blue-50 p-4 text-sm text-blue-900">Your starting band will appear here after your teacher checks your essay.</p> : null;
+    return pending ? <p className="mt-4 rounded-xl bg-blue-50 p-4 text-sm text-blue-900">{t('Your starting band will appear here after your teacher checks your essay.')}</p> : null;
   }
   return (
-    <div className="pf-band" role="group" aria-label="Your Writing starting band">
+    <div className="pf-band" role="group" aria-label={t('Your Writing starting band')}>
       <div className="pf-band-main">
-        <p className="pf-band-label">Writing starting point · Task 2</p>
-        <p className="pf-band-num"><span className="pf-sr">Starting band </span>{fmt(point.band)}</p>
-        <p className="pf-band-range">Likely range {fmt(point.low)}–{fmt(point.high)}</p>
+        <p className="pf-band-label">{t('Writing starting point · Task 2')}</p>
+        <p className="pf-band-num"><span className="pf-sr">{t('Starting band')} </span><bdi dir="ltr">{fmt(point.band)}</bdi></p>
+        <p className="pf-band-range">{t('Likely range')} <bdi dir="ltr">{fmt(point.low)}–{fmt(point.high)}</bdi></p>
       </div>
       <div className="pf-band-meta">
-        <span className="pf-band-chip pf-band-chip--ok">Checked by your teacher</span>
-        <span className="pf-band-chip pf-band-chip--quiet">Not an official IELTS result</span>
-        <span className="pf-band-chip pf-band-chip--quiet">One Task 2 essay · Confidence: low</span>
+        <span className="pf-band-chip pf-band-chip--ok">{t('Checked by your teacher')}</span>
+        <span className="pf-band-chip pf-band-chip--quiet">{t('Not an official IELTS result')}</span>
+        <span className="pf-band-chip pf-band-chip--quiet">{t('One Task 2 essay')} · {t('Confidence: low')}</span>
       </div>
     </div>
   );
