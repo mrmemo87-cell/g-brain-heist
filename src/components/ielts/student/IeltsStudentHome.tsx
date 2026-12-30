@@ -165,7 +165,7 @@ export default function IeltsStudentHome() {
       {planOpen && habit?.exam && (
         <IeltsExamPlanSheet initial={habit.exam} onClose={() => setPlanOpen(false)} onDone={(plan) => { setHabit(plan); setPlanOpen(false); }} />
       )}
-      <IeltsStreakCard habit={habit} onChange={setHabit} greeting={greeting} compact />
+      <IeltsStreakCard habit={habit} onChange={setHabit} greeting={greeting} />
 
       {work.tasksError && (
         <div role="alert" className="ish-alert">

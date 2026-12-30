@@ -61,11 +61,11 @@ test('counts are written as label and number, so no plural forms are needed',()=
 });
 
 // The school learner's Home (IELTS Visual & UX Bible 1.41.0, record 14.59).
-test('the school learner\'s Home: streak row, one next step, short rows, in the page language',()=>{
+test('the school learner\'s Home: streak card, one next step, short rows, in the page language',()=>{
  const home=read('src/components/ielts/student/IeltsStudentHome.tsx');
  assert.match(read('src/pages/ielts/IeltsHome.tsx'),/return <IeltsStudentHomePage key=\{authUserId \+ '-home'\} \/>/);
  assert.match(home,/export const IeltsStudentHomePage = withIeltsLocale\(function IeltsStudentHomePage\(\) \{\s*return <IeltsStudentShell active="home"><IeltsStudentHome \/><\/IeltsStudentShell>;/,'the shell is inside the language scope, so the navigation follows the language too');
- const order=['<IeltsStreakCard habit={habit} onChange={setHabit} greeting={greeting} compact','data-next-step={next.kind}','groups.map(','ish-note--locked','ish-course"','<IeltsExamCountdown','ish-waiting'].map(x=>home.indexOf(x));
+ const order=['<IeltsStreakCard habit={habit} onChange={setHabit} greeting={greeting} />','data-next-step={next.kind}','groups.map(','ish-note--locked','ish-course"','<IeltsExamCountdown','ish-waiting'].map(x=>home.indexOf(x));
  assert.ok(order.every((n,i)=>n>0&&(i===0||n>order[i-1])),'order: '+order);
  assert.match(home,/const rest = \(rows: WorkRow\[\]\) => rows\.filter\(\(row\) => row\.to !== next\?\.to\)/,'the next step is not repeated in the lists');
  assert.match(home,/pickIeltsNextStep\(\{\s*goingMocks, goingTasks, goingSets, targetedFeedback, practiceFeedback, newMocks, newSets, newTasks,\s*openCheck, lockedByChecks: work\.waiting, course, waitingReview: waiting\.length,/,'the step is still chosen from the learner\'s real work');
@@ -79,5 +79,5 @@ test('every next step carries its sentences for the catalogue',()=>{
  assert.ok(returns.length>=12);
  const texts=[...src.matchAll(/(?:eyebrow|title|detail|label): \[(?:started \? )?'([^']+)'(?: : '([^']+)')?/g)].flatMap(m=>[m[1],m[2]]).filter(Boolean);
  assert.ok(texts.length>=40,String(texts.length));for(const k of new Set(texts))assert.ok(has(k),'next step sentence not in the catalogue: '+k);
- for(const k of ['Was due {day}','Due today','Due tomorrow','Due {day}','Why this task','Teacher’s note','More below: {n}','Done today','Not done today'])assert.ok(has(k),k);
+ for(const k of ['Was due {day}','Due today','Due tomorrow','Due {day}','Why this task','Teacher’s note','More below: {n}'])assert.ok(has(k),k);
 });

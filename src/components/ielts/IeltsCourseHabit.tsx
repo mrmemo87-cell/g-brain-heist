@@ -119,30 +119,28 @@ export function IeltsStreakChip({ habit, onChange }: { habit: IeltsCourseHabit |
 }
 
 /** The streak card at the top of Home: Blaze, the streak, what today needs, and the week. Opens the same sheet. */
-export function IeltsStreakCard({ habit, onChange, greeting, compact = false }: { habit: IeltsCourseHabit | null; onChange: (next: IeltsCourseHabit) => void; greeting?: string; compact?: boolean }) {
+export function IeltsStreakCard({ habit, onChange, greeting }: { habit: IeltsCourseHabit | null; onChange: (next: IeltsCourseHabit) => void; greeting?: string }) {
   const [open, setOpen] = useState(false);
   const { t } = useIeltsLocale();
   const statusLine = useStatusLine();
   const streakTitle = useStreakTitle();
   useStreakSideEffects(habit);
-  if (!habit) return <div className={`ih-card ih-card--loading${compact ? ' ih-card--compact' : ''}`} aria-busy="true" />;
+  if (!habit) return <div className="ih-card ih-card--loading" aria-busy="true" />;
   const atRisk = !habit.today_done && habit.streak > 0;
   return (
     <>
-      <button type="button" className={`ih-card${compact ? ' ih-card--compact' : ''}${habit.today_done ? ' is-lit' : ''}${atRisk ? ' is-waiting' : ''}`} onClick={() => setOpen(true)}
+      <button type="button" className={`ih-card${habit.today_done ? ' is-lit' : ''}${atRisk ? ' is-waiting' : ''}`} onClick={() => setOpen(true)}
         aria-label={`${streakTitle(habit.streak)}. ${statusLine(habit)} ${t('Open streak details')}`}>
         <span className="ih-card-row">
-          <span className="ih-card-blaze" aria-hidden="true"><BlazeLive mood={habit.today_done ? 'happy' : 'sleepy'} size={compact ? 42 : 58} streak={habit.streak} todayDone={habit.today_done} /></span>
+          <span className="ih-card-blaze" aria-hidden="true"><BlazeLive mood={habit.today_done ? 'happy' : 'sleepy'} size={58} streak={habit.streak} todayDone={habit.today_done} /></span>
           <span className="ih-card-text">
             {greeting && <small>{greeting}</small>}
             <b>{streakTitle(habit.streak)}</b>
-            {!compact && <small>{statusLine(habit)}</small>}
+            <small>{statusLine(habit)}</small>
           </span>
-          {compact
-            ? <span className="ih-card-goal">{t(habit.today_done ? 'Done today' : 'Not done today')}</span>
-            : <span className="ih-card-goal" dir="ltr">{habit.today_xp}/{habit.daily_goal_xp} XP</span>}
+          <span className="ih-card-goal" dir="ltr">{habit.today_xp}/{habit.daily_goal_xp} XP</span>
         </span>
-        {!compact && <WeekStrip habit={habit} />}
+        <WeekStrip habit={habit} />
       </button>
       {open && <IeltsCourseHabitSheet habit={habit} onClose={() => setOpen(false)} onChange={onChange} />}
     </>

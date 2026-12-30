@@ -697,8 +697,6 @@ export const ieltsMessages = {
   "Your own course": { ru: "Ваш собственный курс", ar: "دورتك الخاصة" },
   "Next: {unit}": { ru: "Дальше: {unit}", ar: "التالي: {unit}" },
   "Explore other practice tools": { ru: "Другие инструменты для практики", ar: "استكشف أدوات تدريب أخرى" },
-  "Done today": { ru: "Сегодня сделано", ar: "أُنجز اليوم" },
-  "Not done today": { ru: "Сегодня ещё нет", ar: "لم يُنجز اليوم" },
   "Why this task": { ru: "Почему это задание", ar: "لماذا هذه المهمة" },
   "Teacher’s note": { ru: "Заметка учителя", ar: "ملاحظة المعلم" },
 } as const satisfies Record<string, { ru: string; ar: string }>;
