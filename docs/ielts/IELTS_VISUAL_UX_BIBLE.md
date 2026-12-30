@@ -1,7 +1,7 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.42.3
+**Version:** 1.42.4
 **Effective date:** 2026-12-29\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
@@ -439,6 +439,17 @@ Owner request after a worst-behaviour test of the Speaking practice mock (2026-1
 ### 14.40 Revision record — 1.27.2 (2026-12-10)
 
 Owner question about one student's progress page (2026-12-09), findings confirmed the same day. Section 13.17 student view: mock sections join the Listening and Reading cards, one paper sitting is one column, and the two counters are reworded (Diagnostic Bible 2.8.4 section 15.1A). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
+### 14.65 Revision record — 1.42.4 (2026-12-30)
+
+Languages, step 4f: the Speaking practice mock follows the page language (English, Russian, Arabic). No layout was redesigned and nothing about how the mock runs was changed.
+
+- **Translated:** the list of mocks, "Before you start", the headings and buttons around the recording agreement, the sound, room and microphone checks, and the test screens (listening, preparing, recording, waiting for connection, saving, done, the last step not finished) with every message.
+- **Stays English, marked as English:** the examiner's recorded voice, the cue card, the part name, the mock title, the sentence to say in the microphone check, and the two agreement texts about the recording and the voice. Those two texts come from the server with a version number and are recorded with the learner's answer, so they are not reworded here; translating them is a separate decision.
+- **Arabic:** the clock keeps its digits left to right and sits on the reading side; arrows that mean "go" are mirrored.
+- **Stays English by decision:** the monthly report view, which is a document shared from the teacher's desk.
+- **Checked before approval was asked:** 16 states (the list with each status, no mocks, before you start, the recording agreement, the extra question, sound check, room check before and after listening, microphone check passed, preparing with the cue card, listening, answering a question, the long turn, done, saving, failing to open) in three languages at 390 px and 1366 px, with no findings. The microphone and the examiner's audio were stood in for by generated sound; a real microphone was not used.
+- **Not translated yet:** the Speaking interview page and the exam room. The language choice stays closed.
 
 ### 14.64 Revision record — 1.42.3 (2026-12-30)
 

@@ -126,3 +126,11 @@ test('Targeted is translated for learners; the teacher view and the interview re
  const css=read('src/styles/ielts-learning.css');assert.match(css,/\.il-shell button\.sp-secondary \{ background: var\(--bh-ielts-surface\); color: var\(--bh-ielts-primary\)/,'the microphone check button can be read');
  for(const k of ['Answer the questions one at a time ({n})','Your response stopped after {time}. Anything said after that was not captured.','Delivery conditions need teacher review. This is not a judgement about your ability.'])assert.ok(has(k),k);
 });
+
+// IELTS Visual & UX Bible 14.65: the Speaking practice mock follows the page language; test material stays English.
+test('the Speaking practice mock is translated; cue card and agreement texts stay English',()=>{
+ const mock=read('src/pages/ielts/IeltsSpeakingMock.tsx');assert.match(mock,/export default withIeltsLocale\(IeltsSpeakingMock\)/);
+ assert.match(mock,/className="sm-cue" \{\.\.\.ENGLISH_CONTENT\}/);assert.match(mock,/className="sm-big" \{\.\.\.ENGLISH_CONTENT\}>\{home\?\.recording_wording\?\.body\}/,'the recorded agreement text is not reworded');
+ assert.match(mock,/<bdi dir="ltr">\{clock\(left\)\}<\/bdi>/);assert.doesNotMatch(mock,/\{reviewer\}/,'no sentence is built from a spliced name');
+ for(const k of ['Talk for up to 2 minutes. The recording stops by itself.','We have your answers, but the last step has not finished yet. Press Try again.','Not an official IELTS test'])assert.ok(has(k),k);
+});

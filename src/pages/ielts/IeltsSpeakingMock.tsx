@@ -38,6 +38,8 @@ import {
 import { IeltsButton, IeltsNotice } from "../../components/ielts/IeltsUi";
 import { useIeltsAudience } from "../../lib/ieltsAudience";
 import "../../styles/ielts-speaking-mock.css";
+import { withIeltsLocale } from "../../i18n/ielts/IeltsLocale";
+import { ENGLISH_CONTENT, useIeltsLocale } from "../../i18n/ielts/IeltsLocaleContext";
 
 type Screen =
   | "loading" | "list" | "intro" | "consent" | "voice" | "audio" | "sound" | "room" | "mic"
@@ -47,12 +49,12 @@ type Phase = "listen" | "record" | "prepare" | "waiting";
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const newId = () => crypto.randomUUID();
 
-export default function IeltsSpeakingMock() {
+function IeltsSpeakingMock() {
   const { assignmentId } = useParams();
   const navigate = useNavigate();
   // A learner without a school has no teacher: Brains Heist reviews their mock (Diagnostic Bible 2.10.0, 10.12).
   const noTeacher = useIeltsAudience() === "independent";
-  const reviewer = noTeacher ? "Brains Heist" : "Your teacher";
+  const { t, known, dir, language } = useIeltsLocale();
   const [screen, setScreen] = useState<Screen>("loading");
   const [home, setHome] = useState<MockHome | null>(null);
   const [sitting, setSitting] = useState<MockSitting | null>(null);
@@ -458,150 +460,151 @@ export default function IeltsSpeakingMock() {
 
   // ---- Screens --------------------------------------------------------------------------------
   const shell = (body: React.ReactNode, label = "") => (
-    <main className="sm-page" aria-labelledby="sm-title">
+    <main className="sm-page" aria-labelledby="sm-title" dir={dir} lang={language} data-ielts-language={language}>
       <header className="sm-header">
-        {["loading", "error", "list", "intro", "consent"].includes(screen) && <a className="sm-back" href="/ielts" onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); navigate("/ielts"); }}>← IELTS home</a>}
-        <p className="sm-labels"><span>Speaking practice mock</span><span>Recorded examiner</span><span>Not an official IELTS test</span></p>
-        {label && <p className="sm-part">{label}</p>}
+        {["loading", "error", "list", "intro", "consent"].includes(screen) && <a className="sm-back" href="/ielts" onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); navigate("/ielts"); }}><span aria-hidden="true" className="ielts-go">←</span> {t("IELTS home")}</a>}
+        <p className="sm-labels"><span>{t("Speaking practice mock")}</span><span>{t("Recorded examiner")}</span><span>{t("Not an official IELTS test")}</span></p>
+        {label && <p className="sm-part" {...ENGLISH_CONTENT}>{label}</p>}
       </header>
       <section className="sm-card">{body}</section>
-      {pending > 0 && screen === "test" && <p className="sm-sync" role="status">Saving {pending} {pending === 1 ? "answer" : "answers"}…</p>}
+      {pending > 0 && screen === "test" && <p className="sm-sync" role="status">{t("Saving your answers: {n}…", { n: pending })}</p>}
     </main>
   );
 
-  if (screen === "loading") return shell(<><h1 id="sm-title">Opening your mock…</h1><p className="sm-wait" role="status">Please wait.</p></>);
-  if (screen === "error") return shell(<><h1 id="sm-title">We could not continue</h1><IeltsNotice error>{message}</IeltsNotice>
-    <IeltsButton variant="primary" className="sm-main" onClick={() => window.location.reload()}>Try again</IeltsButton></>);
+  if (screen === "loading") return shell(<><h1 id="sm-title">{t("Opening your mock…")}</h1><p className="sm-wait" role="status">{t("Please wait.")}</p></>);
+  if (screen === "error") return shell(<><h1 id="sm-title">{t("We could not continue")}</h1><IeltsNotice error>{known(message)}</IeltsNotice>
+    <IeltsButton variant="primary" className="sm-main" onClick={() => window.location.reload()}>{t("Try again")}</IeltsButton></>);
 
   if (screen === "list") {
     const mocks = home?.mocks ?? [];
     return shell(<>
-      <h1 id="sm-title">Speaking practice mocks</h1>
-      {mocks.length === 0 ? <p>{noTeacher ? "You do not have a Speaking practice mock yet." : "Your teacher has not given you a Speaking practice mock yet."}</p> :
+      <h1 id="sm-title">{t("Speaking practice mocks")}</h1>
+      {mocks.length === 0 ? <p>{t(noTeacher ? "You do not have a Speaking practice mock yet." : "Your teacher has not given you a Speaking practice mock yet.")}</p> :
         <ul className="sm-list">{mocks.map((m) => (
           <li key={m.assignment_id}>
-            <span><strong>{m.title}</strong><br /><span className="sm-meta">{m.state === "ready" ? "Ready to start" : m.state === "in_progress" ? "Started — you can continue" : m.state === "finished" ? `Finished — ${noTeacher ? "Brains Heist" : "your teacher"} will check it` : noTeacher ? "Checked" : "Checked by your teacher"}</span></span>
-            {(m.state === "ready" || m.state === "in_progress") && <IeltsButton variant="primary" onClick={() => navigate(`/ielts/speaking-mock/${m.assignment_id}`)}>{m.state === "ready" ? "Start" : "Continue"}</IeltsButton>}
-            {m.state === "reviewed" && m.session_id && <IeltsButton onClick={() => navigate(`/ielts/speaking-pilot/${m.session_id}`)}>See feedback</IeltsButton>}
+            <span><strong {...ENGLISH_CONTENT}>{m.title}</strong><br /><span className="sm-meta">{t(m.state === "ready" ? "Ready to start" : m.state === "in_progress" ? "Started — you can continue" : m.state === "finished" ? (noTeacher ? "Finished — Brains Heist will check it" : "Finished — your teacher will check it") : noTeacher ? "Checked" : "Checked by your teacher")}</span></span>
+            {(m.state === "ready" || m.state === "in_progress") && <IeltsButton variant="primary" onClick={() => navigate(`/ielts/speaking-mock/${m.assignment_id}`)}>{t(m.state === "ready" ? "Start" : "Continue")}</IeltsButton>}
+            {m.state === "reviewed" && m.session_id && <IeltsButton onClick={() => navigate(`/ielts/speaking-pilot/${m.session_id}`)}>{t("See feedback")}</IeltsButton>}
           </li>))}</ul>}
     </>);
   }
 
   if (screen === "intro") return shell(<>
-    <h1 id="sm-title">Before you start</h1>
+    <h1 id="sm-title">{t("Before you start")}</h1>
     <ul className="sm-steps">
-      <li>It takes about <strong>15 minutes</strong>.</li>
-      <li>Find a <strong>quiet place</strong> where nobody will talk to you.</li>
-      <li>Use <strong>headphones</strong> if you can.</li>
-      <li>A recorded examiner asks the questions. Each question plays <strong>once</strong>.</li>
-      <li>Your answers are recorded. {reviewer} will listen and give you feedback later.</li>
+      <li>{t("It takes about 15 minutes.")}</li>
+      <li>{t("Find a quiet place where nobody will talk to you.")}</li>
+      <li>{t("Use headphones if you can.")}</li>
+      <li>{t("A recorded examiner asks the questions. Each question plays once.")}</li>
+      <li>{t(noTeacher ? "Your answers are recorded. Brains Heist will listen and give you feedback later." : "Your answers are recorded. Your teacher will listen and give you feedback later.")}</li>
     </ul>
-    <IeltsButton variant="primary" className="sm-main" onClick={() => setScreen("consent")}>Next</IeltsButton>
+    <IeltsButton variant="primary" className="sm-main" onClick={() => setScreen("consent")}>{t("Next")}</IeltsButton>
   </>);
 
   if (screen === "consent") return shell(<>
-    <h1 id="sm-title">About the recording</h1>
-    <p className="sm-big">{home?.recording_wording?.body}</p>
-    {message && <IeltsNotice error>{message}</IeltsNotice>}
+    <h1 id="sm-title">{t("About the recording")}</h1>
+    <p className="sm-big" {...ENGLISH_CONTENT}>{home?.recording_wording?.body}</p>
+    {message && <IeltsNotice error>{known(message)}</IeltsNotice>}
     <IeltsButton variant="primary" className="sm-main" disabled={busy} onClick={() => (home?.voice_wording ? setScreen("voice") : void start())}>
-      {busy ? "Starting…" : "I agree, continue"}</IeltsButton>
+      {t(busy ? "Starting…" : "I agree, continue")}</IeltsButton>
   </>);
 
   if (screen === "voice") return shell(<>
-    <h1 id="sm-title">One more question</h1>
-    <p className="sm-big">{home?.voice_wording?.body}</p>
-    {message && <IeltsNotice error>{message}</IeltsNotice>}
+    <h1 id="sm-title">{t("One more question")}</h1>
+    <p className="sm-big" {...ENGLISH_CONTENT}>{home?.voice_wording?.body}</p>
+    {message && <IeltsNotice error>{known(message)}</IeltsNotice>}
     <div className="sm-pair">
-      <IeltsButton variant="primary" disabled={busy} onClick={() => { voiceAnswer.current = true; void start(); }}>Yes</IeltsButton>
-      <IeltsButton variant="primary" disabled={busy} onClick={() => { voiceAnswer.current = false; void start(); }}>No</IeltsButton>
+      <IeltsButton variant="primary" disabled={busy} onClick={() => { voiceAnswer.current = true; void start(); }}>{t("Yes")}</IeltsButton>
+      <IeltsButton variant="primary" disabled={busy} onClick={() => { voiceAnswer.current = false; void start(); }}>{t("No")}</IeltsButton>
     </div>
   </>);
 
-  if (screen === "audio") return shell(<><h1 id="sm-title">Getting the test ready…</h1><p className="sm-wait" role="status">{message || "Loading the examiner's voice."}</p></>);
+  if (screen === "audio") return shell(<><h1 id="sm-title">{t("Getting the test ready…")}</h1><p className="sm-wait" role="status">{message ? known(message) : t("Loading the examiner’s voice.")}</p></>);
 
   if (screen === "sound") return shell(<>
-    <h1 id="sm-title">Sound check</h1>
-    <p className="sm-big">Press the button and listen to the examiner.</p>
+    <h1 id="sm-title">{t("Sound check")}</h1>
+    <p className="sm-big">{t("Press the button and listen to the examiner.")}</p>
     <div className="sm-pair">
-      <IeltsButton onClick={() => void play(lines[0].key)}>Play the sound</IeltsButton>
-      <IeltsButton variant="primary" onClick={() => setScreen("room")}>I can hear it</IeltsButton>
+      <IeltsButton onClick={() => void play(lines[0].key)}>{t("Play the sound")}</IeltsButton>
+      <IeltsButton variant="primary" onClick={() => setScreen("room")}>{t("I can hear it")}</IeltsButton>
     </div>
-    <p className="sm-meta">Can't hear anything? Turn up the volume or plug in your headphones, then play it again.</p>
+    <p className="sm-meta">{t("Can’t hear anything? Turn up the volume or plug in your headphones, then play it again.")}</p>
   </>, PART_NAMES[0]);
 
   if (screen === "room") return shell(<>
-    <h1 id="sm-title">Is your room quiet?</h1>
-    <p className="sm-big">Stay silent for 5 seconds while we listen.</p>
-    {roomResult === "noisy" && <IeltsNotice error>Too noisy. Find a quieter place, then check again.</IeltsNotice>}
-    {roomResult === "quiet" && <IeltsNotice>Your room is quiet enough.</IeltsNotice>}
-    {message && <IeltsNotice error>{message}</IeltsNotice>}
+    <h1 id="sm-title">{t("Is your room quiet?")}</h1>
+    <p className="sm-big">{t("Stay silent for 5 seconds while we listen.")}</p>
+    {roomResult === "noisy" && <IeltsNotice error>{t("Too noisy. Find a quieter place, then check again.")}</IeltsNotice>}
+    {roomResult === "quiet" && <IeltsNotice>{t("Your room is quiet enough.")}</IeltsNotice>}
+    {message && <IeltsNotice error>{known(message)}</IeltsNotice>}
     {roomResult === "quiet"
-      ? <IeltsButton variant="primary" className="sm-main" onClick={() => { setMessage(""); setScreen("mic"); }}>Next</IeltsButton>
+      ? <IeltsButton variant="primary" className="sm-main" onClick={() => { setMessage(""); setScreen("mic"); }}>{t("Next")}</IeltsButton>
       : <IeltsButton variant="primary" className="sm-main" disabled={roomResult === "checking"} onClick={() => { setMessage(""); void checkRoom(); }}>
-          {roomResult === "checking" ? "Listening… stay silent" : roomResult === "noisy" ? "Check again" : "Start the check"}</IeltsButton>}
+          {t(roomResult === "checking" ? "Listening… stay silent" : roomResult === "noisy" ? "Check again" : "Start the check")}</IeltsButton>}
   </>, PART_NAMES[0]);
 
   if (screen === "mic") return shell(<>
-    <h1 id="sm-title">Microphone check</h1>
-    <p className="sm-big">Press the button and say: <q>Hello, my name is … and I am ready.</q></p>
-    {micResult === "recording" && <p className="sm-rec" role="status"><span className="sm-dot" aria-hidden="true" />Recording…</p>}
-    {micResult === "too_quiet" && <IeltsNotice error>We could not hear you. Move closer to the microphone and try again.</IeltsNotice>}
-    {micResult === "ok" && micUrl && <><p>Listen to yourself:</p><audio className="sm-audio" controls src={micUrl} /></>}
-    {message && <IeltsNotice error>{message}</IeltsNotice>}
+    <h1 id="sm-title">{t("Microphone check")}</h1>
+    <p className="sm-big">{t("Press the button and say:")} <q {...ENGLISH_CONTENT}>Hello, my name is … and I am ready.</q></p>
+    {micResult === "recording" && <p className="sm-rec" role="status"><span className="sm-dot" aria-hidden="true" />{t("Recording…")}</p>}
+    {micResult === "too_quiet" && <IeltsNotice error>{t("We could not hear you. Move closer to the microphone and try again.")}</IeltsNotice>}
+    {micResult === "ok" && micUrl && <><p>{t("Listen to yourself:")}</p><audio className="sm-audio" controls src={micUrl} /></>}
+    {message && <IeltsNotice error>{known(message)}</IeltsNotice>}
     {micResult === "ok"
-      ? <div className="sm-pair"><IeltsButton onClick={() => void checkMic()}>Try again</IeltsButton>
-          <IeltsButton variant="primary" disabled={busy} onClick={() => void checksPassed()}>Sounds good — start the test</IeltsButton></div>
+      ? <div className="sm-pair"><IeltsButton onClick={() => void checkMic()}>{t("Try again")}</IeltsButton>
+          <IeltsButton variant="primary" disabled={busy} onClick={() => void checksPassed()}>{t("Sounds good — start the test")}</IeltsButton></div>
       : <IeltsButton variant="primary" className="sm-main" disabled={micResult === "recording"} onClick={() => void checkMic()}>
-          {micResult === "recording" ? "Speak now…" : micResult === "too_quiet" ? "Try again" : "Record my voice"}</IeltsButton>}
+          {t(micResult === "recording" ? "Speak now…" : micResult === "too_quiet" ? "Try again" : "Record my voice")}</IeltsButton>}
   </>, PART_NAMES[0]);
 
-  if (screen === "saving") return shell(<><h1 id="sm-title">Saving your answers…</h1>
-    <p className="sm-wait" role="status">{message || (pending > 0 ? `${pending} still to send. Keep this page open.` : "Almost done. Keep this page open.")}</p></>);
+  if (screen === "saving") return shell(<><h1 id="sm-title">{t("Saving your answers…")}</h1>
+    <p className="sm-wait" role="status">{message ? known(message) : pending > 0 ? t("Still to send: {n}. Keep this page open.", { n: pending }) : t("Almost done. Keep this page open.")}</p></>);
 
   if (screen === "done") return shell(<>
-    <h1 id="sm-title">Done</h1>
-    <p className="sm-big">Your answers are saved. {reviewer} will check them and share feedback with you.</p>
-    <IeltsButton variant="primary" className="sm-main" onClick={() => navigate("/ielts/journey")}>Back to my journey</IeltsButton>
+    <h1 id="sm-title">{t("Done")}</h1>
+    <p className="sm-big">{t(noTeacher ? "Your answers are saved. Brains Heist will check them and share feedback with you." : "Your answers are saved. Your teacher will check them and share feedback with you.")}</p>
+    <IeltsButton variant="primary" className="sm-main" onClick={() => navigate("/ielts/journey")}>{t("Back to my journey")}</IeltsButton>
   </>);
 
   if (screen === "unsent") return shell(<>
-    <h1 id="sm-title">One more step</h1>
-    <p className="sm-big">We have your answers, but the last step has not finished yet. Press Try again.</p>
-    <p className="sm-meta">If it still does not work, {noTeacher ? "write to support@brainsheist.com. We can finish it from our side." : "tell your teacher. They can finish it from their side."}</p>
-    <IeltsButton variant="primary" className="sm-main" onClick={() => sitting && void saveAndFinish(sitting, true)}>Try again</IeltsButton>
+    <h1 id="sm-title">{t("One more step")}</h1>
+    <p className="sm-big">{t("We have your answers, but the last step has not finished yet. Press Try again.")}</p>
+    <p className="sm-meta">{t(noTeacher ? "If it still does not work, write to support@brainsheist.com. We can finish it from our side." : "If it still does not work, tell your teacher. They can finish it from their side.")}</p>
+    <IeltsButton variant="primary" className="sm-main" onClick={() => sitting && void saveAndFinish(sitting, true)}>{t("Try again")}</IeltsButton>
   </>);
 
   // screen === "test"
-  if (!line) return shell(<p className="sm-wait" role="status">Please wait.</p>);
+  if (!line) return shell(<p className="sm-wait" role="status">{t("Please wait.")}</p>);
   const isAnswer = line.kind === "question" || line.kind === "long_turn";
   const canReplay = line.replay_allowed && !line.replayed;
   return shell(<>
-    {phase === "waiting" && <><h1 id="sm-title">Waiting for connection…</h1>
-      <p className="sm-wait" role="status">The next question will start when you are back online. Your answers are safe.</p></>}
-    {phase === "listen" && <><h1 id="sm-title">Listen</h1>
-      <p className="sm-listen" role="status"><span className="sm-speaker" aria-hidden="true">🔊</span> The examiner is speaking…</p></>}
+    {phase === "waiting" && <><h1 id="sm-title">{t("Waiting for connection…")}</h1>
+      <p className="sm-wait" role="status">{t("The next question will start when you are back online. Your answers are safe.")}</p></>}
+    {phase === "listen" && <><h1 id="sm-title">{t("Listen")}</h1>
+      <p className="sm-listen" role="status"><span className="sm-speaker" aria-hidden="true">🔊</span> {t("The examiner is speaking…")}</p></>}
     {phase === "prepare" && <>
-      <h1 id="sm-title">Prepare your talk</h1>
-      <div className="sm-cue" aria-label="Your topic">
+      <h1 id="sm-title">{t("Prepare your talk")}</h1>
+      <div className="sm-cue" {...ENGLISH_CONTENT} aria-label="Your topic">
         <p className="sm-cue-topic">{sitting?.cue_card.topic}</p>
         <p>You should say:</p>
         <ul>{sitting?.cue_card.points.map((p) => <li key={p}>{p}</li>)}</ul>
         {sitting?.cue_card.closing && <p>{sitting.cue_card.closing}</p>}
       </div>
-      <p className="sm-timer" role="timer" aria-live="off">{clock(left)}</p>
-      <p className="sm-meta" aria-live="polite">{left > 0 ? "Think about what you will say. You can make notes." : "Time is up."}</p>
-      <label className="sm-notes">Notes (not saved)<textarea rows={4} /></label>
+      <p className="sm-timer" role="timer" aria-live="off"><bdi dir="ltr">{clock(left)}</bdi></p>
+      <p className="sm-meta" aria-live="polite">{t(left > 0 ? "Think about what you will say. You can make notes." : "Time is up.")}</p>
+      <label className="sm-notes">{t("Notes (not saved)")}<textarea rows={4} /></label>
     </>}
     {phase === "record" && isAnswer && <>
-      {line.kind === "long_turn" && <div className="sm-cue sm-cue--small"><p className="sm-cue-topic">{sitting?.cue_card.topic}</p></div>}
-      <p className="sm-rec" role="status"><span className="sm-dot" aria-hidden="true" />Recording</p>
-      <h1 id="sm-title" className="sm-timer">{clock(left)}</h1>
-      <p className="sm-meta">{line.kind === "long_turn" ? "Talk for up to 2 minutes. The recording stops by itself." : "Answer the question. Press the button when you have finished."}</p>
+      {line.kind === "long_turn" && <div className="sm-cue sm-cue--small" {...ENGLISH_CONTENT}><p className="sm-cue-topic">{sitting?.cue_card.topic}</p></div>}
+      <p className="sm-rec" role="status"><span className="sm-dot" aria-hidden="true" />{t("Recording")}</p>
+      <h1 id="sm-title" className="sm-timer"><bdi dir="ltr">{clock(left)}</bdi></h1>
+      <p className="sm-meta">{t(line.kind === "long_turn" ? "Talk for up to 2 minutes. The recording stops by itself." : "Answer the question. Press the button when you have finished.")}</p>
       <div className="sm-pair">
-        {canReplay && <IeltsButton onClick={() => replayRef.current()}>Hear the question again (once)</IeltsButton>}
-        <IeltsButton variant="primary" disabled={!canFinish} onClick={() => finishRef.current()}>I've finished</IeltsButton>
+        {canReplay && <IeltsButton onClick={() => replayRef.current()}>{t("Hear the question again (once)")}</IeltsButton>}
+        <IeltsButton variant="primary" disabled={!canFinish} onClick={() => finishRef.current()}>{t("I’ve finished")}</IeltsButton>
       </div>
     </>}
-    {message && <IeltsNotice error>{message}</IeltsNotice>}
+    {message && <IeltsNotice error>{known(message)}</IeltsNotice>}
   </>, PART_NAMES[line.part]);
 }
+export default withIeltsLocale(IeltsSpeakingMock);
