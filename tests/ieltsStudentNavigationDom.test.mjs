@@ -139,9 +139,9 @@ test('Journey lists every kind of work with its true state and never calls sent 
  const m=await mount({path:'/ielts/journey-all-work',tasks,mocks:[{assignment_id:'00000000-0000-0000-0000-0000000000f1',title:'Mock B',assigned_at:'2026-11-23T00:00:00Z',session_id:null,state:'finished'}],mockTests:[{code:'M2',title:'Mock Test 2',version:'1',available:true,minutes:160,attempts:[{id:'x1',status:'completed',section:'done',attempt_no:1,practice:false,started_at:'2026-12-01T00:00:00Z',completed_at:'2026-12-01T03:00:00Z',listening:27,reading:25,writing_reviewed:false}]}]});
  try{await m.wait(()=>m.w.document.querySelector('[data-work="mocktests"]')&&m.w.document.querySelector('[data-work="targeted"]')&&m.w.document.querySelector('[data-work="mock"]')&&m.w.document.querySelector('[data-work="course"]'));
   const row=k=>m.w.document.querySelector(`[data-work="${k}"]`);
-  assert.match(row('course').textContent,/0 of 20 units finished · next: Unit 1/);assert.match(row('course').querySelector('button').textContent,/Open course/);
-  assert.match(row('targeted').textContent,/1 not started · 1 started · 1 sent, waiting for your teacher · 1 with teacher feedback/);
-  assert.match(row('mock').textContent,/1 sent, waiting for your teacher/);assert.match(row('mocktests').textContent,/1 open to start · 1 finished/);assert.doesNotMatch(row('mocktests').textContent,/27|25|\/40/,'no marks in this list');assert.equal(row('sets'),null,'a kind of work the student does not have is not listed');
+  assert.match(row('course').textContent,/Units finished: 0 of 20 · Next: Unit 1/);assert.match(row('course').querySelector('button').textContent,/Open the course/);
+  assert.match(row('targeted').textContent,/Not started: 1 · Started: 1 · Sent, waiting for your teacher: 1 · With teacher feedback: 1/);
+  assert.match(row('mock').textContent,/Sent, waiting for your teacher: 1/);assert.match(row('mocktests').textContent,/Open to start: 1 · Finished: 1/);assert.doesNotMatch(row('mocktests').textContent,/27|25|\/40/,'no marks in this list');assert.equal(row('sets'),null,'a kind of work the student does not have is not listed');
   assert.doesNotMatch(m.w.document.querySelector('[data-journey-all-work]').textContent,/done|complete|band|score|improv/i);
   row('targeted').querySelector('button').click();await m.wait(()=>m.w.location.pathname==='/ielts/practice/targeted');
  }finally{m.dom.window.close();}

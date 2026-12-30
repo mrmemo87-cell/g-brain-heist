@@ -9,11 +9,15 @@ import {
 } from "../../../../services/ieltsLearningReportService";
 import IeltsMonthlyReportView, { reportDate } from "./IeltsMonthlyReportView";
 import "../../../styles/ielts-learning-report.css";
+import { ENGLISH_CONTENT, useIeltsLocale } from "../../../i18n/ielts/IeltsLocaleContext";
+import { ieltsDateLocale } from "../../../i18n/ielts/translate";
 export default function IeltsStudentLearningPlan() {
   const [data, setData] = useState<LearningReportContext | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [report, setReport] = useState<IeltsMonthlyReport | null>(null);
+  const { t, language } = useIeltsLocale();
+  const day = (v: string) => new Date(v.length === 10 ? v + 'T12:00:00+06:00' : v).toLocaleDateString(ieltsDateLocale(language), { timeZone: 'Asia/Bishkek', dateStyle: 'medium' });
   const load = async () => {
     if (busy) return;
     setBusy(true);
@@ -28,25 +32,25 @@ export default function IeltsStudentLearningPlan() {
   };
   return (
     <section className="ij-panel ilr-panel">
-      <p className="ij-eyebrow">Your teacher’s plan · Your monthly reports</p>
-      <h2>Your way forward</h2>
+      <p className="ij-eyebrow">{t('Your teacher’s plan · Your monthly reports')}</p>
+      <h2>{t('Your way forward')}</h2>
       {error && <p role="alert">{error}</p>}
       <button
         className="ij-primary"
         disabled={busy}
         onClick={() => void load()}
       >
-        {busy
-          ? "Opening your plan…"
+        {t(busy
+          ? 'Opening your plan…'
           : data
-            ? "Refresh your plan"
-            : "Open learning plan and reports"}
+            ? 'Refresh your plan'
+            : 'Open learning plan and reports')}
       </button>
       {data && (
         <>
           {data.plan ? (
-            <div className="ilr-shared">
-              <strong>★ Teacher: {data.plan.author}</strong>
+            <div className="ilr-shared" {...ENGLISH_CONTENT}>
+              <strong>Teacher: {data.plan.author}</strong>
               <h3>{data.plan.fields.study_goal}</h3>
               <p>
                 <strong>Your next action:</strong>{" "}
@@ -75,18 +79,14 @@ export default function IeltsStudentLearningPlan() {
               <small>Review by {reportDate(data.plan.fields.review_on)}</small>
             </div>
           ) : (
-            <p>
-              Your teacher has not shared a learning plan yet. Use your saved
-              feedback to agree your next focus.
-            </p>
+            <p>{t('Your teacher has not shared a learning plan yet. Use your saved feedback to agree your next focus.')}</p>
           )}
-          <h3>Your shared reports</h3>
+          <h3>{t('Your shared reports')}</h3>
           {data.reports.length ? (
             data.reports.map((r) => (
               <div className="ilr-shared" key={r.id}>
                 <strong>
-                  {reportDate(r.period_start)}–{reportDate(r.period_end)} ·
-                  Version {r.version}
+                  <span dir="ltr">{day(r.period_start)} – {day(r.period_end)}</span> · {t('Version: {n}', { n: r.version })}
                 </strong>
                 <button
                   className="ij-secondary"
@@ -100,15 +100,12 @@ export default function IeltsStudentLearningPlan() {
                       .finally(() => setBusy(false));
                   }}
                 >
-                  View report →
+                  {t('View report')} <span aria-hidden="true" className="ielts-go">→</span>
                 </button>
               </div>
             ))
           ) : (
-            <p>
-              Your reports will appear here after your teacher checks and shares
-              them.
-            </p>
+            <p>{t('Your reports will appear here after your teacher checks and shares them.')}</p>
           )}
         </>
       )}

@@ -175,6 +175,11 @@ export function startingPointCompleted(
         && !data.results[skill]?.conditions_need_review
       : startingPointEntry(data, skill)?.status === 'completed';
 }
+/** The same step as catalogue sentences, for a page that follows the learner's language. */
+export type JourneyText = [key: string, params?: Record<string, string | number>];
+export interface JourneyStepText { title: JourneyText; description: JourneyText; label: JourneyText }
+const skillWord = (skill: string) => skill[0].toUpperCase() + skill.slice(1);
+
 export function journeyNextStep(
   data: IeltsStartingPoint,
   journey: IeltsStudentJourney,
@@ -202,6 +207,15 @@ export function journeyNextStep(
         active === 'speaking'
           ? startingPointRoute(active, data.results[active])
           : `/ielts/exam/${e!.exam_event_id}`,
+      i18n: {
+        title: [e?.status === 'expired' ? 'Review your timed-out check' : 'Continue your saved work'],
+        description: active === 'speaking'
+          ? ['Your interview is in progress. Continue with your teacher.']
+          : e?.status === 'expired'
+            ? ['Your {skill} timer has ended. Open the saved attempt to confirm its saved status, then ask your teacher about a fresh check.', { skill: skillWord(active) }]
+            : ['Your {skill} attempt is saved. Open it to continue or finish saving.', { skill: skillWord(active) }],
+        label: [active === 'speaking' ? 'Open saved interview' : 'Open saved attempt'],
+      } as JourneyStepText,
     };
   }
   const assignment = journey.assigned_practice.find(
@@ -213,6 +227,7 @@ export function journeyNextStep(
       description: `Your teacher has assigned “${assignment.title}”. Use your feedback as you work.`,
       label: 'Open assigned practice',
       route: '/ielts/practice/assigned',
+      i18n: { title: ['Your next practice task'], description: ['Your teacher has assigned “{title}”. Use your feedback as you work.', { title: assignment.title }], label: ['Open assigned practice'] } as JourneyStepText,
     };
   // Gather other available skills before sending a student back to an exposed form.
   const missing = startingPointSkills.find(s => !startingPointCompleted(data, s)
@@ -232,6 +247,15 @@ export function journeyNextStep(
             : 'This check is not ready to start. Open it to check availability.',
       label: missing === 'speaking' ? 'Open Speaking interview' : 'Open check',
       route: startingPointRoute(missing),
+      i18n: {
+        title: ['Your {skill} starting point', { skill: skillWord(missing) }],
+        description: [missing === 'speaking'
+          ? 'Arrange a recorded interview with your teacher. Your feedback will appear after review.'
+          : available
+            ? 'Complete this short check to add another part of your starting point.'
+            : 'This check is not ready to start. Open it to check availability.'],
+        label: [missing === 'speaking' ? 'Open Speaking interview' : 'Open check'],
+      } as JourneyStepText,
     };
   }
   const incomplete = (['listening', 'reading'] as const).find(skill => !startingPointCompleted(data, skill));
@@ -240,6 +264,7 @@ export function journeyNextStep(
     description: `Your ${incomplete} record needs a review of response coverage or assessment conditions. Ask your teacher to arrange a supervised fresh check. Repeating the same form is practice, not independent evidence.`,
     label: 'View saved work',
     route: startingPointRoute(incomplete, data.results[incomplete]),
+    i18n: { title: ['A fresh check needs teacher help'], description: ['Your {skill} record needs a review of response coverage or assessment conditions. Ask your teacher to arrange a supervised fresh check. Repeating the same form is practice, not independent evidence.', { skill: skillWord(incomplete) }], label: ['View saved work'] } as JourneyStepText,
   };
   const pending = (['writing', 'speaking'] as const).find(
     (s) => !data.results[s]?.review,
@@ -250,6 +275,7 @@ export function journeyNextStep(
       description: `Your ${pending === 'writing' ? 'essay' : 'interview'} is saved. Teacher feedback will help you choose what to practise.`,
       label: 'View saved work',
       route: startingPointRoute(pending, data.results[pending]),
+      i18n: { title: ['Your teacher review is next'], description: [pending === 'writing' ? 'Your essay is saved. Teacher feedback will help you choose what to practise.' : 'Your interview is saved. Teacher feedback will help you choose what to practise.'], label: ['View saved work'] } as JourneyStepText,
     };
   return {
     title: 'Turn your feedback into practice',
@@ -258,5 +284,12 @@ export function journeyNextStep(
       : 'Read your next steps below. Choose one focus to practise, then arrange a fresh check with a teacher.',
     label: 'Read teacher feedback',
     route: '#teacher-feedback',
+    i18n: {
+      title: ['Turn your feedback into practice'],
+      description: [data.school_managed
+        ? 'Read your teacher’s next steps below. Agree on one focus with your teacher; your assigned tasks will appear here.'
+        : 'Read your next steps below. Choose one focus to practise, then arrange a fresh check with a teacher.'],
+      label: ['Read teacher feedback'],
+    } as JourneyStepText,
   };
 }
