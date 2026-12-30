@@ -21,7 +21,10 @@ import IeltsStudentShell, { IeltsCardGroup } from '../../components/ielts/studen
 import { SpeakingMockGroup } from '../../components/ielts/student/IeltsSpeakingMockWork';
 import { invalidateIeltsStudentWork } from '../../components/ielts/student/useIeltsStudentWork';
 import { AssignmentItemStatusBadge, AssignmentProgressBar } from './assignmentPracticeUi';
-import { displayDateLocale } from '../../utils/displayDate';
+import { withIeltsLocale } from '../../i18n/ielts/IeltsLocale';
+import { ENGLISH_CONTENT, useIeltsLocale } from '../../i18n/ielts/IeltsLocaleContext';
+import { ieltsDateLocale, type IeltsT } from '../../i18n/ielts/translate';
+import type { Language } from '../../i18n/language';
 
 type AssignmentLoadState = 'loading' | 'ready' | 'error';
 
@@ -34,11 +37,11 @@ const skillLabels: Record<string, string> = {
 
 const skillOrder = ['reading', 'listening', 'writing', 'speaking'];
 
-const formatDueDate = (dueAt: string | null): string => {
-  if (!dueAt) return 'No due date';
+const formatDueDate = (dueAt: string | null, t: IeltsT, language: Language): string => {
+  if (!dueAt) return t('No due date');
   const parsed = new Date(dueAt);
-  if (Number.isNaN(parsed.getTime())) return 'Due date unavailable';
-  return parsed.toLocaleString(displayDateLocale(), {
+  if (Number.isNaN(parsed.getTime())) return t('Due date unavailable');
+  return parsed.toLocaleString(ieltsDateLocale(language), {
     dateStyle: 'medium',
     timeStyle: 'short',
   });
@@ -105,22 +108,23 @@ const studentDescription = (description: string | null): string | null => {
 
 const getAssignmentBadge = (assignment: IeltsPracticeStudentAssignment) => {
   if (assignment.student_status === 'completed') {
-    return { label: 'Completed', backgroundColor: '#dcfce7', color: '#166534' };
+    return { label: 'Completed' as const, backgroundColor: '#dcfce7', color: '#166534' };
   }
   if (assignment.status === 'closed') {
-    return { label: 'Closed', backgroundColor: '#fef3c7', color: '#92400e' };
+    return { label: 'Closed' as const, backgroundColor: '#fef3c7', color: '#92400e' };
   }
   if (isAssignmentOverdue(assignment)) {
-    return { label: 'Overdue', backgroundColor: '#fee2e2', color: '#991b1b' };
+    return { label: 'Overdue' as const, backgroundColor: '#fee2e2', color: '#991b1b' };
   }
   if (assignment.student_status === 'in_progress') {
-    return { label: 'In progress', backgroundColor: '#dbeafe', color: '#1d4ed8' };
+    return { label: 'In progress' as const, backgroundColor: '#dbeafe', color: '#1d4ed8' };
   }
-  return { label: 'Assigned', backgroundColor: '#fef3c7', color: '#92400e' };
+  return { label: 'Assigned' as const, backgroundColor: '#fef3c7', color: '#92400e' };
 };
 
 const IeltsAssignedPractice: React.FC = () => {
   const navigate = useNavigate();
+  const { t, known, language } = useIeltsLocale();
   const [assignments, setAssignments] = useState<IeltsPracticeStudentAssignment[]>([]);
   const [loadState, setLoadState] = useState<AssignmentLoadState>('loading');
   const [error, setError] = useState<string | null>(null);
@@ -246,25 +250,25 @@ const IeltsAssignedPractice: React.FC = () => {
               {/* Assignment header */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem', flexWrap: 'wrap' }}>
                 <div style={{ flex: 1 }}>
-                  <h2 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#0f172a' }}>{assignment.title}</h2>
-                  {studentDescription(assignment.description) && <p className="isn-clamp" style={{ margin: '0.35rem 0 0', color: 'var(--bh-ielts-foreground-muted)', lineHeight: 1.5, fontSize: '0.875rem' }}>{studentDescription(assignment.description)}</p>}
+                  <h2 {...ENGLISH_CONTENT} style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#0f172a' }}>{assignment.title}</h2>
+                  {studentDescription(assignment.description) && <p {...ENGLISH_CONTENT} className={isExpanded ? undefined : 'isn-clamp'} style={{ margin: '0.35rem 0 0', color: 'var(--bh-ielts-foreground-muted)', lineHeight: 1.5, fontSize: '0.875rem' }}>{studentDescription(assignment.description)}</p>}
                 </div>
                 <span style={{ background: lightBadge.bg, color: lightBadge.color, border: `1px solid ${lightBadge.border}`, borderRadius: '9999px', padding: '0.3rem 0.7rem', fontSize: '0.68rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
-                  {badge.label}
+                  {t(badge.label)}
                 </span>
               </div>
 
               {/* Meta */}
               <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginTop: '0.65rem', color: 'var(--bh-ielts-foreground-muted)', fontSize: '0.8rem' }}>
-                <span>Due: <strong style={{ color: isOverdue ? '#dc2626' : '#475569' }}>{formatDueDate(assignment.due_at)}</strong></span>
-                <span>{assignment.item_count ?? assignment.items?.length ?? 0} {(assignment.item_count ?? assignment.items?.length ?? 0) === 1 ? 'task' : 'tasks'}</span>
+                <span>{t('Due:')} <strong style={{ color: isOverdue ? '#dc2626' : '#475569' }}>{formatDueDate(assignment.due_at, t, language)}</strong></span>
+                <span>{t('Tasks: {n}', { n: assignment.item_count ?? assignment.items?.length ?? 0 })}</span>
               </div>
 
               {/* Progress bar */}
               <AssignmentProgressBar
                 testId={`ielts-assigned-progress-${assignment.id}`}
                 summary={progressSummary}
-                label={`${progressSummary.completedCount} of ${progressSummary.totalCount} completed`}
+                label={t('Done: {done} of {total}', { done: progressSummary.completedCount, total: progressSummary.totalCount })}
                 style={{ marginTop: '0.85rem', color: '#475569' }}
               />
 
@@ -275,17 +279,17 @@ const IeltsAssignedPractice: React.FC = () => {
                 onClick={() => void toggleAssignment(assignment)}
                 style={{ marginTop: '0.75rem', minHeight: '44px', background: assignment.student_status === 'completed' ? '#ffffff' : 'var(--bh-ielts-primary)', color: assignment.student_status === 'completed' ? 'var(--bh-ielts-primary)' : '#ffffff', border: `1px solid ${assignment.student_status === 'completed' ? 'var(--bh-ielts-border)' : 'var(--bh-ielts-primary)'}`, borderRadius: '0.625rem', padding: '0.55rem 1rem', fontWeight: 600, fontSize: '0.875rem', cursor: 'pointer' }}
               >
-                {assignment.student_status === 'completed'
+                {t(assignment.student_status === 'completed'
                   ? (isExpanded ? 'Hide results' : 'See results and feedback')
-                  : (isExpanded ? 'Hide tasks' : assignment.student_status === 'in_progress' ? 'Continue: show tasks' : 'Start: show tasks')}
+                  : (isExpanded ? 'Hide tasks' : assignment.student_status === 'in_progress' ? 'Continue: show tasks' : 'Start: show tasks'))}
               </button>
 
               {/* Skill sections */}
-              {isExpanded && isBusy && <p role="status">Checking assignment details…</p>}
+              {isExpanded && isBusy && <p role="status">{t('Checking assignment details…')}</p>}
               {isExpanded && !isBusy && <div style={{ marginTop: '0.85rem' }}>
                 {visibleSkills.length === 0 && (
                     <div data-testid={`ielts-assigned-no-items-${assignment.id}`} style={{ border: '1px dashed #cbd5e1', background: '#f8fafc', borderRadius: '0.75rem', padding: '0.875rem', color: 'var(--bh-ielts-foreground-muted)', fontSize: '0.82rem', fontWeight: 700 }}>
-                    This assignment has no items yet. Ask your teacher to add practice content.
+                    {t('This assignment has no items yet. Ask your teacher to add practice content.')}
                   </div>
                 )}
 
@@ -309,15 +313,15 @@ const IeltsAssignedPractice: React.FC = () => {
                           <div key={item.id} data-testid={`ielts-assigned-item-${item.id}`} data-status={itemStatus} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', border: `1px solid ${itemStyle.border}`, background: itemStyle.bg, borderRadius: '0.65rem', padding: '0.65rem', flexWrap: 'wrap' }}>
                             <div style={{ flex: '1 1 14rem', minWidth: 0 }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                                <p style={{ margin: 0, fontWeight: 700, color: '#0f172a', fontSize: '0.875rem' }}>{ieltsMaterialTitle(item.display_code, item.title || `${skillLabels[skill] ?? skill} practice`)}<IeltsMaterialProvenance label={item.originality_label}/></p>
+                                <p {...ENGLISH_CONTENT} style={{ margin: 0, fontWeight: 700, color: '#0f172a', fontSize: '0.875rem' }}>{ieltsMaterialTitle(item.display_code, item.title || `${skillLabels[skill] ?? skill} practice`)}<IeltsMaterialProvenance label={item.originality_label}/></p>
                                 <AssignmentItemStatusBadge status={itemStatus} />
                               </div>
-                              <p style={{ margin: '0.2rem 0 0', color: 'var(--bh-ielts-foreground-muted)', fontSize: '0.75rem' }}>{item.required ? 'Required' : 'Optional'}</p>
+                              <p style={{ margin: '0.2rem 0 0', color: 'var(--bh-ielts-foreground-muted)', fontSize: '0.75rem' }}>{t(item.required ? 'Required' : 'Optional')}</p>
                             </div>
                             {route && assignedRoute ? (
                               isClosedReadOnly ? (
                                 <span style={{ background: '#fef3c7', color: '#92400e', border: '1px solid #fcd34d', borderRadius: '0.5rem', padding: '0.45rem 0.75rem', fontWeight: 700, fontSize: '0.75rem' }}>
-                                  Closed
+                                  {t('Closed')}
                                 </span>
                               ) : itemStatus === 'completed' ? (
                                 (() => {
@@ -333,7 +337,7 @@ const IeltsAssignedPractice: React.FC = () => {
                                         }}
                                         style={{ background: '#dcfce7', color: '#166534', border: '1px solid #86efac', borderRadius: '0.5rem', padding: '0.45rem 0.75rem', fontWeight: 700, textDecoration: 'none', fontSize: '0.75rem' }}
                                       >
-                                        {skill === 'reading' || skill === 'listening' ? 'View result →' : 'View feedback →'}
+                                        {t(skill === 'reading' || skill === 'listening' ? 'View result' : 'View feedback')} <span aria-hidden="true" className="ielts-go">→</span>
                                       </a>
                                     );
                                   }
@@ -348,15 +352,15 @@ const IeltsAssignedPractice: React.FC = () => {
                                         onClick={(event) => { event.preventDefault(); navigate(assignedRoute); }}
                                         style={{ background: '#ffffff', color: 'var(--bh-ielts-primary)', border: '1px solid var(--bh-ielts-border)', borderRadius: '0.5rem', padding: '0.45rem 0.85rem', fontWeight: 600, textDecoration: 'none', fontSize: '0.8rem' }}
                                       >
-                                        Open your {skill === 'writing' ? 'essay' : 'recording'} and feedback →
+                                        {t(skill === 'writing' ? 'Open your essay and feedback' : 'Open your recording and feedback')} <span aria-hidden="true" className="ielts-go">→</span>
                                       </a>
                                     );
                                   }
-                                  const unavailableCopy = skill === 'reading' || skill === 'listening'
-                                    ? '✓ Completed · Result not available yet'
+                                  const unavailableCopy = t(skill === 'reading' || skill === 'listening'
+                                    ? 'Completed · Result not available yet'
                                     : skill === 'writing' || skill === 'speaking'
-                                      ? '✓ Completed · Feedback not finalized yet'
-                                      : 'Complete task first';
+                                      ? 'Completed · Feedback not finalized yet'
+                                      : 'Complete task first');
                                   return (
                                     <span style={{ background: '#f8fafc', color: 'var(--bh-ielts-foreground-muted)', border: '1px solid #cbd5e1', borderRadius: '0.5rem', padding: '0.45rem 0.75rem', fontWeight: 700, fontSize: '0.75rem' }}>
                                       {unavailableCopy}
@@ -373,11 +377,11 @@ const IeltsAssignedPractice: React.FC = () => {
                                   }}
                                   style={{ background: itemStatus === 'in_progress' ? '#dbeafe' : '#eff6ff', color: itemStatus === 'in_progress' ? '#1d4ed8' : 'var(--bh-ielts-primary)', border: `1px solid ${itemStatus === 'in_progress' ? '#93c5fd' : '#bfdbfe'}`, borderRadius: '0.5rem', padding: '0.45rem 0.85rem', fontWeight: 700, textDecoration: 'none', fontSize: '0.8rem', opacity: isBusy ? 0.65 : 1, pointerEvents: isBusy ? 'none' : 'auto' }}
                                 >
-                                  {itemStatus === 'in_progress' ? 'Continue →' : 'Open →'}
+                                  {t(itemStatus === 'in_progress' ? 'Continue' : 'Open')} <span aria-hidden="true" className="ielts-go">→</span>
                                 </a>
                               )
                             ) : (
-                              <span style={{ color: '#cbd5e1', fontSize: '0.75rem' }}>Unavailable</span>
+                              <span style={{ color: '#cbd5e1', fontSize: '0.75rem' }}>{t('Not available')}</span>
                             )}
                           </div>
                         );
@@ -390,11 +394,11 @@ const IeltsAssignedPractice: React.FC = () => {
               {/* Footer banners */}
               {isClosedReadOnly ? (
                 <div data-testid={`ielts-assigned-closed-read-only-${assignment.id}`} style={{ marginTop: '0.85rem', border: '1px solid #fcd34d', background: '#fef9c3', color: '#92400e', borderRadius: '0.65rem', padding: '0.75rem', fontSize: '0.8rem', fontWeight: 700 }}>
-                  Closed assignments are read-only. Your progress is preserved, but no new submissions are available.
+                  {t('Closed assignments are read-only. Your progress is preserved, but no new submissions are available.')}
                 </div>
               ) : assignment.student_status !== 'completed' && isExpanded && (
                 <p style={{ margin: '0.75rem 0 0', color: 'var(--bh-ielts-foreground-muted)', fontSize: '0.78rem' }}>
-                  Assignment completes automatically after all required items are finished.
+                  {t('Assignment completes automatically after all required items are finished.')}
                 </p>
               )}
             </article>
@@ -408,28 +412,28 @@ const IeltsAssignedPractice: React.FC = () => {
   const holds = (sets: typeof sortedAssignments) => !!linkedId && sets.some(a => a.id === linkedId);
 
   return (
-    <IeltsStudentShell active="assigned" eyebrow="From your teachers" title="Assignments" lead="Practice sets from your teachers. Open a set to see its tasks, results and feedback. Assignments complete automatically after all required items are finished.">
+    <IeltsStudentShell active="assigned" eyebrow={t('From your teachers')} title={t('Assignments')} lead={t('Practice sets from your teachers. Open a set to see its tasks, results and feedback. Assignments complete automatically after all required items are finished.')}>
       <div data-testid="ielts-assigned-practice-page" className="bh-ielts-page bh-ielts-assignments isn-assignments">
         {/* Error */}
         {error && (
           <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', padding: '0.875rem', borderRadius: '0.75rem', marginBottom: '1rem', fontSize: '0.875rem' }}>
-            {error}
+            {known(error)}
           </div>
         )}
 
         {/* Loading */}
         {loadState === 'loading' && (
           <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1rem', color: 'var(--bh-ielts-foreground-muted)', fontSize: '0.875rem' }}>
-            Loading assigned IELTS practice…
+            {t('Loading assigned IELTS practice…')}
           </div>
         )}
 
         {/* Load error */}
         {loadState === 'error' && (
           <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1rem' }}>
-            <p style={{ margin: '0 0 0.75rem', color: 'var(--bh-ielts-foreground-muted)' }}>We could not load your assigned practice.</p>
+            <p style={{ margin: '0 0 0.75rem', color: 'var(--bh-ielts-foreground-muted)' }}>{t('We could not load your assigned practice.')}</p>
             <button type="button" onClick={() => void loadAssignments()} style={{ background: 'var(--bh-ielts-primary)', color: '#ffffff', border: 'none', borderRadius: '0.5rem', padding: '0.55rem 1rem', cursor: 'pointer', fontWeight: 700, fontSize: '0.875rem' }}>
-              Try again
+              {t('Try again')}
             </button>
           </div>
         )}
@@ -440,17 +444,17 @@ const IeltsAssignedPractice: React.FC = () => {
         {/* Empty */}
         {loadState === 'ready' && sortedAssignments.length === 0 && (
           <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1.25rem', color: 'var(--bh-ielts-foreground-muted)', fontSize: '0.875rem', lineHeight: 1.6 }}>
-            <p style={{ margin: 0 }}><span aria-hidden="true">📋 </span>No school assignment sets right now. Your teacher may have assigned a focused task in Targeted Practice.</p>
-            <button type="button" className="ij-link" onClick={() => navigate('/ielts/practice/targeted')}>Open Targeted Practice →</button>
+            <p style={{ margin: 0 }}>{t('No school assignment sets right now. Your teacher may have assigned a focused task in Targeted Practice.')}</p>
+            <button type="button" className="ij-link" onClick={() => navigate('/ielts/practice/targeted')}>{t('Open Targeted Practice')} <span aria-hidden="true" className="ielts-go">→</span></button>
           </div>
         )}
 
         {loadState === 'ready' && sortedAssignments.length > 0 && (
           <div className="isn-groups">
-            {todoSets.length > 0 && <IeltsCardGroup title="To do" count={todoSets.length} tone="todo" defaultOpen={holds(todoSets)}>{todoSets.map(renderAssignment)}</IeltsCardGroup>}
-            {todoSets.length === 0 && <p className="isn-waiting"><span aria-hidden="true">✓</span> No open assignments right now.</p>}
-            {doneSets.length > 0 && <IeltsCardGroup title="Finished · results and feedback" count={doneSets.length} tone="done" defaultOpen={holds(doneSets)}>{doneSets.map(renderAssignment)}</IeltsCardGroup>}
-            {closedSets.length > 0 && <IeltsCardGroup title="Closed" count={closedSets.length} tone="waiting" defaultOpen={holds(closedSets)}>{closedSets.map(renderAssignment)}</IeltsCardGroup>}
+            {todoSets.length > 0 && <IeltsCardGroup title={t('To do')} count={todoSets.length} tone="todo" defaultOpen={holds(todoSets)}>{todoSets.map(renderAssignment)}</IeltsCardGroup>}
+            {todoSets.length === 0 && <p className="isn-waiting"><span aria-hidden="true">✓</span> {t('No open assignments right now.')}</p>}
+            {doneSets.length > 0 && <IeltsCardGroup title={t('Finished · results and feedback')} count={doneSets.length} tone="done" defaultOpen={holds(doneSets)}>{doneSets.map(renderAssignment)}</IeltsCardGroup>}
+            {closedSets.length > 0 && <IeltsCardGroup title={t('Closed')} count={closedSets.length} tone="waiting" defaultOpen={holds(closedSets)}>{closedSets.map(renderAssignment)}</IeltsCardGroup>}
           </div>
         )}
       </div>
@@ -459,4 +463,4 @@ const IeltsAssignedPractice: React.FC = () => {
 
 };
 
-export default IeltsAssignedPractice;
+export default withIeltsLocale(IeltsAssignedPractice);

@@ -1,5 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import type { WritingHighlight } from '../../../services/ieltsPracticeFeedback';
+import { ENGLISH_CONTENT, useIeltsLocale } from '../../i18n/ielts/IeltsLocaleContext';
+import { ieltsTranslate, type IeltsT } from '../../i18n/ielts/translate';
+// The teacher's view of this panel stays English; a learner reads it in the page language.
+const english: IeltsT = (key, params) => ieltsTranslate('en', key, params);
 // Styles: ielts-speaking-transcript.css, imported by each host page (keeps this component importable in node tests).
 
 /**
@@ -58,6 +62,8 @@ export default function WritingEssayHighlights({ essay, highlights: raw, taskNum
   const { segments, placed } = useMemo(() => segmentEssay(essay, highlights), [essay, highlights]);
   const order = useMemo(() => placed.slice().sort((a, b) => highlights[a].start_char - highlights[b].start_char), [placed, highlights]);
   const number = useMemo(() => new Map(order.map((i, n) => [i, n + 1])), [order]);
+  const locale = useIeltsLocale();
+  const t = audience === 'teacher' ? english : locale.t;
   const legend = WRITING_CRITERIA_LEGEND.filter(c => c.key !== (taskNumber === 1 ? 'task_response' : 'task_achievement'));
   const counts = legend.map(c => ({ ...c, n: placed.filter(i => highlights[i].criterion === c.key).length }));
   const fixes = placed.filter(i => highlights[i].kind === 'fix').length;
@@ -65,31 +71,31 @@ export default function WritingEssayHighlights({ essay, highlights: raw, taskNum
   const activeNote = active !== null ? highlights[active] : null;
 
   return (
-    <section className="st-panel we-panel" aria-label={title ?? 'Essay with feedback highlights'}>
+    <section className="st-panel we-panel" aria-label={title ?? t('Essay with feedback highlights')}>
       {title ? <h3 className="st-title">{title}</h3> : null}
       {annotated ? (
         <>
-          <ul className="st-legend" aria-label="Colour key">
+          <ul className="st-legend" aria-label={t('Colour key')}>
             {counts.map(c => (
               <li key={c.key} className={`st-key st-c-${c.key}`}>
-                <span className="st-swatch" aria-hidden="true">{c.short}</span>{c.label}
+                <span className="st-swatch" aria-hidden="true" translate="no">{c.short}</span><span {...ENGLISH_CONTENT}>{c.label}</span>
                 <span className="st-count">{c.n}</span>
               </li>
             ))}
           </ul>
           {placed.length ? (
-            <div className="we-filter" role="group" aria-label="Show highlights">
-              {([['all', `All (${placed.length})`], ['fix', `To improve (${fixes})`], ['strength', `Done well (${placed.length - fixes})`]] as const).map(([key, text]) => (
+            <div className="we-filter" role="group" aria-label={t('Show highlights')}>
+              {([['all', `${t('All')} (${placed.length})`], ['fix', `${t('To improve')} (${fixes})`], ['strength', `${t('Done well')} (${placed.length - fixes})`]] as const).map(([key, text]) => (
                 <button key={key} type="button" aria-pressed={filter === key} onClick={() => { setFilter(key); setActive(null); }}>{text}</button>
               ))}
             </div>
           ) : null}
         </>
       ) : (
-        <p className="st-legacy">This feedback was made before colour highlights were added, so the essay is shown without them.</p>
+        <p className="st-legacy">{t('This feedback was made before colour highlights were added, so the essay is shown without them.')}</p>
       )}
 
-      <p className="st-text we-text">
+      <p className="st-text we-text" {...ENGLISH_CONTENT}>
         {essay.trim() ? segments.map((seg, k) => seg.h >= 0 && shown(seg.h) ? (
           <mark
             key={k}
@@ -104,38 +110,38 @@ export default function WritingEssayHighlights({ essay, highlights: raw, taskNum
             {seg.text}
             <sup className="st-tag" aria-hidden="true">{shortOf[highlights[seg.h].criterion]}{number.get(seg.h)}</sup>
           </mark>
-        ) : <span key={k}>{seg.text}</span>) : <span className="st-empty">No writing was received.</span>}
+        ) : <span key={k}>{seg.text}</span>) : <span className="st-empty">{t('No writing was received.')}</span>}
       </p>
 
       {activeNote ? (
         <div className={`st-callout st-c-${activeNote.criterion}`} role="status">
-          <strong>{activeNote.kind === 'fix' ? 'To improve' : 'Done well'} · {labelOf[activeNote.criterion]}</strong>
+          <strong>{t(activeNote.kind === 'fix' ? 'To improve' : 'Done well')} · <span {...ENGLISH_CONTENT}>{labelOf[activeNote.criterion]}</span></strong>
           {activeNote.correction ? (
-            <span className="we-fix"><s>{activeNote.quote}</s> <span aria-hidden="true">→</span><span className="st-sr"> write instead </span> <b>{activeNote.correction}</b></span>
+            <span className="we-fix" {...ENGLISH_CONTENT}><s>{activeNote.quote}</s> <span aria-hidden="true">→</span><span className="st-sr"> {t('write instead')} </span> <b>{activeNote.correction}</b></span>
           ) : null}
-          <span>{activeNote.note}</span>
+          <span {...ENGLISH_CONTENT}>{activeNote.note}</span>
         </div>
-      ) : placed.length ? <p className="st-hint">Tap a highlighted phrase to see the note{fixes ? ' and the correction' : ''}.</p> : null}
+      ) : placed.length ? <p className="st-hint">{t(fixes ? 'Tap a highlighted phrase to see the note and the correction.' : 'Tap a highlighted phrase to see the note.')}</p> : null}
 
       {placed.length ? (
-        <ol className="st-notes" aria-label="Highlight notes">
+        <ol className="st-notes" aria-label={t('Highlight notes')}>
           {order.filter(shown).map(i => {
             const hl = highlights[i];
             return (
               <li key={i} className={`st-note st-c-${hl.criterion}`}>
-                <span className="st-note-tag">{shortOf[hl.criterion]}{number.get(i)}</span>
-                <span className={`st-kind st-kind--${hl.kind}`}>{hl.kind === 'fix' ? '✎ To improve' : '✓ Done well'}</span>
+                <span className="st-note-tag" translate="no">{shortOf[hl.criterion]}{number.get(i)}</span>
+                <span className={`st-kind st-kind--${hl.kind}`}><span aria-hidden="true">{hl.kind === 'fix' ? '✎ ' : '✓ '}</span>{t(hl.kind === 'fix' ? 'To improve' : 'Done well')}</span>
                 {audience === 'teacher' ? <span className="st-note-crit">{labelOf[hl.criterion]}</span> : null}
                 {hl.correction ? (
-                  <span className="we-fix"><s>{hl.quote}</s> <span aria-hidden="true">→</span><span className="st-sr"> write instead </span> <b>{hl.correction}</b></span>
-                ) : <q>{hl.quote}</q>}
-                <span className="st-note-text">{hl.note}</span>
+                  <span className="we-fix" {...ENGLISH_CONTENT}><s>{hl.quote}</s> <span aria-hidden="true">→</span><span className="st-sr"> {t('write instead')} </span> <b>{hl.correction}</b></span>
+                ) : <q {...ENGLISH_CONTENT}>{hl.quote}</q>}
+                <span className="st-note-text" {...ENGLISH_CONTENT}>{hl.note}</span>
               </li>
             );
           })}
         </ol>
-      ) : annotated ? <p className="st-muted">No highlights were found for this essay.</p> : null}
-      {annotated && placed.length ? <p className="st-fine">Highlights and corrections are AI practice feedback{audience === 'teacher' ? '. Check them before you confirm.' : '.'}</p> : null}
+      ) : annotated ? <p className="st-muted">{t('No highlights were found for this essay.')}</p> : null}
+      {annotated && placed.length ? <p className="st-fine">{audience === 'teacher' ? 'Highlights and corrections are AI practice feedback. Check them before you confirm.' : t('Highlights and corrections are AI practice feedback.')}</p> : null}
     </section>
   );
 }

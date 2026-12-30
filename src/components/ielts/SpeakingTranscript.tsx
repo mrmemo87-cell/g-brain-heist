@@ -3,6 +3,10 @@ import { tokenAtTime, transcriptTokens } from '../../lib/speakingWordAlignment';
 import { canPlaySpeakingClip, playSpeakingClipFrom, useSpeakingClipPosition } from './SpeakingAudioDock';
 import type { PronunciationWord, SpeakingHighlight } from '../../../services/ieltsPracticeFeedback';
 import '../../styles/ielts-speaking-transcript.css';
+import { ENGLISH_CONTENT, useIeltsLocale } from '../../i18n/ielts/IeltsLocaleContext';
+import { ieltsTranslate, type IeltsT } from '../../i18n/ielts/translate';
+// The teacher's view of this panel stays English; a learner reads it in the page language.
+const english: IeltsT = (key, params) => ieltsTranslate('en', key, params);
 
 /**
  * Colour-coded Speaking transcript (Diagnostic Bible 2.2.0 section 10.7; Visual & UX Bible 13.3, 13.9).
@@ -177,6 +181,8 @@ export default function SpeakingTranscript({ transcript, highlights: rawHighligh
     return <React.Fragment key={key}>{out}</React.Fragment>;
   };
   const annotated = rawHighlights !== undefined;
+  const locale = useIeltsLocale();
+  const t = audience === 'teacher' ? english : locale.t;
   const wordsChecked = rawWords !== undefined;
   const highlights = useMemo(() => rawHighlights ?? [], [rawHighlights]);
   const pronunciationWords = useMemo(() => rawWords ?? [], [rawWords]);
@@ -205,32 +211,32 @@ export default function SpeakingTranscript({ transcript, highlights: rawHighligh
   const startOf = new Map<Piece, number>();
   { let at = 0; for (const piece of pieces) { startOf.set(piece, at); at += piece.text.length; } }
   const renderParts = (parts: Piece[]) => parts.map((part, k) => part.p >= 0
-    ? <mark key={k} className="st-pron" title={`Pronunciation: ${pronunciationWords[part.p].tip}`}>{timedText(part.text, startOf.get(part) ?? 0, 'w')}<span className="st-sr"> (pronunciation word)</span></mark>
+    ? <mark key={k} className="st-pron" title={`Pronunciation: ${pronunciationWords[part.p].tip}`}>{timedText(part.text, startOf.get(part) ?? 0, 'w')}<span className="st-sr"> ({t('pronunciation word')})</span></mark>
     : timedText(part.text, startOf.get(part) ?? 0, k));
   const hasTeacher = groups.some(g => g.t);
 
   const activeNote = active !== null ? highlights[active] : null;
 
   return (
-    <section className="st-panel" aria-label={title ?? 'Transcript with feedback highlights'}>
+    <section className="st-panel" aria-label={title ?? t('Transcript with feedback highlights')}>
       {title ? <h3 className="st-title">{title}</h3> : null}
       {annotated ? (
-        <ul className="st-legend" aria-label="Colour key">
+        <ul className="st-legend" aria-label={t('Colour key')}>
           {counts.filter(c => c.key !== 'pronunciation' || wordsChecked).map(c => (
             <li key={c.key} className={`st-key st-c-${c.key}`}>
-              <span className="st-swatch" aria-hidden="true">{c.short}</span>{c.label}
+              <span className="st-swatch" aria-hidden="true" translate="no">{c.short}</span><span {...ENGLISH_CONTENT}>{c.label}</span>
               <span className="st-count">{c.n}</span>
             </li>
           ))}
-          {hasTeacher ? <li className="st-key st-key--teacher"><span className="st-swatch" aria-hidden="true">T</span>Teacher's questions</li> : null}
+          {hasTeacher ? <li className="st-key st-key--teacher"><span className="st-swatch" aria-hidden="true" translate="no">T</span>{t('Teacher’s questions')}</li> : null}
         </ul>
       ) : (
-        <p className="st-legacy">This feedback was made before colour highlights were added, so the transcript is shown without them.</p>
+        <p className="st-legacy">{t('This feedback was made before colour highlights were added, so the transcript is shown without them.')}</p>
       )}
 
-      {times ? <p className="st-hint st-hint--sync">The word being spoken is marked while the recording plays. Tap any word to play from there.</p> : null}
+      {times ? <p className="st-hint st-hint--sync">{t('The word being spoken is marked while the recording plays. Tap any word to play from there.')}</p> : null}
       <div className="st-text-wrap" ref={wrap}>
-      <p className="st-text">
+      <p className="st-text" {...ENGLISH_CONTENT}>
         {transcript.trim() ? groups.map((g, gi) => g.t ? (
           <span key={gi} className="st-teacher"><span className="st-teacher-tag" aria-hidden="true">T</span><span className="st-sr">Teacher: </span>{g.parts.map((p, k) => timedText(p.text, startOf.get(p) ?? 0, k))}</span>
         ) : g.h >= 0 ? (
@@ -247,40 +253,40 @@ export default function SpeakingTranscript({ transcript, highlights: rawHighligh
             {renderParts(g.parts)}
             <sup className="st-tag" aria-hidden="true">{shortOf[highlights[g.h].criterion]}{number.get(g.h)}</sup>
           </mark>
-        ) : <React.Fragment key={gi}>{renderParts(g.parts)}</React.Fragment>) : <span className="st-empty">No words were heard in this recording.</span>}
+        ) : <React.Fragment key={gi}>{renderParts(g.parts)}</React.Fragment>) : <span className="st-empty">{t('No words were heard in this recording.')}</span>}
       </p>
       {ask && times && clipId && times[ask.index] !== null ? (
-        <div className="st-playfrom" role="dialog" aria-label="Play from this word" style={{ top: ask.top, left: ask.left }}>
-          <span>Play from here? <b>{clock(times[ask.index] as number)}</b></span>
+        <div className="st-playfrom" role="dialog" aria-label={t('Play from this word')} style={{ top: ask.top, left: ask.left }}>
+          <span>{t('Play from here?')} <b dir="ltr">{clock(times[ask.index] as number)}</b></span>
           <button
             type="button"
             className="st-playfrom-go"
             autoFocus
             onClick={() => { playSpeakingClipFrom(clipId, Math.max(0, (times[ask.index] as number) - 0.2)); setAsk(null); }}
-          >▶ Play</button>
-          <button type="button" className="st-playfrom-no" onClick={() => setAsk(null)}>Cancel</button>
+          ><span aria-hidden="true">▶</span> {t('Play')}</button>
+          <button type="button" className="st-playfrom-no" onClick={() => setAsk(null)}>{t('Cancel')}</button>
         </div>
       ) : null}
       </div>
 
       {activeNote ? (
         <div className={`st-callout st-c-${activeNote.criterion}`} role="status">
-          <strong>{activeNote.kind === 'fix' ? 'To improve' : 'Done well'} · {labelOf[activeNote.criterion]}</strong>
-          <span>“{activeNote.quote}” — {activeNote.note}</span>
+          <strong>{t(activeNote.kind === 'fix' ? 'To improve' : 'Done well')} · <span {...ENGLISH_CONTENT}>{labelOf[activeNote.criterion]}</span></strong>
+          <span {...ENGLISH_CONTENT}>“{activeNote.quote}” — {activeNote.note}</span>
         </div>
-      ) : placed.length ? <p className="st-hint">Tap a highlighted phrase to see the note.</p> : null}
+      ) : placed.length ? <p className="st-hint">{t('Tap a highlighted phrase to see the note.')}</p> : null}
 
       {placed.length ? (
-        <ol className="st-notes" aria-label="Highlight notes">
+        <ol className="st-notes" aria-label={t('Highlight notes')}>
           {order.map(i => {
             const hl = highlights[i];
             return (
               <li key={i} className={`st-note st-c-${hl.criterion}`}>
-                <span className="st-note-tag">{shortOf[hl.criterion]}{number.get(i)}</span>
-                <span className={`st-kind st-kind--${hl.kind}`}>{hl.kind === 'fix' ? '✎ To improve' : '✓ Done well'}</span>
+                <span className="st-note-tag" translate="no">{shortOf[hl.criterion]}{number.get(i)}</span>
+                <span className={`st-kind st-kind--${hl.kind}`}><span aria-hidden="true">{hl.kind === 'fix' ? '✎ ' : '✓ '}</span>{t(hl.kind === 'fix' ? 'To improve' : 'Done well')}</span>
                 {audience === 'teacher' ? <span className="st-note-crit">{labelOf[hl.criterion]}</span> : null}
-                <q>{hl.quote}</q>
-                <span className="st-note-text">{hl.note}</span>
+                <q {...ENGLISH_CONTENT}>{hl.quote}</q>
+                <span className="st-note-text" {...ENGLISH_CONTENT}>{hl.note}</span>
               </li>
             );
           })}
@@ -288,18 +294,18 @@ export default function SpeakingTranscript({ transcript, highlights: rawHighligh
       ) : null}
 
       <div className="st-pron-block">
-        <h4>Pronunciation corrections</h4>
+        <h4>{t('Pronunciation corrections')}</h4>
         {!wordsChecked ? (
-          <p className="st-muted">Word-by-word pronunciation was not checked for this recording.</p>
+          <p className="st-muted">{t('Word-by-word pronunciation was not checked for this recording.')}</p>
         ) : !pronunciationAssessed ? (
-          <p className="st-muted">Pronunciation was not assessed for this recording, so no word corrections are shown.</p>
+          <p className="st-muted">{t('Pronunciation was not assessed for this recording, so no word corrections are shown.')}</p>
         ) : pronunciationWords.length === 0 ? (
-          <p className="st-muted st-good">No individual words were clearly mispronounced in this recording.</p>
+          <p className="st-muted st-good">{t('No individual words were clearly mispronounced in this recording.')}</p>
         ) : (
           <>
             <ul className="st-words">
               {pronunciationWords.map(w => (
-                <li key={w.word} className="st-word">
+                <li key={w.word} className="st-word" {...ENGLISH_CONTENT}>
                   <div className="st-word-head">
                     <b>{w.word}</b>
                     {w.ipa ? <span className="st-ipa" lang="en-fonipa" aria-label={`Phonetic transcription ${w.ipa}`}>/{w.ipa}/</span> : <span className="st-ipa st-muted">no dictionary entry</span>}
@@ -313,7 +319,7 @@ export default function SpeakingTranscript({ transcript, highlights: rawHighligh
                 </li>
               ))}
             </ul>
-            <p className="st-fine">Phonetic spelling from the CMU Pronouncing Dictionary (American English). ▶ uses your device's voice.</p>
+            <p className="st-fine">{t('Phonetic spelling from the CMU Pronouncing Dictionary (American English). ▶ uses your device’s voice.')}</p>
           </>
         )}
       </div>

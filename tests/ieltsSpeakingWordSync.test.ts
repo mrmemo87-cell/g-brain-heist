@@ -98,7 +98,7 @@ test('word times are private, service-written and readable only with the transcr
 });
 
 test('transcript marks the spoken word and asks before playing from a word', () => {
-  assert.match(transcriptView, /Play from here\? <b>\{clock\(times\[ask\.index\] as number\)\}<\/b>/);
+  assert.match(transcriptView, /\{t\('Play from here\?'\)\} <b dir="ltr">\{clock\(times\[ask\.index\] as number\)\}<\/b>/);
   assert.match(transcriptView, /playSpeakingClipFrom\(clipId, Math\.max\(0, \(times\[ask\.index\] as number\) - 0\.2\)\)/);
   assert.match(transcriptView, /index === nowIndex \? ' is-now' : ''/);
   assert.match(transcriptView, /wordTimes\.length === tokens\.length && wordTimes\.some/);
@@ -106,6 +106,6 @@ test('transcript marks the spoken word and asks before playing from a word', () 
   assert.match(insights, /alignWordTimes\(transcriptTokens\(a\.transcript\), words\)/);
   assert.match(insights, /It runs one extra transcription for each recording\./);
   assert.match(dock, /export function playSpeakingClipFrom/);
-  assert.match(visualBible, /\*\*Version:\*\* 1\.42\.1/);
+  assert.match(visualBible, /\*\*Version:\*\* 1\.42\.2/);
   assert.match(visualBible, /Words in time with the audio \(1\.14\.0/);
 });

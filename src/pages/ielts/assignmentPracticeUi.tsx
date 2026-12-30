@@ -55,7 +55,7 @@ export const AssignmentProgressBar = ({ summary, label, style, testId }: Assignm
   <div style={style} data-testid={testId}>
     <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', marginBottom: '0.4rem', fontSize: '0.875rem', fontWeight: 700 }}>
       <span>{label ?? `${summary.completedCount} of ${summary.totalCount} completed`}</span>
-      <span>{summary.percentage}%</span>
+      <span dir="ltr">{summary.percentage}%</span>
     </div>
     <div
       data-testid={testId ? `${testId}-bar` : undefined}
@@ -76,14 +76,15 @@ export type AssignmentItemStatus = 'assigned' | 'in_progress' | 'completed';
 const itemBadgeStyles: Record<AssignmentItemStatus, { label: string; background: string; border: string; color: string }> = {
   assigned: { label: 'Assigned', background: '#f8fafc', border: '#cbd5e1', color: '#475569' },
   in_progress: { label: 'In progress', background: '#eff6ff', border: '#93c5fd', color: '#1d4ed8' },
-  completed: { label: '✓ Completed', background: '#dcfce7', border: '#86efac', color: '#166534' },
+  completed: { label: 'Completed', background: '#dcfce7', border: '#86efac', color: '#166534' },
 };
 
 export const AssignmentItemStatusBadge = ({ status }: { status: AssignmentItemStatus }) => {
+  const { known } = useIeltsLocale();
   const badge = itemBadgeStyles[status];
   return (
     <span style={{ backgroundColor: badge.background, border: `1px solid ${badge.border}`, color: badge.color, borderRadius: '9999px', padding: '0.3rem 0.65rem', fontSize: '0.75rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
-      {badge.label}
+      {status === 'completed' && <span aria-hidden="true">✓ </span>}{known(badge.label)}
     </span>
   );
 };

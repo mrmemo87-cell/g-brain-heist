@@ -1,7 +1,7 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.42.1
+**Version:** 1.42.2
 **Effective date:** 2026-12-29\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
@@ -439,6 +439,18 @@ Owner request after a worst-behaviour test of the Speaking practice mock (2026-1
 ### 14.40 Revision record — 1.27.2 (2026-12-10)
 
 Owner question about one student's progress page (2026-12-09), findings confirmed the same day. Section 13.17 student view: mock sections join the Listening and Reading cards, one paper sitting is one column, and the two counters are reworded (Diagnostic Bible 2.8.4 section 15.1A). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
+### 14.63 Revision record — 1.42.2 (2026-12-30)
+
+Languages, step 4d: Assignments and the teacher-checked result page follow the page language (English, Russian, Arabic). No layout was redesigned.
+
+- **Assignments.** Header, groups, set status, due date in the page language, counts as "label: number", task status, every action and every message. The set title, the teacher's description, task titles and material codes stay English and are marked as English. A set that is open shows the teacher's description in full; it is shortened to two lines only while the set is folded.
+- **Teacher-checked result (Writing and Speaking).** Band labels, chips, section titles and the four feedback headings are translated; criterion names and their short codes, the essay, the transcript, quotes, corrections, notes and everything the teacher wrote stay English and are marked as English. The page frame is full width on phones. A result that fails to open says so in the page language instead of showing a server message. The fine print about AI highlights is shown once, not twice.
+- **Transcript and essay highlight panels.** Their labels follow the page language for a learner and stay English for a teacher (the panel is told its audience). Inside the practice feedback card the panels were wrapped as English as a whole; that wrapper is removed so the labels follow the language and only the material is marked as English.
+- **Work cards.** A label ending in an arrow gets a drawn arrow that is mirrored on an Arabic page. A teacher's note inside a card is marked as English.
+- **Speaking practice mock group** on Assignments: translated.
+- **Checked before approval was asked:** 19 states (Assignments folded, every group open, a set with all four skills in mixed states, a closed set, a new set, an empty set, a finished set, the mock group, a set opened from Home, details failing to load, no sets, the list failing to load; results for Writing with highlights and an open note, Writing without AI feedback, Speaking with transcript and a pronunciation word, Speaking without, a review still in progress, a result failing to load) in three languages at 390 px and 1366 px, with no findings; the practice feedback card was swept again in Russian and Arabic.
+- **Not translated yet:** Targeted, the Speaking interview page, the Speaking practice mock, the monthly report view and the exam room. The language choice stays closed.
 
 ### 14.62 Revision record — 1.42.1 (2026-12-30)
 
