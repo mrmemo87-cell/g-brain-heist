@@ -1,7 +1,7 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.41.0
+**Version:** 1.41.1
 **Effective date:** 2026-12-29\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
@@ -439,6 +439,16 @@ Owner request after a worst-behaviour test of the Speaking practice mock (2026-1
 ### 14.40 Revision record — 1.27.2 (2026-12-10)
 
 Owner question about one student's progress page (2026-12-09), findings confirmed the same day. Section 13.17 student view: mock sections join the Listening and Reading cards, one paper sitting is one column, and the two counters are reworded (Diagnostic Bible 2.8.4 section 15.1A). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
+### 14.60 Revision record — 1.41.1 (2026-12-30)
+
+Languages, step 4a: four more learner pages follow the page language (English, Russian, Arabic). No layout was redesigned.
+
+- **Pages:** the course unit (lesson cards, practice list, the cleared screen, the locked screen, the Prime offer after the free unit), the vocabulary step (before and after marking), the weekly league (with last week's result) and the list of mock tests.
+- **What stays English:** everything that is course or test material, marked as English: lesson text, examples, tips, task and step titles, instructions, passages, questions, options, accepted answers and explanations. Skill names stay English. The mock test itself (the timed screens and its result) is not translated: it copies the computer-delivered test, which is in English.
+- **Small changes made on the way:** the league shows places 1 to 3 as numbers, not medal emoji; arrows that mean "go" are mirrored in Arabic; the back links under a unit are 44 px targets; "stop" and "route" wording on the unit page now says "unit" and "course", matching the Course page since 1.40.0; service error text is replaced by a translated sentence.
+- **Checked before approval was asked:** 20 states of the four pages (each kind of lesson card, practice, cleared, cleared free with the Prime offer, locked by order, locked by plan, a vocabulary lesson in progress and cleared, a step before answering, with an answer picked and after marking, the league board, last week's result and the not-yet-joined league, a full and an empty mock list) in three languages at 390 px and 1366 px, with the automatic screen checks of 14.58. The check now ignores items inside a strip that is meant to scroll sideways (the league ladder).
+- **Not translated yet:** Journey, the start page for guests, the starting checks and their results, the growth page, Assignments, Targeted, review results, the Speaking practice mock and the exam room. The language choice stays closed.
 
 ### 14.59 Revision record — 1.41.0 (2026-12-30)
 

@@ -69,7 +69,6 @@
 .icr-more:empty { display: none; }
 
 [data-ielts-language="ar"] .icr-steps li { padding: .25rem .3rem .25rem .65rem; }
-[data-ielts-language="ar"] .ielts-go { display: inline-block; transform: scaleX(-1); }
 
 @media (max-width: 380px) { .icr-unit-body { padding-inline-start: .9rem; } }
 @media (prefers-reduced-motion: reduce) { .icr-skeleton, .icr-bar span, .icr-chevron { animation: none; transition: none; } }

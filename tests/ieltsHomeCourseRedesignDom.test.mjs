@@ -81,3 +81,17 @@ test('every next step carries its sentences for the catalogue',()=>{
  assert.ok(texts.length>=40,String(texts.length));for(const k of new Set(texts))assert.ok(has(k),'next step sentence not in the catalogue: '+k);
  for(const k of ['Was due {day}','Due today','Due tomorrow','Due {day}','Why this task','Teacher’s note','More below: {n}'])assert.ok(has(k),k);
 });
+
+// Languages, step 4a (IELTS Visual & UX Bible 1.41.1, record 14.60).
+test('course unit, vocabulary step, league and mock list follow the page language; material stays English',()=>{
+ const pages={'src/pages/ielts/IeltsCourseUnit.tsx':'IeltsCourseUnit','src/pages/ielts/IeltsCourseVocabStep.tsx':'IeltsCourseVocabStep','src/pages/ielts/IeltsCourseLeague.tsx':'IeltsCourseLeague','src/pages/ielts/IeltsMockHome.tsx':'IeltsMockHome'};
+ for(const [f,name] of Object.entries(pages)){const src=read(f);assert.match(src,new RegExp('export default withIeltsLocale\\('+name+'\\)'),f);
+  for(const line of src.split('\n')){if(!/\bt\(/.test(line))continue;
+   for(const m of line.matchAll(/\bt\((?:[a-zA-Z.! ?=()&|<>0-9_]*\? )?'((?:[^'\\]|\\.)*)'|\bt\("((?:[^"\\]|\\.)*)"/g)){const v=(m[1]??m[2]).replace(/\\'/g,"'");assert.ok(has(v),`${f}: not in the catalogue: ${v}`);}}}
+ const unit=read('src/pages/ielts/IeltsCourseUnit.tsx');
+ assert.match(unit,/<div className="ic-material" \{\.\.\.ENGLISH_CONTENT\}>/);assert.match(unit,/<ul className="ic-tips" \{\.\.\.ENGLISH_CONTENT\}>/);
+ const step=read('src/pages/ielts/IeltsCourseVocabStep.tsx');
+ for(const piece of ['{q.prompt}','{result.explanations[q.id]}','{learnerInstructions(step.instructions)}'])assert.ok(step.includes('{...ENGLISH_CONTENT}>'+piece),piece);
+ assert.doesNotMatch(read('src/pages/ielts/IeltsCourseLeague.tsx'),/🥇|🥈|🥉/);
+ assert.doesNotMatch(read('src/pages/ielts/IeltsMockTest.tsx'),/withIeltsLocale/,'the mock test copies the computer-delivered test and stays English');
+});

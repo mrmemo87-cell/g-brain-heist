@@ -68,7 +68,7 @@ test('a vocabulary step teaches first, marks instantly, explains every answer an
   assert.match(text(),/paraphrase decides the answer/);
   assert.match(text(),/The passage: Repair cafés/);
   assert.doesNotMatch(text(),/teacher/i,'self-paced learners are never told to contact a teacher');
-  assert.match(text(),/step 6 of 6 · mixed check/);
+  assert.match(text(),/Step 6 of 6 · mixed check/);
   const submit=()=>[...m.w.document.querySelectorAll('button')].find(b=>/Check my answers/.test(b.textContent));
   assert.ok(submit().disabled,'nothing to check before answering');
   [...m.w.document.querySelectorAll('.iv-option')].find(b=>b.textContent==='FALSE').click();

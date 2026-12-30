@@ -68,7 +68,7 @@ test('finishing a step shows the XP earned and celebrates the streak once a day'
   await m.wait(()=>check()&&!check().disabled);
   check().click();
   await m.wait(()=>m.w.document.querySelector('.iv-xp'));
-  assert.match(m.w.document.querySelector('.iv-xp').textContent,/\+15 XP · 🔥 5/);
+  assert.match(m.w.document.querySelector('.iv-xp').textContent,/\+15 XP · Streak: 5/);
   await m.wait(()=>m.w.document.querySelector('.ih-celebrate'));
   assert.match(m.w.document.querySelector('.ih-celebrate').textContent,/Streak extended!/);
   assert.match(m.w.document.querySelector('.ih-celebrate').textContent,/5 days in a row/);
@@ -95,7 +95,7 @@ test('the weekly league shows the ladder, both zones, the learner and last week\
   m.w.localStorage.clear();
   await m.wait(()=>m.w.document.querySelector('.lg-result'));
   assert.match(m.w.document.querySelector('.lg-result').textContent,/Promoted to Silver!/);
-  assert.match(m.w.document.querySelector('.lg-result').textContent,/#2 with 210 XP/);
+  assert.match(m.w.document.querySelector('.lg-result').textContent,/place 2 with 210 XP/);
   m.w.document.querySelector('.lg-result button').click();
   await m.wait(()=>!m.w.document.querySelector('.lg-result'));
   assert.equal(m.w.localStorage.getItem('bh_ielts_league_result_seen_v1'),'2026-10-26','shown once per week');
@@ -104,7 +104,7 @@ test('the weekly league shows the ladder, both zones, the learner and last week\
   assert.match(m.w.document.querySelector('.lg-zone--up').textContent,/Promotion zone/);
   assert.match(m.w.document.querySelector('.lg-zone--down').textContent,/Demotion zone/);
   assert.equal(m.w.document.querySelectorAll('.lg-row.is-down').length,5);
-  assert.match(m.w.document.querySelector('.lg-hero').textContent,/Top 5 move up to Gold/);
+  assert.match(m.w.document.querySelector('.lg-hero').textContent,/The top 5 move up to Gold/);
   assert.equal(m.w.document.querySelectorAll('.lg-rung').length,8);
   assert.match(m.w.document.body.textContent,/first name and initial/);
   assert.deepEqual(m.errors,[]);

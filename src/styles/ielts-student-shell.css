@@ -270,3 +270,6 @@
 [data-ielts-language="ar"] .isn-indicator { left: auto; right: .3rem; transform: translateX(calc(var(--isn-i, 0) * -100%)); }
 [data-ielts-language="ar"] .isn-eyebrow { letter-spacing: 0; }
 .isn-brand { direction: ltr; }
+
+/* An arrow that means "go" points the reading way on Arabic pages. */
+[data-ielts-language="ar"] .ielts-go { display: inline-block; transform: scaleX(-1); }
