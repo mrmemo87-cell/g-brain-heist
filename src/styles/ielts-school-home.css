@@ -1,0 +1,71 @@
+/* Home for a learner with a school IELTS teacher (IELTS Visual & UX Bible 14.59). Mobile-first. Class prefix: ish-. */
+.ish-page { display: grid; gap: .9rem; max-width: 720px; width: 100%; margin: 0 auto; }
+.ish-next { display: grid; gap: .65rem; padding: 1.1rem; border: 2px solid #1746b0; border-radius: 22px; background: #fff; }
+.ish-next--waiting, .ish-next--done { border-color: #cbd5e1; }
+.ish-next--feedback { border-color: #b36b00; }
+.ish-eyebrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem .6rem; font-size: .78rem; font-weight: 700; color: #1746b0; }
+.ish-next--feedback .ish-eyebrow { color: #8a4b00; }
+.ish-next--waiting .ish-eyebrow, .ish-next--done .ish-eyebrow { color: #475569; }
+.ish-due { padding: .2rem .55rem; border-radius: 8px; background: #fdecc8; color: #7a4300; font-size: .74rem; font-weight: 700; }
+.ish-due.is-late { background: #fee2e2; color: #991b1b; }
+.ish-next h1 { font-size: 1.3rem; line-height: 1.25; overflow-wrap: anywhere; }
+.ish-detail { font-size: .9rem; line-height: 1.5; color: #475569; }
+.ish-go { box-sizing: border-box; width: 100%; border: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 54px; padding: .6rem 1rem; border-radius: 16px; background: #1746b0; color: #fff; font: 700 1.05rem/1.2 var(--bh-ielts-font-body); text-decoration: none; }
+.ish-go:active { transform: translateY(1px); }
+.ish-next--feedback .ish-go { background: #8a4b00; }
+.ish-next--waiting .ish-go, .ish-next--done .ish-go { background: #fff; color: #1746b0; border: 2px solid #1746b0; }
+/* The app's Link is a button in some builds: both are styled. */
+.ish-more { font-size: .82rem; color: #475569; text-align: center; }
+.ish-next--loading span { height: 18px; border-radius: 9px; background: #e2e8f0; }
+.ish-next--loading { border-color: #e2e8f0; }
+.ish-next--loading span:nth-child(2) { height: 28px; width: 80%; }
+.ish-next--loading span:nth-child(3) { height: 54px; border-radius: 16px; }
+
+.ish-alert { display: grid; gap: .5rem; justify-items: start; padding: .9rem 1rem; border: 1px solid #fecaca; border-radius: 16px; background: #fff; color: #991b1b; font-size: .9rem; }
+.ish-alert button, .ish-foot button { min-height: 44px; padding: 0 .2rem; border: 0; background: transparent; color: #1746b0; font: 700 .9rem/1.2 var(--bh-ielts-font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.ish-foot { text-align: center; }
+
+.ish-group { border: 1px solid #dbe3f0; border-radius: 20px; background: #fff; overflow: hidden; }
+.ish-group h2 { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .8rem 1rem .5rem; font-size: .95rem; line-height: 1.3; }
+.ish-group h2 b { flex: none; display: grid; place-items: center; min-width: 26px; height: 26px; padding: 0 .4rem; border-radius: 13px; background: #1746b0; color: #fff; font-size: .8rem; }
+.ish-group--feedback h2 b { background: #b36b00; }
+.ish-group--going h2 b { background: #475569; }
+.ish-group ul { list-style: none; padding: 0; }
+.ish-group li { border-top: 1px solid #eef2f9; }
+.ish-row { box-sizing: border-box; width: 100%; border: 0; background: transparent; font: inherit; cursor: pointer; text-align: start; display: flex; align-items: center; gap: .75rem; min-height: 60px; padding: .55rem 1rem; color: #0f172a; text-decoration: none; }
+.ish-row-icon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: #e8eefc; color: #1746b0; }
+.ish-row-icon svg { width: 20px; height: 20px; }
+.ish-row-text { flex: 1; min-width: 0; display: grid; gap: .1rem; }
+.ish-row-text b { font-size: .95rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.ish-row-text small { font-size: .8rem; line-height: 1.4; color: #475569; }
+.ish-late { color: #991b1b; font-weight: 700; }
+.ish-arrow { flex: none; }
+.ish-chevron { color: #475569; }
+
+.ish-note { box-sizing: border-box; width: 100%; font: inherit; cursor: pointer; text-align: start; display: flex; align-items: center; gap: .75rem; min-height: 60px; padding: .75rem 1rem; border: 1px solid #dbe3f0; border-radius: 18px; background: #fff; color: #0f172a; text-decoration: none; }
+.ish-note--locked { border-style: dashed; border-color: #94a3b8; background: #f8fafc; }
+.ish-note-icon { flex: none; color: #1746b0; }
+.ish-note--locked .ish-note-icon { color: #475569; }
+.ish-note-text { flex: 1; min-width: 0; display: grid; gap: .2rem; }
+.ish-note-text b { font-size: .92rem; font-weight: 700; line-height: 1.3; }
+.ish-note-text small { font-size: .8rem; line-height: 1.4; color: #475569; }
+.ish-segments { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: .2rem; }
+.ish-segments i { height: 6px; border-radius: 3px; background: #e2e8f0; }
+.ish-segments i.is-done { background: #1f8a5b; }
+
+.ish-course { display: grid; gap: .5rem; padding: .9rem 1rem; border-radius: 20px; background: #e8eefc; color: #1e3a8a; }
+.ish-course-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .2rem .75rem; }
+.ish-course-head b { font-size: .98rem; }
+.ish-course-head > :is(a, button) { border: 0; background: transparent; padding: 0; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; min-height: 44px; color: #1746b0; font-size: .85rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.ish-course-next { font-size: .88rem; line-height: 1.45; }
+.ish-course-next span { display: block; font-weight: 600; }
+.ish-bar { height: 8px; border-radius: 4px; background: #c9d6f5; overflow: hidden; }
+.ish-bar span { display: block; height: 100%; border-radius: 4px; background: #1f8a5b; }
+.ish-waiting { padding: .7rem 1rem; border-radius: 14px; background: #f1f5f9; color: #334155; font-size: .88rem; text-align: center; }
+
+[data-ielts-language="ar"] .ish-arrow { transform: scaleX(-1); }
+[data-ielts-language="ar"] .ish-page :is(h1, b, span)[lang="en"] { display: block; text-align: right; }
+.ish-why { font-size: .88rem; color: #334155; }
+.ish-why summary { display: inline-flex; align-items: center; min-height: 44px; color: #1746b0; font-weight: 700; cursor: pointer; }
+.ish-why p { padding: .6rem .8rem; border-radius: 12px; background: #f1f5f9; line-height: 1.5; }
+[data-ielts-language="ar"] .ish-why p[lang="en"] { text-align: right; }

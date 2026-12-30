@@ -48,7 +48,7 @@ test('text that arrives in English from the services is in the catalogue',()=>{
 });
 
 test('every sentence these pages ask for exists in the catalogue',()=>{
- for(const f of ['src/components/ielts/student/IeltsToday.tsx','src/pages/ielts/IeltsCoursePath.tsx','src/components/ielts/IeltsCourseHabit.tsx','src/components/ielts/IeltsExamPlan.tsx','src/components/ielts/IeltsSeatRequest.tsx','src/components/ielts/student/IeltsHomeSpeakingMock.tsx']){
+ for(const f of ['src/components/ielts/student/IeltsStudentHome.tsx','src/components/ielts/student/IeltsToday.tsx','src/pages/ielts/IeltsCoursePath.tsx','src/components/ielts/IeltsCourseHabit.tsx','src/components/ielts/IeltsExamPlan.tsx','src/components/ielts/IeltsSeatRequest.tsx','src/components/ielts/student/IeltsHomeSpeakingMock.tsx']){
   for(const line of read(f).split('\n')){if(!/\bt\(|plain:|named:|trackName|STATE = /.test(line))continue;
    for(const m of line.matchAll(/'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"/g)){const v=(m[1]??m[2]??'').replace(/\\'/g,"'");
     if(!/[A-Za-z]{2}/.test(v)||(!/[A-Z]/.test(v)&&!/ /.test(v)))continue; if(/^[a-z-]+( [a-z-]+)*$/.test(v)&&!has(v))continue; if(/^(M\d|ic-|ih-|ep-|icr-|ity-)|\/|^\$\{|^\. $/.test(v))continue;
@@ -58,4 +58,26 @@ test('every sentence these pages ask for exists in the catalogue',()=>{
 test('counts are written as label and number, so no plural forms are needed',()=>{
  for(const k of ['Units done: {done} of {total}','Lessons done: {done} of {total}','Done: {done} of {total}','Days to your test: {n}'])assert.ok(has(k),k);
  assert.doesNotMatch(messages,/"\{n\} (units|lessons|tasks|steps) /,'a count before a noun needs plural forms');
+});
+
+// The school learner's Home (IELTS Visual & UX Bible 1.41.0, record 14.59).
+test('the school learner\'s Home: streak card, one next step, short rows, in the page language',()=>{
+ const home=read('src/components/ielts/student/IeltsStudentHome.tsx');
+ assert.match(read('src/pages/ielts/IeltsHome.tsx'),/return <IeltsStudentHomePage key=\{authUserId \+ '-home'\} \/>/);
+ assert.match(home,/export const IeltsStudentHomePage = withIeltsLocale\(function IeltsStudentHomePage\(\) \{\s*return <IeltsStudentShell active="home"><IeltsStudentHome \/><\/IeltsStudentShell>;/,'the shell is inside the language scope, so the navigation follows the language too');
+ const order=['<IeltsStreakCard habit={habit} onChange={setHabit} greeting={greeting} />','data-next-step={next.kind}','groups.map(','ish-note--locked','ish-course"','<IeltsExamCountdown','ish-waiting'].map(x=>home.indexOf(x));
+ assert.ok(order.every((n,i)=>n>0&&(i===0||n>order[i-1])),'order: '+order);
+ assert.match(home,/const rest = \(rows: WorkRow\[\]\) => rows\.filter\(\(row\) => row\.to !== next\?\.to\)/,'the next step is not repeated in the lists');
+ assert.match(home,/pickIeltsNextStep\(\{\s*goingMocks, goingTasks, goingSets, targetedFeedback, practiceFeedback, newMocks, newSets, newTasks,\s*openCheck, lockedByChecks: work\.waiting, course, waitingReview: waiting\.length,/,'the step is still chosen from the learner\'s real work');
+ assert.match(home,/Math\.round\(\(startOfDay\(date\) - startOfDay\(new Date\(\)\)\) \/ 86400000\)/,'due dates count whole calendar days');
+ assert.doesNotMatch(home.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm,''),/\p{Extended_Pictographic}|→/u,'no emoji, drawn arrows');
+ assert.doesNotMatch(home,/isn-stat|isn-summary|isn-caught-up|IeltsCourseEntryCard/);
+});
+test('every next step carries its sentences for the catalogue',()=>{
+ const src=read('src/components/ielts/student/ieltsNextStep.ts');
+ const returns=src.slice(src.indexOf('export function pickIeltsNextStep'),src.indexOf('/** The lists the chooser reads')).split('\n').filter(l=>/kind: '/.test(l));
+ assert.ok(returns.length>=12);
+ const texts=[...src.matchAll(/(?:eyebrow|title|detail|label): \[(?:started \? )?'([^']+)'(?: : '([^']+)')?/g)].flatMap(m=>[m[1],m[2]]).filter(Boolean);
+ assert.ok(texts.length>=40,String(texts.length));for(const k of new Set(texts))assert.ok(has(k),'next step sentence not in the catalogue: '+k);
+ for(const k of ['Was due {day}','Due today','Due tomorrow','Due {day}','Why this task','Teacher’s note','More below: {n}'])assert.ok(has(k),k);
 });

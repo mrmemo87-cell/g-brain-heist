@@ -1,7 +1,7 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.40.0
+**Version:** 1.41.0
 **Effective date:** 2026-12-29\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
@@ -391,7 +391,7 @@ Every rule below applies to both kinds unless it names one. A first sitting read
 
 ### 13.19 Tasks Brains Heist chose (Diagnostic Bible section 15H) — v1.28.2
 
-- **Student.** A targeted task chosen by the platform uses the ordinary work card. Its kicker reads "Reading · chosen for you" (the skill, then "chosen for you") in place of "guided practice" or "targeted", and its folded note is titled **Why this task** in place of "Teacher's note". The note is the plain reason from the server, for example "Chosen from your Reading starting check: match headings to paragraphs." Nothing else on the card changes, and it sits in the same groups as other targeted work.
+- **Student.** A targeted task chosen by the platform uses the ordinary work card (on Home since 1.41.0: a short row reading "Chosen for you", and, when it is the next step, the folded **Why this task** note in the next-step card; record 14.59). Its kicker reads "Reading · chosen for you" (the skill, then "chosen for you") in place of "guided practice" or "targeted", and its folded note is titled **Why this task** in place of "Teacher's note". The note is the plain reason from the server, for example "Chosen from your Reading starting check: match headings to paragraphs." Nothing else on the card changes, and it sits in the same groups as other targeted work.
 - **Fresh check (1.28.3).** A check the platform gives after practice reads "Reading · fresh check" and its note, still titled **Why this task**, reads for example "A fresh check after your Reading practice: locate specific detail."
 - **Words.** Never weak, weakness, failing, behind, level, band, a percentage, a taxonomy code or a policy name.
 - **Inside the task.** A chosen task has no single source page, so "View the source evidence" and "Why was this set for me? See the evidence" are not shown; the reason is shown instead. A link to a page that does not exist is never drawn.
@@ -439,6 +439,18 @@ Owner request after a worst-behaviour test of the Speaking practice mock (2026-1
 ### 14.40 Revision record — 1.27.2 (2026-12-10)
 
 Owner question about one student's progress page (2026-12-09), findings confirmed the same day. Section 13.17 student view: mock sections join the Listening and Reading cards, one paper sitting is one column, and the two counters are reworded (Diagnostic Bible 2.8.4 section 15.1A). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
+### 14.59 Revision record — 1.41.0 (2026-12-30)
+
+The school learner's Home, rebuilt and translated to match the Home approved in 14.58 (owner: "Go ahead", 2026-12-30). The way the next step is chosen (Diagnostic Bible 15B.1) is unchanged.
+
+- **Order.** The same streak card as the other Home (Blaze, greeting, the streak, what today still needs, today's XP and the week; it opens the streak sheet; the owner asked for the full card in place of a one-line row, 2026-12-30), then one next-step card, then up to three short lists (Feedback to read, Pick up where you left off, New from your teacher), then the note about tasks that wait for the starting checks, the starting checks, the learner's own course, the test date if set, and the count of work the teacher is checking.
+- **The next-step card** names the step in words after "Your next step", shows a due chip when the work has a date (red when it is late), and has one button. The step shown in the card is not repeated in the lists; "More below: N" says how much else there is. When the step is a targeted task, its reason stays under "Why this task" (a task Brains Heist chose, or a fresh check) or "Teacher's note".
+- **Lists are rows, not cards.** Each row is one tap: a skill mark, the title, and one line with the kind of work and the due date. The three counters (New, Feedback, In progress), the summary sentence, the date line, the large course card and the separate "All caught up" block are gone: the next-step card says "You are up to date" or "Work your teacher is checking: N" itself.
+- **Due dates count whole calendar days** on the learner's device: work due yesterday evening reads "Was due" this morning, not "Due today".
+- **Language.** The page follows the page language (English, Russian, Arabic). Task, assignment and unit titles and the reason for a task are material or a teacher's words and stay English, marked as English. Other student pages that show the next step (Journey, Assignments) are not translated yet and keep the English step.
+- **Checked before approval was asked:** eleven states (the pilot account's own data; many pieces of work with dates, one late; a brand-new learner; tasks waiting for the checks; course as the next step; everything done; only work being checked; only feedback; a new assignment; a Speaking practice mock; the work list failing to load), plus the streak sheet and the plan sheet, in English, Russian and Arabic at 390 px and 1366 px, with the same automatic screen checks as 14.58.
+- **Not checked:** a real phone and a real school account; Russian and Arabic wording has been read by nobody but the author.
 
 ### 14.58 Revision record — 1.40.0 (2026-12-30)
 
