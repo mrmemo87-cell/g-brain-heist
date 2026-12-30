@@ -19,6 +19,7 @@ async function mount({path='/ielts',independentNav=false,failPractice=false,deny
   else if(name==='ielts_writing_attempts'||name==='ielts_speaking_attempts')result=[]; // finalized practice reviews for Home
   else if(name==='get_my_effective_entitlements')result={success:true,plan:'school',school_id:independentNav?null:'school',modules:{ielts:true},programme_catalogue:{ielts:{available:true,purchased:true,seat_allocated:true}},entitlements:{}};
   else if(name==='rpc_ielts_course_state')result={access:{full:true,reason:'school_seat'},current_unit_id:1,units_total:20,units_completed:0,units:[{id:1,position:1,title:'Welcome: how IELTS works',lesson_viewed:false,unlocked:true,tasks:[]}]};
+  else if(name==='rpc_ielts_course_habit')result={streak:2,today_done:false,longest_streak:3,freezes:0,today:'2026-12-30',today_xp:0,daily_goal_xp:20,goal_done:false,total_xp:40,next_milestone:3,week:[],time_zone:'UTC',reminders:false,badges:[],exam:{module:null,date:null,days_left:null,target:null,onboarded:false}}; // the streak row on Home
   else if(name==='rpc_ielts_extra_practice_access')result={enabled:optionalTools,resolved:true,school_id:'school',role:'student',is_staff:false,is_admin:false,can_manage:false,reason:optionalTools?'enabled':'school_setting_disabled'};
   else if(name.includes('funnel'))result=null;
   else {if(optionalTools)return new Promise(()=>{});errors.push('Unexpected request '+name);return new Response(JSON.stringify({message:'unexpected'}),{status:500,headers:{'Content-Type':'application/json'}});}
@@ -28,13 +29,13 @@ async function mount({path='/ielts',independentNav=false,failPractice=false,deny
  return{dom,w,calls,errors,wait};
 }
 test('school workspace shows direct targeted task while screeners are slow, without catalogue or billing requests',async()=>{
- const m=await mount();try{await m.wait(()=>m.w.document.body.textContent.includes('Pottery workshop'));const nav=m.w.document.querySelector('nav[aria-label="IELTS navigation"]');await m.wait(()=>nav.querySelectorAll('a').length===5);assert.deepEqual([...nav.querySelectorAll('a')].map(a=>a.getAttribute('href')),['/ielts','/ielts/course','/ielts/practice/assigned','/ielts/practice/targeted','/ielts/journey']);assert.equal(nav.querySelector('[aria-current="page"]').textContent.includes('Home'),true);assert.equal(m.calls.filter(c=>c==='rpc_ielts_learning_workspace').length,1);assert.equal(m.calls.filter(c=>c==='rpc_ielts_starting_point_summary').length,1);assert.doesNotMatch(m.calls.join(' '),/subscription|ielts_reading_sets|ielts_listening_sets|ielts_user|tier|extra_practice_(?!access)/);m.w.document.querySelector('.it-task button').click();await m.wait(()=>m.w.location.pathname.endsWith(task.id));assert.match(m.w.document.body.textContent,/Task opened/);assert.deepEqual(m.errors,[]);}finally{m.dom.window.close();}
+ const m=await mount();try{await m.wait(()=>m.w.document.body.textContent.includes('Pottery workshop'));const nav=m.w.document.querySelector('nav[aria-label="IELTS navigation"]');await m.wait(()=>nav.querySelectorAll('a').length===5);assert.deepEqual([...nav.querySelectorAll('a')].map(a=>a.getAttribute('href')),['/ielts','/ielts/course','/ielts/practice/assigned','/ielts/practice/targeted','/ielts/journey']);assert.equal(nav.querySelector('[aria-current="page"]').textContent.includes('Home'),true);assert.equal(m.calls.filter(c=>c==='rpc_ielts_learning_workspace').length,1);assert.equal(m.calls.filter(c=>c==='rpc_ielts_starting_point_summary').length,1);assert.doesNotMatch(m.calls.join(' '),/subscription|ielts_reading_sets|ielts_listening_sets|ielts_user|tier|extra_practice_(?!access)/);m.w.document.querySelector('[data-next-step] .ish-go').click();await m.wait(()=>m.w.location.pathname.endsWith(task.id));assert.match(m.w.document.body.textContent,/Task opened/);assert.deepEqual(m.errors,[]);}finally{m.dom.window.close();}
 });
 test('targeted tab opens the real assigned task list and preserves completed feedback and closed labels',async()=>{
- const m=await mount({tasks:[task,{...task,id:'second',title:'Reviewed work',status:'submitted',reviewed:true},{...task,id:'third',title:'Closed work',status:'closed'}]});try{await m.wait(()=>m.w.document.querySelector('.it-task'));m.w.document.querySelector('a[href="/ielts/practice/targeted"]').click();await m.wait(()=>m.w.location.pathname==='/ielts/practice/targeted'&&m.w.document.querySelector('h1')?.textContent==='Targeted practice'&&m.w.document.querySelectorAll('.it-task').length===3);assert.match(m.w.document.body.textContent,/Continue task|Teacher feedback ready|Closed · saved work/);assert.equal(m.w.document.querySelector('[aria-current="page"]').textContent.includes('Targeted'),true);assert.equal(m.calls.filter(c=>c==='rpc_ielts_learning_workspace').length,2);assert.deepEqual(m.errors,[]);}finally{m.dom.window.close();}
+ const m=await mount({tasks:[task,{...task,id:'second',title:'Reviewed work',status:'submitted',reviewed:true},{...task,id:'third',title:'Closed work',status:'closed'}]});try{await m.wait(()=>m.w.document.querySelector('[data-next-step]'));m.w.document.querySelector('a[href="/ielts/practice/targeted"]').click();await m.wait(()=>m.w.location.pathname==='/ielts/practice/targeted'&&m.w.document.querySelector('h1')?.textContent==='Targeted practice'&&m.w.document.querySelectorAll('.it-task').length===3);assert.match(m.w.document.body.textContent,/Continue task|Teacher feedback ready|Closed · saved work/);assert.equal(m.w.document.querySelector('[aria-current="page"]').textContent.includes('Targeted'),true);assert.equal(m.calls.filter(c=>c==='rpc_ielts_learning_workspace').length,2);assert.deepEqual(m.errors,[]);}finally{m.dom.window.close();}
 });
 test('targeted failure stays distinct from empty assignments and retries independently of slow screeners',async()=>{
- const m=await mount({failPractice:true});try{await m.wait(()=>m.w.document.body.textContent.includes('Try targeted practice again'));assert.doesNotMatch(m.w.document.body.textContent,/No targeted tasks yet/);[...m.w.document.querySelectorAll('button')].find(b=>b.textContent==='Try targeted practice again').click();await m.wait(()=>m.w.document.body.textContent.includes(task.title));assert.equal(m.calls.filter(c=>c==='rpc_ielts_learning_workspace').length,2);assert.equal(m.calls.filter(c=>c==='rpc_ielts_starting_point_summary').length,1);assert.deepEqual(m.errors,[]);}finally{m.dom.window.close();}
+ const m=await mount({failPractice:true});try{await m.wait(()=>m.w.document.body.textContent.includes('We could not check your targeted tasks. Your saved work is safe.'));assert.doesNotMatch(m.w.document.body.textContent,/No targeted tasks yet|You are up to date/);m.w.document.querySelector('.ish-alert button').click();await m.wait(()=>m.w.document.body.textContent.includes(task.title));assert.equal(m.calls.filter(c=>c==='rpc_ielts_learning_workspace').length,2);assert.equal(m.calls.filter(c=>c==='rpc_ielts_starting_point_summary').length,1);assert.deepEqual(m.errors,[]);}finally{m.dom.window.close();}
 });
 test('empty school assignment page explains the separate targeted section and navigates there',async()=>{
  const m=await mount({path:'/ielts/practice/assigned'});try{await m.wait(()=>m.w.document.body.textContent.includes('No school assignment sets right now'));assert.doesNotMatch(m.w.document.body.textContent,/No IELTS practice has been assigned/);[...m.w.document.querySelectorAll('button')].find(b=>b.textContent==='Open Targeted Practice →').click();await m.wait(()=>m.w.location.pathname==='/ielts/practice/targeted'&&m.w.document.body.textContent.includes(task.title));assert.equal(m.calls.some(c=>c==='rpc_ielts_practice_assignment_progress'),false);assert.deepEqual(m.errors,[]);}finally{m.dom.window.close();}
@@ -44,12 +45,12 @@ test('unverified school capability never opens student tasks or school administr
 });
 
 test('optional catalogue requests stay deferred until the student chooses other practice tools',async()=>{
- const m=await mount({optionalTools:true});try{await m.wait(()=>m.w.document.body.textContent.includes(task.title)&&m.w.document.body.textContent.includes('Explore other practice tools'));assert.equal(m.calls.includes('rpc_ielts_full_access'),false);[...m.w.document.querySelectorAll('button')].find(b=>b.textContent==='Explore other practice tools →').click();await m.wait(()=>m.w.location.search==='?view=library'&&m.calls.includes('rpc_ielts_full_access'));assert.match(m.w.document.body.textContent,/Loading your IELTS dashboard/);m.w.history.replaceState(null,'','/ielts');m.w.dispatchEvent(new m.w.PopStateEvent('popstate'));await m.wait(()=>m.w.document.body.textContent.includes(task.title));assert.deepEqual(m.errors,[]);}finally{m.dom.window.close();}
+ const m=await mount({optionalTools:true});try{await m.wait(()=>m.w.document.body.textContent.includes(task.title)&&m.w.document.body.textContent.includes('Explore other practice tools'));assert.equal(m.calls.includes('rpc_ielts_full_access'),false);[...m.w.document.querySelectorAll('button')].find(b=>b.textContent==='Explore other practice tools').click();await m.wait(()=>m.w.location.search==='?view=library'&&m.calls.includes('rpc_ielts_full_access'));assert.match(m.w.document.body.textContent,/Loading your IELTS dashboard/);m.w.history.replaceState(null,'','/ielts');m.w.dispatchEvent(new m.w.PopStateEvent('popstate'));await m.wait(()=>m.w.document.body.textContent.includes(task.title));assert.deepEqual(m.errors,[]);}finally{m.dom.window.close();}
 });
 
 test('batch tasks waiting for the starting checks show as one locked card on Home and Targeted, never as a task',async()=>{
  const m=await mount({tasks:[],waiting:2});try{const text=()=>m.w.document.body.textContent;
-  await m.wait(()=>text().includes('2 tasks from your teacher are waiting'));
+  await m.wait(()=>text().includes('Tasks from your teacher that are waiting: 2'));
   assert.match(text(),/They appear here when you finish your Listening, Reading and Writing starting checks/);assert.equal(m.w.document.querySelector('.it-task'),null);
   assert.ok(m.calls.indexOf('rpc_ielts_learning_claim_deferred')<m.calls.indexOf('rpc_ielts_learning_workspace'),'queued tasks are unlocked before the list is read');
   m.w.document.querySelector('a[href="/ielts/practice/targeted"]').click();
@@ -75,14 +76,13 @@ test('learners without school IELTS see Home, Course and Journey only, never the
 const mock=(state,id='00000000-0000-0000-0000-0000000000f1')=>({assignment_id:id,title:'Speaking practice mock B',assigned_at:'2026-11-23T08:36:54Z',session_id:null,state});
 test('a Speaking practice mock from the teacher is on Home under New for you, and on Assignments',async()=>{
  const{dom,w,errors,wait}=await mount({tasks:[],mocks:[mock('ready')]});
- await wait(()=>w.document.querySelector('#isn-new'));
- const card=[...w.document.querySelectorAll('.isn-card')].find(c=>c.textContent.includes('Speaking practice mock B'));
- assert.ok(card,'the mock is listed with the new work');
- assert.match(card.textContent,/Speaking · practice mock/);
- assert.match(w.document.querySelector('.isn-summary').textContent,/1 new task/);
- assert.ok(!w.document.querySelector('.isn-caught-up'),'never "All caught up" while a mock is waiting');
- const start=card.querySelector('.isn-action');
- assert.equal(start.textContent,'Start the mock →');
+ await wait(()=>w.document.querySelector('[data-next-step="start"]'));
+ const card=w.document.querySelector('[data-next-step]');
+ assert.match(card.querySelector('h1').textContent,/Speaking practice mock B/,'the mock is the next step');
+ assert.match(card.textContent,/Speaking practice mock · about 15 minutes · not an official IELTS test/);
+ assert.doesNotMatch(w.document.body.textContent,/You are up to date/,'never "up to date" while a mock is waiting');
+ const start=card.querySelector('.ish-go');
+ assert.match(start.textContent,/^Start the mock/);
  start.click();
  await wait(()=>w.location.pathname==='/ielts/speaking-mock/00000000-0000-0000-0000-0000000000f1');
  dom.window.close();
@@ -103,8 +103,8 @@ test('a Speaking practice mock from the teacher is on Home under New for you, an
 });
 test('if the mock check fails, Home still shows everything else',async()=>{
  const{dom,w,errors,wait}=await mount({failMocks:true});
- await wait(()=>w.document.querySelector('.isn-summary')&&!/Checking/.test(w.document.querySelector('.isn-summary').textContent));
- assert.ok([...w.document.querySelectorAll('.isn-card')].some(c=>c.textContent.includes('Pottery workshop')));
+ await wait(()=>w.document.querySelector('[data-next-step]'));
+ assert.match(w.document.querySelector('[data-next-step] h1').textContent,/Pottery workshop/);
  assert.deepEqual(errors,[]);
  dom.window.close();
 });
@@ -122,16 +122,16 @@ test('every group on Assignments and Targeted starts folded closed; a set opened
 test('Home shows one next step chosen from real work: the started task first, the course when nothing else is waiting',async()=>{
  const m=await mount();try{await m.wait(()=>m.w.document.querySelector('[data-next-step]'));
   const next=m.w.document.querySelector('[data-next-step]');assert.equal(next.getAttribute('data-next-step'),'continue');
-  assert.match(next.textContent,/Your next step/);assert.match(next.querySelector('h2').textContent,/Pottery workshop/);assert.doesNotMatch(next.textContent,/Then \d+ more/);
+  assert.match(next.textContent,/Your next step/);assert.match(next.querySelector('h1').textContent,/Pottery workshop/);assert.doesNotMatch(next.textContent,/More below/);
   assert.equal(m.w.document.querySelectorAll('[data-next-step]').length,1);assert.equal(m.calls.filter(c=>c==='rpc_ielts_course_state').length,1,'the course card reuses the one course read');
-  next.querySelector('.isn-next-action').click();await m.wait(()=>m.w.location.pathname.endsWith(task.id));assert.deepEqual(m.errors,[]);
+  next.querySelector('.ish-go').click();await m.wait(()=>m.w.location.pathname.endsWith(task.id));assert.deepEqual(m.errors,[]);
  }finally{m.dom.window.close();}
  const e=await mount({tasks:[]});try{await e.wait(()=>e.w.document.querySelector('[data-next-step="course"]'));
-  const next=e.w.document.querySelector('[data-next-step]');assert.match(next.textContent,/Unit 1 · Welcome: how IELTS works/);assert.match(next.textContent,/Start the course/);
-  next.querySelector('.isn-next-action').click();await e.wait(()=>e.w.location.pathname==='/ielts/course/1');
+  const next=e.w.document.querySelector('[data-next-step]');assert.match(next.textContent,/Start here · Unit 1/);assert.equal(next.querySelector('h1').textContent,'Welcome: how IELTS works');assert.match(next.textContent,/Start the course/);
+  next.querySelector('.ish-go').click();await e.wait(()=>e.w.location.pathname==='/ielts/course/1');
  }finally{e.dom.window.close();}
  const many=await mount({tasks:[task,{...task,id:'n1',title:'Second',status:'assigned'},{...task,id:'n2',title:'Third',status:'assigned'}]});try{await many.wait(()=>many.w.document.querySelector('[data-next-step="continue"]'));
-  assert.match(many.w.document.querySelector('[data-next-step]').textContent,/Then 2 more things below/);
+  assert.match(many.w.document.querySelector('[data-next-step]').textContent,/More below: 2/);
  }finally{many.dom.window.close();}
 });
 test('Journey lists every kind of work with its true state and never calls sent work done',async()=>{
@@ -147,25 +147,28 @@ test('Journey lists every kind of work with its true state and never calls sent 
  }finally{m.dom.window.close();}
 });
 
-test('a task Brains Heist chose is labelled "chosen for you" with its reason under "Why this task", on Home and Targeted',async()=>{
+test('a task Brains Heist chose is labelled "chosen for you"; as the next step it keeps its reason under "Why this task"',async()=>{
  const auto={...task,id:'00000000-0000-0000-0000-0000000000a1',title:'City gardens',skill:'reading',status:'assigned',reason:'Chosen from your Reading starting check: match headings to paragraphs.'};
  const m=await mount({tasks:[auto,{...task,id:'t2',title:'Teacher task',status:'assigned'}],autoIds:[auto.id]});try{
   await m.wait(()=>m.w.document.body.textContent.includes('City gardens'));
   assert.ok(m.calls.indexOf('rpc_ielts_auto_targeted_refresh')<m.calls.indexOf('rpc_ielts_learning_workspace'),'the next task is chosen before the list is read');
-  const card=[...m.w.document.querySelectorAll('.isn-card')].find(c=>c.textContent.includes('City gardens'));
-  assert.match(card.textContent,/Reading · chosen for you/);assert.match(card.querySelector('details summary').textContent,/Why this task/);
-  const other=[...m.w.document.querySelectorAll('.isn-card')].find(c=>c.textContent.includes('Teacher task'));
-  assert.match(other.textContent,/Listening · targeted/);assert.match(other.querySelector('details summary').textContent,/Teacher’s note/);
+  await m.wait(()=>m.w.document.querySelector('[data-next-step]'));
+  const card=m.w.document.querySelector('[data-next-step]');
+  assert.match(card.textContent,/City gardens/);assert.match(card.textContent,/Reading task chosen for you/);assert.match(card.querySelector('details summary').textContent,/Why this task/);
+  assert.match(card.querySelector('details p').textContent,/Chosen from your Reading starting check/);
+  const other=[...m.w.document.querySelectorAll('.ish-row')].find(c=>c.textContent.includes('Teacher task'));
+  assert.match(other.textContent,/Listening · Targeted task/);
   assert.doesNotMatch(card.textContent,/weak|band|level|%/i);assert.deepEqual(m.errors,[]);
  }finally{m.dom.window.close();}
  const check={...task,id:'00000000-0000-0000-0000-0000000000a2',title:'Honeybees',skill:'reading',purpose:'independent_check',status:'assigned',reason:'A fresh check after your Reading practice: locate specific detail.'};
  const c=await mount({tasks:[check],autoIds:[check.id]});try{await c.wait(()=>c.w.document.body.textContent.includes('Honeybees'));
-  const fresh=[...c.w.document.querySelectorAll('.isn-card')].find(x=>x.textContent.includes('Honeybees'));
-  assert.match(fresh.textContent,/Reading · fresh check/);assert.match(fresh.querySelector('details summary').textContent,/Why this task/);
+  await c.wait(()=>c.w.document.querySelector('[data-next-step]'));
+  const fresh=c.w.document.querySelector('[data-next-step]');
+  assert.match(fresh.textContent,/Honeybees/);assert.match(fresh.querySelector('details summary').textContent,/Why this task/);
  }finally{c.dom.window.close();}
 });
 test('a new student is asked to start, never told they are all caught up; no link to tools the school switched off',async()=>{
  const m=await mount({tasks:[]});try{await m.wait(()=>m.w.document.querySelector('[data-next-step="course"]'));
-  assert.doesNotMatch(m.w.document.body.textContent,/all caught up|Explore other practice tools/i);assert.match(m.w.document.querySelector('.isn-hero').textContent,/first (step|check)|Checking/i);
+  assert.doesNotMatch(m.w.document.body.textContent,/all caught up|Explore other practice tools/i);assert.match(m.w.document.querySelector('[data-next-step]').textContent,/Start here/);assert.doesNotMatch(m.w.document.body.textContent,/You are up to date/);
  }finally{m.dom.window.close();}
 });

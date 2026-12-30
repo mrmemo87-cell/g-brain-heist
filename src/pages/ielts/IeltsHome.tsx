@@ -26,8 +26,7 @@ import { trackIeltsFunnelEvent } from '../../../services/ieltsFunnelAnalytics';
 import { fetchIeltsDashboardSummary, type IeltsDashboardSummary } from '../../../services/ieltsDashboardService';
 import { schoolAdminIeltsUrl } from '../../lib/schoolAdminIeltsNavigation';
 import IeltsAnimatedHero from '../../components/ielts/IeltsAnimatedHero';
-import IeltsStudentShell from '../../components/ielts/student/IeltsStudentShell';
-import IeltsStudentHome from '../../components/ielts/student/IeltsStudentHome';
+import { IeltsStudentHomePage } from '../../components/ielts/student/IeltsStudentHome';
 import IeltsReadingEntry from '../../components/ielts/IeltsReadingEntry';
 import IeltsToday from '../../components/ielts/student/IeltsToday';
 import { createIeltsViewCache } from '../../lib/ieltsViewCache';
@@ -552,7 +551,7 @@ const IeltsHome: React.FC = () => {
 
 
   if (isSchoolStudentWorkspace) {
-    return <IeltsStudentShell active="home"><IeltsStudentHome key={authUserId + '-home'} /></IeltsStudentShell>;
+    return <IeltsStudentHomePage key={authUserId + '-home'} />;
   }
 
   // Learners without a school IELTS teacher: one Home for free, Prime and lapsed plans (Visual & UX Bible 14.58).

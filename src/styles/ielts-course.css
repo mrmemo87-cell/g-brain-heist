@@ -606,3 +606,8 @@
 .ep-countdown-text b { font-size: .92rem; font-weight: 700; }
 .ep-countdown-text small { color: inherit; font-weight: 400; font-size: .8rem; opacity: .9; }
 .ep-countdown-edit { flex: none; font-size: .82rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.ih-card--compact { padding: .8rem .9rem; border-radius: 20px; }
+.ih-card--compact.ih-card--loading { min-height: 76px; }
+.ih-card--compact .ih-card-blaze { width: 48px; height: 48px; border-radius: 16px; }
+.ih-card--compact .ih-card-text b { font-size: 1.2rem; }
+.ih-card--compact .ih-card-goal { align-self: center; font-size: .74rem; }
