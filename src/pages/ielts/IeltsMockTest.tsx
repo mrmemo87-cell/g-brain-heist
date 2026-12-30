@@ -4,6 +4,9 @@ import '../../styles/ielts-mock-cbt.css';
 import MockQuestionGroup from '../../components/ielts/mock/MockQuestionGroup';
 import MockPassage from '../../components/ielts/mock/MockPassage';
 import MockResultView from '../../components/ielts/mock/MockResultView';
+import { withIeltsLocale } from '../../i18n/ielts/IeltsLocale';
+import { ENGLISH_CONTENT, localeAttributes, useIeltsLocale } from '../../i18n/ielts/IeltsLocaleContext';
+import { ieltsMessages } from '../../i18n/ielts/messages';
 import {
   IELTS_MOCKS_ROUTE,
   beginMockSection,
@@ -30,7 +33,18 @@ import {
  * Computer-delivered IELTS mock (Diagnostic Bible 2.1A, 6.1, 12A; Visual & UX Bible 6.5, 14.3: quiet exam surface).
  * The server opens one section at a time and keeps the clock. This page only shows the open section, saves answers
  * and moves on when the server says the section has closed.
+ *
+ * Languages (Visual & UX Bible 14.68): the screens before a section and after the test follow the page language. The
+ * test screen stays English, like the real test. Inside it only three things follow the page language, because they
+ * are about the learner's device and work, not about the test: trouble with the recording, with saving or with pasting,
+ * and the question before a section is handed in.
  */
+
+/** A message from the service in the page language; anything unexpected from the server becomes one calm sentence. */
+const useSay = () => {
+  const { t, known } = useIeltsLocale();
+  return (message: string) => (Object.hasOwn(ieltsMessages, message) ? known(message) : t('Something went wrong. Check your connection and try again.'));
+};
 
 const fmtClock = (s: number) => {
   const t = Math.max(0, Math.floor(s));
@@ -60,13 +74,14 @@ function useServerClock(state: MockState | null) {
 }
 
 function Confirm({ title, body, yes, onYes, onNo }: { title: string; body: string; yes: string; onYes: () => void; onNo: () => void }) {
+  const locale = useIeltsLocale();
   return (
-    <div className="mk-modal" role="dialog" aria-modal="true" aria-labelledby="mk-confirm-title">
+    <div className="mk-modal" role="dialog" aria-modal="true" aria-labelledby="mk-confirm-title" {...localeAttributes(locale)}>
       <div className="mk-modal-card">
         <h2 id="mk-confirm-title">{title}</h2>
         <p>{body}</p>
         <div className="mk-modal-actions">
-          <button type="button" className="mk-btn" onClick={onNo} autoFocus>Go back</button>
+          <button type="button" className="mk-btn" onClick={onNo} autoFocus>{locale.t('Go back')}</button>
           <button type="button" className="mk-btn mk-btn--primary" onClick={onYes}>{yes}</button>
         </div>
       </div>
@@ -76,7 +91,7 @@ function Confirm({ title, body, yes, onYes, onNo }: { title: string; body: strin
 
 /* ------------------------------------------------------------------ intro screens */
 
-function SectionIntro({ state, audio, onStart, busy }: { state: MockState; audio: HTMLAudioElement | null; onStart: () => void; busy: boolean }) {
+function SectionIntro({ state, audio, onStart, busy, failed }: { state: MockState; audio: HTMLAudioElement | null; onStart: () => void; busy: boolean; failed: string | null }) {
   const section = state.section as MockSection;
   const [playing, setPlaying] = useState(false);
   const [volume, setVolume] = useState(() => audio?.volume ?? 1);
@@ -96,60 +111,62 @@ function SectionIntro({ state, audio, onStart, busy }: { state: MockState; audio
     audio.addEventListener('timeupdate', stop);
   };
 
+  const locale = useIeltsLocale();
+  const { t, rich } = locale;
+  const skill = sectionLabel[section];
   return (
-    <div className="mk-intro">
+    <div className="mk-intro" {...localeAttributes(locale)}>
       <div className="mk-intro-card">
-        <p className="mk-eyebrow">{state.title} · Academic · {sectionLabel[section]}</p>
-        <h1>IELTS {sectionLabel[section]}</h1>
-        <p className="mk-intro-time">Time: {section === 'listening' ? `about ${minutes} minutes` : `${minutes} minutes`}</p>
+        <p className="mk-eyebrow"><bdi {...ENGLISH_CONTENT}>{state.title} · Academic · {skill}</bdi></p>
+        <h1><bdi {...ENGLISH_CONTENT}>IELTS {skill}</bdi></h1>
+        <p className="mk-intro-time">{section === 'listening' ? t('Time: about {n} minutes', { n: minutes }) : t('Time: {n} minutes', { n: minutes })}</p>
         {rewrite ? (
           <p className="mk-note" data-testid="mk-rewrite-note">
-            <b>Writing rewrite · practice.</b> You write both tasks of this mock again on screen. Your teacher checks them like
-            your other writing and shares feedback for each task. A rewrite has no band range.
+            <b>{t('Writing rewrite · practice.')}</b> {t('You write both tasks of this mock again on screen. Your teacher checks them like your other writing and shares feedback for each task. A rewrite has no band range.')}
           </p>
         ) : writingMock ? (
           <p className="mk-note" data-testid="mk-writing-mock-note">
-            Your teacher checks both tasks and shares feedback for each. When both are checked, you see your Writing
-            indicative band range.
+            {t('Your teacher checks both tasks and shares feedback for each. When both are checked, you see your Writing indicative band range.')}
           </p>
         ) : state.practice && (
-          <p className="mk-note">Practice attempt: you have taken this test before, so your result will show raw scores but no band range.</p>
+          <p className="mk-note">{t('Practice attempt: you have taken this test before, so your result will show raw scores but no band range.')}</p>
         )}
-        <h2>Instructions to candidates</h2>
+        <h2>{t('Instructions to candidates')}</h2>
         <ul>
-          <li>Answer <b>all</b> the questions.</li>
-          <li>You can change your answers at any time during this section.</li>
-          {section === 'listening' && <li>The recording plays <b>once only</b>. It cannot be paused or replayed.</li>}
-          {section === 'listening' && <li>When the recording ends you have <b>2 minutes</b> to check your answers.</li>}
-          {section === 'writing' && <li>Task 1: at least <b>150 words</b> (about 20 minutes). Task 2: at least <b>250 words</b> (about 40 minutes).</li>}
-          {section === 'writing' && <li>Type your answers. Pasting is turned off, and there is no spelling check.</li>}
-          <li>The timer runs on our server. It keeps running if you close the page, so stay until you finish.</li>
-          <li>Your work is saved as you go. If you leave this page or switch tabs, your teacher can see that you left.</li>
+          <li>{t('Answer all the questions.')}</li>
+          <li>{t('You can change your answers at any time during this section.')}</li>
+          {section === 'listening' && <li>{rich('{once} It cannot be paused or replayed.', { once: <b>{t('The recording plays once only.')}</b> })}</li>}
+          {section === 'listening' && <li>{t('When the recording ends you have 2 minutes to check your answers.')}</li>}
+          {section === 'writing' && <li>{t('Task 1: at least 150 words (about 20 minutes). Task 2: at least 250 words (about 40 minutes).')}</li>}
+          {section === 'writing' && <li>{t('Type your answers. Pasting is turned off, and there is no spelling check.')}</li>}
+          <li>{rich('{server} It keeps running if you close the page, so stay until you finish.', { server: <b>{t('The timer runs on our server.')}</b> })}</li>
+          <li>{t('Your work is saved as you go. If you leave this page or switch tabs, your teacher can see that you left.')}</li>
         </ul>
-        <h2>Information for candidates</h2>
+        <h2>{t('Information for candidates')}</h2>
         <ul>
-          {section === 'listening' && <li>There are 40 questions in four parts. Each question carries one mark.</li>}
-          {section === 'reading' && <li>There are 40 questions in three passages. Each question carries one mark.</li>}
-          {section === 'writing' && <li>There are two tasks. Task 2 counts twice as much as Task 1.</li>}
-          <li>Spelling counts. Answers that go over the word limit are marked wrong.</li>
+          {section === 'listening' && <li>{t('There are 40 questions in four parts. Each question carries one mark.')}</li>}
+          {section === 'reading' && <li>{t('There are 40 questions in three passages. Each question carries one mark.')}</li>}
+          {section === 'writing' && <li>{t('There are two tasks. Task 2 counts twice as much as Task 1.')}</li>}
+          <li>{t('Spelling counts. Answers that go over the word limit are marked wrong.')}</li>
         </ul>
         {section === 'listening' && (
           <div className="mk-soundcheck">
-            <h2>Check your sound</h2>
-            <p>Put on headphones, press <b>Play sound</b> and adjust the volume.</p>
+            <h2>{t('Check your sound')}</h2>
+            <p>{t('Put on headphones, press Play sound and adjust the volume.')}</p>
             <div className="mk-soundcheck-row">
-              <button type="button" className="mk-btn" onClick={sample} disabled={playing || !audio}>{playing ? 'Playing…' : '▶ Play sound'}</button>
-              <label className="mk-volume">Volume
-                <input type="range" min={0} max={1} step={0.05} value={volume}
+              <button type="button" className="mk-btn" onClick={sample} disabled={playing || !audio}>{playing ? t('Playing…') : <><span aria-hidden="true" className="mk-play">▶</span> {t('Play sound')}</>}</button>
+              <label className="mk-volume">{t('Volume')}
+                <input type="range" min={0} max={1} step={0.05} value={volume} dir="ltr"
                   onChange={(e) => { const v = Number(e.target.value); setVolume(v); if (audio) audio.volume = v; }} />
               </label>
             </div>
           </div>
         )}
+        {failed && <p className="mk-note mk-intro-failed" role="alert">{failed}</p>}
         <button type="button" className="mk-btn mk-btn--primary mk-btn--big" onClick={onStart} disabled={busy}>
-          {busy ? 'Starting…' : `Start ${sectionLabel[section]}`}
+          {busy ? t('Starting…') : t('Start {skill}', { skill })}
         </button>
-        {section === 'listening' && <p className="mk-small">Speaking is not part of this computer test.</p>}
+        {section === 'listening' && <p className="mk-small">{t('Speaking is not part of this computer test.')}</p>}
       </div>
     </div>
   );
@@ -178,6 +195,9 @@ function SectionPlayer({ state, audio, onClosed }: PlayerProps) {
   const [finishing, setFinishing] = useState(false);
   const [textSize, setTextSize] = useState<'s' | 'm' | 'l'>('m');
   const [audioBlocked, setAudioBlocked] = useState(false);
+  const locale = useIeltsLocale();
+  const { t } = locale;
+  const own = localeAttributes(locale);
   const [audioError, setAudioError] = useState(false);
   const [listenDone, setListenDone] = useState(false);
   const [volume, setVolume] = useState(() => audio?.volume ?? 1);
@@ -338,7 +358,7 @@ function SectionPlayer({ state, audio, onClosed }: PlayerProps) {
   const active = panes[pane];
 
   return (
-    <div className={`mk-shell mk-text-${textSize}`}>
+    <div className={`mk-shell mk-text-${textSize}`} {...ENGLISH_CONTENT}>
       <header className="mk-top">
         <div className="mk-top-id">
           <b>{state.title}</b>
@@ -350,7 +370,7 @@ function SectionPlayer({ state, audio, onClosed }: PlayerProps) {
         </div>
         <div className="mk-top-tools">
           <span className={`mk-save mk-save--${saveState}`} aria-live="polite">
-            {saveState === 'saved' ? 'Saved' : saveState === 'saving' ? 'Saving…' : saveState === 'offline' ? 'Offline: answers kept on this device' : 'Not saved yet'}
+            {saveState === 'saved' ? 'Saved' : saveState === 'saving' ? 'Saving…' : saveState === 'offline' ? <bdi {...own}>{t('Offline: answers kept on this device')}</bdi> : 'Not saved yet'}
           </span>
           {section === 'listening' && (
             <label className="mk-volume mk-volume--top" title="Volume">
@@ -374,16 +394,17 @@ function SectionPlayer({ state, audio, onClosed }: PlayerProps) {
       </header>
 
       {(audioBlocked || audioError) && section === 'listening' && !listenDone && (
-        <div className="mk-banner" role="alert">
-          <span>{audioError ? 'The recording stopped loading. Check your connection.' : 'Your Listening test is running. Press the button to continue the recording.'}</span>
+        <div className="mk-banner" role="alert" {...own}>
+          <span>{audioError ? t('The recording stopped loading. Check your connection.') : t('Your Listening test is running. Press the button to continue the recording.')}</span>
           <button type="button" className="mk-btn mk-btn--primary" onClick={() => { if (elapsed !== null) void startAudioAt(Math.max(0, elapsed)); }}>
-            {audioError ? 'Reconnect the recording' : '▶ Continue the recording'}
+            {audioError ? t('Reconnect the recording') : <><span aria-hidden="true" className="mk-play">▶</span> {t('Continue the recording')}</>}
           </button>
         </div>
       )}
 
       {section === 'writing' ? (
-        <WritingPane state={state} answers={answers} onChange={setAnswer} pane={pane} onBlocked={(kind) => logMockEvent(attemptId, kind)} />
+        <WritingPane state={state} answers={answers} onChange={setAnswer} pane={pane} onBlocked={(kind) => logMockEvent(attemptId, kind)}
+          pasteNote={<p className="mk-note mk-paste-note" role="status" {...own}>{t('Pasting is turned off in the test. Please type your answer.')}</p>} />
       ) : active ? (
         <main className={`mk-body${active.passage ? ' mk-body--split' : ''}`}>
           <div className="mk-part-bar">
@@ -446,13 +467,11 @@ function SectionPlayer({ state, audio, onClosed }: PlayerProps) {
 
       {confirm && (
         <Confirm
-          title={section === 'writing' ? 'Submit the whole test?' : `Finish ${sectionLabel[section]}?`}
-          body={section === 'listening'
-            ? `You have answered ${answeredCount} of 40 questions. Once you finish, you cannot come back to Listening, even if the recording is still playing.`
-            : section === 'reading'
-              ? `You have answered ${answeredCount} of 40 questions. Once you finish, you cannot come back to Reading.`
-              : `Task 1: ${countWords(answers['t1'] ?? '')} words. Task 2: ${countWords(answers['t2'] ?? '')} words. You cannot change your writing after you submit.`}
-          yes={section === 'writing' ? 'Submit test' : 'Finish section'}
+          title={section === 'writing' ? t('Submit the whole test?') : t('Finish {skill}?', { skill: sectionLabel[section] })}
+          body={section === 'writing'
+            ? `${t('Words in Task 1: {a}. Words in Task 2: {b}.', { a: countWords(answers['t1'] ?? ''), b: countWords(answers['t2'] ?? '') })} ${t('You cannot change your writing after you submit.')}`
+            : `${t('Answered: {done} of {total}', { done: answeredCount, total: 40 })}. ${t('Once you finish, you cannot come back to {skill}.', { skill: sectionLabel[section] })}${section === 'listening' ? ` ${t('This is so even if the recording is still playing.')}` : ''}`}
+          yes={section === 'writing' ? t('Submit test') : t('Finish section')}
           onYes={() => { void finish(); }}
           onNo={() => setConfirm(false)}
         />
@@ -465,9 +484,11 @@ const groupNumbersOf = (p: Pane) => p.groups.flatMap((g) => groupNumbers(g));
 
 /* ------------------------------------------------------------------ writing */
 
-function WritingPane({ state, answers, onChange, pane, onBlocked }: {
+function WritingPane({ state, answers, onChange, pane, onBlocked, pasteNote }: {
   state: MockState; answers: MockAnswers; onChange: (key: string, v: string) => void; pane: number;
   onBlocked: (kind: 'paste_blocked' | 'drop_blocked') => void;
+  /** Shown when a paste is refused; in the page language, because it is about what the learner just did. */
+  pasteNote: React.ReactNode;
 }) {
   const tasks = state.payload as { task1: MockWritingTask; task2: MockWritingTask } | null;
   const [blocked, setBlocked] = useState(false);
@@ -516,7 +537,7 @@ function WritingPane({ state, answers, onChange, pane, onBlocked }: {
           data-gramm="false"
           placeholder={`Write your answer to Task ${pane + 1} here.`}
         />
-        {blocked && <p className="mk-note mk-paste-note" role="status">Pasting is turned off in the test. Please type your answer.</p>}
+        {blocked && pasteNote}
         <p className={`mk-words${words < task.minimum_words ? ' is-under' : ''}`}>
           Words: <b>{words}</b>{words < task.minimum_words ? ` (at least ${task.minimum_words})` : ''}
         </p>
@@ -530,10 +551,17 @@ function WritingPane({ state, answers, onChange, pane, onBlocked }: {
 const IeltsMockTest: React.FC = () => {
   const { attemptId } = useParams<{ attemptId: string }>();
   const navigate = useNavigate();
+  const locale = useIeltsLocale();
+  const { t } = locale;
+  const say = useSay();
+  const own = localeAttributes(locale);
   const [state, setState] = useState<MockState | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [startError, setStartError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  // The recording is made after the first paint; this redraws the intro so its sound check can use it.
+  const [, setAudioReady] = useState(false);
 
   const load = useCallback(async () => {
     if (!attemptId) return;
@@ -551,38 +579,41 @@ const IeltsMockTest: React.FC = () => {
     a.preload = 'auto';
     a.src = url;
     audioRef.current = a;
+    setAudioReady(true);
   }, [state?.audio?.url]);
   useEffect(() => () => { audioRef.current?.pause(); }, []);
 
   const start = async () => {
     if (!state || !attemptId) return;
     setBusy(true);
+    setStartError(null);
     const audio = audioRef.current;
     if (state.section === 'listening' && audio) {
       // Start inside the tap so phones allow playback; the player then aligns it with the server clock.
       audio.currentTime = 0;
       void audio.play().catch(() => undefined);
     }
+    // A section that fails to start keeps its instructions on screen: the learner reads why and presses Start again.
     try { setState(await beginMockSection(attemptId, state.section as MockSection)); }
-    catch (e) { audio?.pause(); setError(e instanceof Error ? e.message : 'The section could not start.'); }
+    catch (e) { audio?.pause(); setStartError(e instanceof Error ? e.message : 'The section could not start.'); }
     finally { setBusy(false); }
   };
 
   if (error) {
     return (
-      <div className="mk-intro"><div className="mk-intro-card" role="alert">
-        <h1>We could not open your test</h1><p>{error}</p>
+      <div className="mk-intro" {...own}><div className="mk-intro-card" role="alert">
+        <h1>{t('We could not open your test')}</h1><p>{say(error)}</p>
         <div className="mk-modal-actions">
-          <button type="button" className="mk-btn" onClick={() => navigate(IELTS_MOCKS_ROUTE)}>Back to mock tests</button>
-          <button type="button" className="mk-btn mk-btn--primary" onClick={() => { void load(); }}>Try again</button>
+          <button type="button" className="mk-btn" onClick={() => navigate(IELTS_MOCKS_ROUTE)}>{t('Back to mock tests')}</button>
+          <button type="button" className="mk-btn mk-btn--primary" onClick={() => { void load(); }}>{t('Try again')}</button>
         </div>
       </div></div>
     );
   }
-  if (!state) return <div className="mk-intro"><div className="mk-intro-card"><p>Loading your test…</p></div></div>;
+  if (!state) return <div className="mk-intro" {...own}><div className="mk-intro-card" role="status"><p>{t('Loading your test…')}</p></div></div>;
   if (state.status === 'completed') return <MockResultView attemptId={state.attempt_id} />;
-  if (!state.started) return <SectionIntro state={state} audio={audioRef.current} onStart={() => { void start(); }} busy={busy} />;
+  if (!state.started) return <SectionIntro state={state} audio={audioRef.current} onStart={() => { void start(); }} busy={busy} failed={startError ? say(startError) : null} />;
   return <SectionPlayer key={state.section} state={state} audio={state.section === 'listening' ? audioRef.current : null} onClosed={setState} />;
 };
 
-export default IeltsMockTest;
+export default withIeltsLocale(IeltsMockTest);
