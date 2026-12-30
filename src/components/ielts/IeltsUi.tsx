@@ -9,7 +9,8 @@ export function IeltsNotice({ children, error = false }: { children: React.React
   return <div className={`ix-notice${error ? ' ix-notice--error' : ''}`} role={error ? 'alert' : 'status'}>{children}</div>;
 }
 
-export function IeltsConfirm({ title, children, busy, onCancel, onConfirm, action }: { title: string; children: React.ReactNode; busy: boolean; onCancel: () => void; onConfirm: () => void; action: string }) {
+/** `labels` and `attrs` let a learner page show the dialog in its own language and direction; staff pages keep the English defaults. */
+export function IeltsConfirm({ title, children, busy, onCancel, onConfirm, action, labels, attrs }: { title: string; children: React.ReactNode; busy: boolean; onCancel: () => void; onConfirm: () => void; action: string; labels?: { cancel: string; busy: string }; attrs?: Record<string, string> }) {
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -39,8 +40,8 @@ export function IeltsConfirm({ title, children, busy, onCancel, onConfirm, actio
       if (previous?.isConnected) previous.focus();
     };
   }, []);
-  return <div className="ix-overlay"><div ref={ref} className="ix-dialog" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId} tabIndex={-1}>
+  return <div className="ix-overlay"><div ref={ref} className="ix-dialog" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId} tabIndex={-1} {...attrs}>
     <h3 id={titleId}>{title}</h3><div id={descriptionId}>{children}</div>
-    <div className="ix-actions"><IeltsButton disabled={busy} onClick={onCancel}>Cancel</IeltsButton><IeltsButton variant="danger" disabled={busy} onClick={onConfirm}>{busy ? 'Working…' : action}</IeltsButton></div>
+    <div className="ix-actions"><IeltsButton disabled={busy} onClick={onCancel}>{labels?.cancel ?? 'Cancel'}</IeltsButton><IeltsButton variant="danger" disabled={busy} onClick={onConfirm}>{busy ? (labels?.busy ?? 'Working…') : action}</IeltsButton></div>
   </div></div>;
 }
