@@ -13,6 +13,9 @@ import SpeakingTranscript from './SpeakingTranscript';
 import { CRITERION_BANDS } from './SpeakingBandsPanel';
 import '../../styles/ielts-review-result.css';
 import { DISPLAY_DATE, displayDateLocale } from '../../utils/displayDate';
+import { ENGLISH_CONTENT, useIeltsLocale } from '../../i18n/ielts/IeltsLocaleContext';
+import { ieltsDateLocale, ieltsTranslate, type IeltsT } from '../../i18n/ielts/translate';
+const english: IeltsT = (key, params) => ieltsTranslate('en', key, params);
 
 /**
  * Speaking interview transcripts and the shared result (Diagnostic Bible 2.3.0 sections 10.7 and 10.8; Visual & UX
@@ -26,6 +29,8 @@ const fmt = (n: number | null | undefined) => (typeof n === 'number' ? n.toFixed
 
 export default function SpeakingInterviewInsights({ session, onExtras }: Props) {
   const teacher = session.can_review;
+  const { t: tl, language } = useIeltsLocale();
+  const t = teacher ? english : tl;
   const [extras, setExtrasState] = useState<SpeakingSessionExtras | null>(null);
   const [error, setError] = useState('');
   const [analysing, setAnalysing] = useState(false);
@@ -98,7 +103,7 @@ export default function SpeakingInterviewInsights({ session, onExtras }: Props) 
     const body = clips.map((a, i) => (
       <SpeakingTranscript
         key={a.clip_id}
-        title={clips.length > 1 ? `Recording ${i + 1}` : undefined}
+        title={clips.length > 1 ? (teacher ? `Recording ${i + 1}` : t('Recording {n}', { n: i + 1 })) : undefined}
         audience={teacher ? 'teacher' : 'student'}
         transcript={a.transcript}
         highlights={a.highlights}
@@ -113,7 +118,7 @@ export default function SpeakingInterviewInsights({ session, onExtras }: Props) 
       <details key={part} className="rr-transcript">
         <summary>
           <span className="rr-summary-icon" aria-hidden="true">🎙️</span>
-          <span><strong>Part {part} · {partTitle(part)}</strong><small>Your transcript with colour highlights and pronunciation help</small></span>
+          <span><strong {...ENGLISH_CONTENT}>Part {part} · {partTitle(part)}</strong><small>{t('Your transcript with colour highlights and pronunciation help')}</small></span>
           <span className="rr-summary-chevron" aria-hidden="true">⌄</span>
         </summary>
         <div className="rr-transcript-body">{body}</div>
@@ -164,40 +169,40 @@ export default function SpeakingInterviewInsights({ session, onExtras }: Props) 
       {pb && pb.overall !== null && pb.overall !== undefined ? (
         <section className="rr-hero" aria-labelledby="sp-speaking-band">
           <div className="rr-hero-glow" aria-hidden="true" />
-          <p className="rr-eyebrow">{mock ? 'Speaking practice mock · Recorded examiner · teacher-checked' : 'IELTS Speaking interview · Parts 1–3 · teacher-checked'}</p>
+          <p className="rr-eyebrow">{t(mock ? 'Speaking practice mock · Recorded examiner · teacher-checked' : 'IELTS Speaking interview · Parts 1–3 · teacher-checked')}</p>
           <div className="rr-hero-row">
             <div>
-              <p className="rr-band-label" id="sp-speaking-band">{mock ? 'Teacher Speaking band · practice mock' : 'Teacher Speaking band'}</p>
-              <p className="rr-band">{fmt(pb.overall)}</p>
+              <p className="rr-band-label" id="sp-speaking-band">{t(mock ? 'Teacher Speaking band · practice mock' : 'Teacher Speaking band')}</p>
+              <p className="rr-band" dir="ltr">{fmt(pb.overall)}</p>
             </div>
             <div className="rr-hero-meta">
-              <span className="rr-chip">Checked by {pb.teacher_name ?? 'your teacher'} · {new Date(pb.created_at).toLocaleDateString(displayDateLocale(), DISPLAY_DATE)}</span>
-              {mock && <span className="rr-chip rr-chip--quiet">Recorded examiner · unsupervised practice</span>}
-              <span className="rr-chip rr-chip--quiet">Not an official IELTS result</span>
-              <span className="rr-chip rr-chip--quiet">Confidence: low</span>
+              <span className="rr-chip"><span>{pb.teacher_name ? <>{t('Checked by')} <bdi {...ENGLISH_CONTENT}>{pb.teacher_name}</bdi></> : t('Checked by your teacher')} · {new Date(pb.created_at).toLocaleDateString(ieltsDateLocale(language), DISPLAY_DATE)}</span></span>
+              {mock && <span className="rr-chip rr-chip--quiet">{t('Recorded examiner · unsupervised practice')}</span>}
+              <span className="rr-chip rr-chip--quiet">{t('Not an official IELTS result')}</span>
+              <span className="rr-chip rr-chip--quiet">{t('Confidence: low')}</span>
             </div>
           </div>
           <div className="rr-part-bands">
             {PARTS.map(part => (
               <div key={part} className="rr-part">
-                <span>Part {part}</span>
-                <b>{fmt(pb[`part_${part}` as 'part_1'])}</b>
-                <small>{partTitle(part)}</small>
+                <span translate="no">Part {part}</span>
+                <b dir="ltr">{fmt(pb[`part_${part}` as 'part_1'])}</b>
+                <small {...ENGLISH_CONTENT}>{partTitle(part)}</small>
               </div>
             ))}
           </div>
-          <p className="rr-hero-note">Your teacher listened to all three parts and chose this band. It is a practice result for this interview, not an IELTS Test Report Form.</p>
+          <p className="rr-hero-note">{t('Your teacher listened to all three parts and chose this band. It is a practice result for this interview, not an IELTS Test Report Form.')}</p>
         </section>
       ) : null}
       {pb && pb.overall !== null && pb.overall !== undefined && CRITERION_BANDS.every(c => pb[c.key as 'pronunciation'] !== null) ? (
-        <section className="rr-criteria" aria-label="Band for each criterion">
+        <section className="rr-criteria" aria-label={t('Band for each criterion')}>
           {CRITERION_BANDS.map((c, i) => {
             const v = pb[c.key as 'pronunciation'] as number;
             return (
               <article key={c.key} className={`rr-crit rr-tone-${c.tone}`} style={{ ['--i' as string]: i } as React.CSSProperties}>
-                <span className="rr-crit-tag" aria-hidden="true">{c.short}</span>
-                <h3>{c.label}</h3>
-                <p className="rr-crit-band">{fmt(v)}</p>
+                <span className="rr-crit-tag" aria-hidden="true" translate="no">{c.short}</span>
+                <h3 {...ENGLISH_CONTENT}>{c.label}</h3>
+                <p className="rr-crit-band" dir="ltr">{fmt(v)}</p>
                 <div className="rr-meter" aria-hidden="true"><span style={{ width: `${(v / 9) * 100}%` }} /></div>
               </article>
             );
@@ -207,22 +212,22 @@ export default function SpeakingInterviewInsights({ session, onExtras }: Props) 
       {pb && (pb.overall === null || pb.overall === undefined) ? (
         <section className="rr-hero" aria-labelledby="sp-part-bands">
           <div className="rr-hero-glow" aria-hidden="true" />
-          <p className="rr-eyebrow">IELTS Speaking interview · teacher-checked</p>
-          <h2 id="sp-part-bands" className="rr-band-label">Your band for each part</h2>
+          <p className="rr-eyebrow">{t('IELTS Speaking interview · teacher-checked')}</p>
+          <h2 id="sp-part-bands" className="rr-band-label">{t('Your band for each part')}</h2>
           <div className="rr-part-bands">
             {PARTS.map(part => (
               <div key={part} className="rr-part">
-                <span>Part {part}</span>
-                <b>{fmt(pb[`part_${part}` as 'part_1'])}</b>
-                <small>{partTitle(part)}</small>
+                <span translate="no">Part {part}</span>
+                <b dir="ltr">{fmt(pb[`part_${part}` as 'part_1'])}</b>
+                <small {...ENGLISH_CONTENT}>{partTitle(part)}</small>
               </div>
             ))}
           </div>
           <div className="rr-hero-meta rr-hero-meta--row">
-            <span className="rr-chip">Checked by {pb.teacher_name ?? 'your teacher'} · {new Date(pb.created_at).toLocaleDateString(displayDateLocale(), DISPLAY_DATE)}</span>
-            <span className="rr-chip rr-chip--quiet">Not an official IELTS result</span>
+            <span className="rr-chip"><span>{pb.teacher_name ? <>{t('Checked by')} <bdi {...ENGLISH_CONTENT}>{pb.teacher_name}</bdi></> : t('Checked by your teacher')} · {new Date(pb.created_at).toLocaleDateString(ieltsDateLocale(language), DISPLAY_DATE)}</span></span>
+            <span className="rr-chip rr-chip--quiet">{t('Not an official IELTS result')}</span>
           </div>
-          <p className="rr-hero-note">Each band is your teacher's judgment for that part of this interview. It is not a full IELTS Speaking band.</p>
+          <p className="rr-hero-note">{t('Each band is your teacher’s judgment for that part of this interview. It is not a full IELTS Speaking band.')}</p>
         </section>
       ) : null}
       {transcripts(true)}

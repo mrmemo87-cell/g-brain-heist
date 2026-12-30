@@ -1,7 +1,7 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.42.4
+**Version:** 1.42.5
 **Effective date:** 2026-12-29\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
@@ -439,6 +439,17 @@ Owner request after a worst-behaviour test of the Speaking practice mock (2026-1
 ### 14.40 Revision record — 1.27.2 (2026-12-10)
 
 Owner question about one student's progress page (2026-12-09), findings confirmed the same day. Section 13.17 student view: mock sections join the Listening and Reading cards, one paper sitting is one column, and the two counters are reworded (Diagnostic Bible 2.8.4 section 15.1A). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
+### 14.66 Revision record — 1.42.5 (2026-12-30)
+
+Languages, step 4g: the learner's view of the Speaking interview page follows the page language (English, Russian, Arabic). The teacher's studio on the same address (choosing a student, recording, the three review steps, bands, sharing) is untouched and stays English, left to right.
+
+- **Translated for a learner:** the page header, the starting screen with its three-part overview, the screen shown while the teacher records, the saved interview while it waits for review, the result (Speaking band, band for each part, band for each criterion), the recordings list, the answer map of a practice mock, the teacher-feedback headings and every message.
+- **Stays English, marked as English:** part names, criterion names and codes, the topic card, the interview questions, transcripts and their notes, the learner's name and everything the teacher wrote. The floating audio player is marked as English as a whole.
+- **Wording for a learner:** the header says "Speaking interview" where the teacher sees "Speaking studio"; the recordings heading says "Listen to your recordings"; the practice-mock note says "you took this practice mock alone" where it used to speak about "the student". The star before teacher headings is removed. The footer no longer says "development snapshot" to a learner.
+- **A fault fixed on the way:** in the result chips, "Checked by" and the teacher's name ran together without a space.
+- **Checked before approval was asked:** 12 states (the starting screen, the same before the questions are approved, Speaking not available, the page failing; a result with every band and with every section open, a result with part bands only, waiting for review with an interruption and a repeat, the screen during recording with the topic card, a practice mock still open, a checked practice mock with its answer map, an interview failing to open) in three languages at 390 px and 1366 px, with no findings; a teacher with Arabic chosen sees the studio in English.
+- **Not translated yet:** the exam room. The language choice stays closed.
 
 ### 14.65 Revision record — 1.42.4 (2026-12-30)
 

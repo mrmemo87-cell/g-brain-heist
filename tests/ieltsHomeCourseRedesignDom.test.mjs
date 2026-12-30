@@ -134,3 +134,13 @@ test('the Speaking practice mock is translated; cue card and agreement texts sta
  assert.match(mock,/<bdi dir="ltr">\{clock\(left\)\}<\/bdi>/);assert.doesNotMatch(mock,/\{reviewer\}/,'no sentence is built from a spliced name');
  for(const k of ['Talk for up to 2 minutes. The recording stops by itself.','We have your answers, but the last step has not finished yet. Press Try again.','Not an official IELTS test'])assert.ok(has(k),k);
 });
+
+// IELTS Visual & UX Bible 14.66: the learner's view of the Speaking interview follows the page language.
+test('the Speaking interview is translated for a learner; the teacher studio stays English',()=>{
+ const page=read('src/pages/ielts/IeltsSpeakingPilot.tsx');assert.match(page,/export default withIeltsLocale\(IeltsSpeakingPilot\)/);
+ assert.match(page,/const learner = home \? !home\.can_teacher : session \? !session\.can_review : true;/);assert.match(page,/const t = learner \? locale\.t : english;/);
+ assert.match(page,/"Listen\. Notice\. Guide\."/,'teacher headings stay literal English');assert.doesNotMatch(page,/★ (Your teacher|Teacher feedback)/,'no star in what a learner reads');
+ const ins=read('src/components/ielts/SpeakingInterviewInsights.tsx');assert.match(ins,/const t = teacher \? english : tl;/);assert.match(ins,/<span className="rr-chip"><span>/,'chip text is one run, so its spaces survive');
+ const map=read('src/components/ielts/SpeakingMockAnswerMap.tsx');assert.match(map,/const t = teacher \? english : locale\.t;/);
+ for(const k of ['This interview samples all three parts. Your teacher listens to every part and gives a Speaking band, a band for each part and a band for each criterion. It is not an official IELTS result.','Recorded examiner · you took this practice mock alone, without supervision.'])assert.ok(has(k),k);
+});
