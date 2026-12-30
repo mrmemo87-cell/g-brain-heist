@@ -40,7 +40,7 @@ export default function IeltsWorkCard({ tone, chip, kicker, title, meta, note, n
         {note && (
           <details className="isn-note">
             <summary>{noteLabel}</summary>
-            <p lang="en" dir="ltr">{note}</p>
+            <p lang="en" dir="ltr" translate="no">{note}</p>
           </details>
         )}
       </div>

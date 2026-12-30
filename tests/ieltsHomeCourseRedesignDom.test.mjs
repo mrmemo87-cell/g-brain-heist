@@ -117,3 +117,12 @@ test('Assignments and the teacher-checked result are translated; material and te
  const card=read('src/components/ielts/student/IeltsWorkCard.tsx');assert.match(card,/className="ielts-go"/);
  for(const k of ['Assignment completes automatically after all required items are finished.','This band is for this one Writing task only. It is not a full IELTS Writing band or an overall readiness band.','Tap a highlighted phrase to see the note and the correction.'])assert.ok(has(k),k);
 });
+
+// IELTS Visual & UX Bible 14.64: Targeted follows the page language for a learner; the teacher's view stays English.
+test('Targeted is translated for learners; the teacher view and the interview recorder stay English',()=>{
+ const page=read('src/pages/ielts/IeltsLearningPractice.tsx');assert.match(page,/export default withIeltsLocale\(IeltsLearningPractice\)/);assert.match(page,/const t = learner \? locale\.t : english;/);assert.match(page,/detail\?\.manager \? \{ lang: 'en', dir: 'ltr' as const \}/);assert.match(page,/"Back to assigned work and reviews →"/,'teacher strings stay literal English');
+ const player=read('src/components/ielts/TargetedStepPlayer.tsx');assert.match(player,/className="il-step-learn" \{\.\.\.ENGLISH_CONTENT\}/);assert.match(player,/className="il-step-article" \{\.\.\.ENGLISH_CONTENT\}/);assert.match(player,/<bdi \{\.\.\.ENGLISH_CONTENT\}>\{why\}<\/bdi>/,'an explanation is not styled as the Why label');assert.doesNotMatch(player,/🏆|💪|🔍/);
+ const rec=read('src/components/ielts/SpeakingRecorder.tsx');assert.match(rec,/const t = workflow \? locale\.t : english;/,'the interview recorder stays English');
+ const css=read('src/styles/ielts-learning.css');assert.match(css,/\.il-shell button\.sp-secondary \{ background: var\(--bh-ielts-surface\); color: var\(--bh-ielts-primary\)/,'the microphone check button can be read');
+ for(const k of ['Answer the questions one at a time ({n})','Your response stopped after {time}. Anything said after that was not captured.','Delivery conditions need teacher review. This is not a judgement about your ability.'])assert.ok(has(k),k);
+});

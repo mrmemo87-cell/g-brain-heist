@@ -1,7 +1,7 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.42.2
+**Version:** 1.42.3
 **Effective date:** 2026-12-29\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
@@ -439,6 +439,18 @@ Owner request after a worst-behaviour test of the Speaking practice mock (2026-1
 ### 14.40 Revision record — 1.27.2 (2026-12-10)
 
 Owner question about one student's progress page (2026-12-09), findings confirmed the same day. Section 13.17 student view: mock sections join the Listening and Reading cards, one paper sitting is one column, and the two counters are reworded (Diagnostic Bible 2.8.4 section 15.1A). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
+### 14.64 Revision record — 1.42.3 (2026-12-30)
+
+Languages, step 4e: Targeted follows the page language (English, Russian, Arabic) for a learner. The teacher's view of the same task (answer key, source evidence, the feedback form) is untouched and stays English, left to right.
+
+- **The list.** Groups, status chips, task kind, due dates by whole calendar days in the page language (the same rule as Home), actions, the locked-tasks card and the empty state. Task titles, material codes, the "Variant of" label and the reason on a card stay English and are marked as English.
+- **A task, step by step.** Step names, step count, titles, the plan list, buttons, hints, the check screen and every saving message. The goal, instructions, reason, lesson, passage, questions, options, answers and explanations stay English, marked as English; on an Arabic page English paragraphs align to the left.
+- **The result.** Score, the three encouragement lines (their emoji removed), "Correct" / "Review this answer", accepted answers and the fold-outs. Teacher feedback: the six criterion names and four section names are translated, the teacher's words are not.
+- **The practice recorder.** The recorder on a Speaking task follows the page language, including every microphone and interruption message. The same recorder on the teacher-led interview page stays English.
+- **Two faults fixed on the way.** On a Speaking task the "Check microphone" button was dark blue text on a blue button and could not be read; it is now an outlined button. Explanations under "Why" keep their small label and show the text as plain lines.
+- **Checked before approval was asked:** 27 states (the list folded and open, no tasks, locked tasks, the list failing; a Reading task at start, lesson, passage, question, a picked answer with both fold-outs open, and the check screen; a Listening task at start, listen and question; a task chosen by Brains Heist; a Writing task at task, response and check; a Speaking task before recording, with a saved interrupted clip, and at check; results for Reading, Listening, with teacher feedback, a perfect score with feedback; a closed task; a task failing to load) in three languages at 390 px and 1366 px, with no findings; a teacher with Arabic chosen sees the task in English.
+- **Not translated yet:** the Speaking interview page, the Speaking practice mock, the monthly report view and the exam room. The language choice stays closed.
 
 ### 14.63 Revision record — 1.42.2 (2026-12-30)
 

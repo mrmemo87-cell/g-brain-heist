@@ -9,6 +9,7 @@ import {
 } from "../../../services/ieltsLearningService";
 import { localSpeaking } from "../../../services/ieltsSpeakingPilotService";
 import "../../styles/ielts-speaking-pilot.css";
+import { useIeltsLocale } from "../../i18n/ielts/IeltsLocaleContext";
 const workflow: RecordingWorkflow<LearningDetail> = {
   begin: beginLearningRecording,
   upload: uploadLearningRecording,
@@ -26,6 +27,7 @@ export default function LearningSpeakingRecorder({
   onActiveChange: (active: boolean) => void;
   enabled: boolean;
 }) {
+  const { t, known } = useIeltsLocale();
   const [consent, setConsent] = useState(false),
     [missing, setMissing] = useState<string[]>([]),
     [error, setError] = useState("");
@@ -53,13 +55,10 @@ export default function LearningSpeakingRecorder({
   }, [detail.id, detail.pending_recordings, detail.student_id]);
   return (
     <div>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{known(error)}</p>}
       {missing.map((id) => (
         <div className="il-alert" key={id}>
-          <p>
-            An earlier capture has not been saved. This device has no
-            recoverable copy. If it is on another device, save it there first.
-          </p>
+          <p>{t("An earlier capture has not been saved. This device has no recoverable copy. If it is on another device, save it there first.")}</p>
           <button
             disabled={!enabled}
             onClick={async () => {
@@ -73,7 +72,7 @@ export default function LearningSpeakingRecorder({
               }
             }}
           >
-            Record this capture as interrupted and start again
+            {t("Record this capture as interrupted and start again")}
           </button>
         </div>
       ))}
@@ -84,8 +83,7 @@ export default function LearningSpeakingRecorder({
             checked={consent}
             onChange={(e) => setConsent(e.target.checked)}
           />{" "}
-          I agree to record my voice and share it with my assigned teacher for
-          this task.
+          {t("I agree to record my voice and share it with my assigned teacher for this task.")}
         </span>
       </label>
       <SpeakingRecorder
