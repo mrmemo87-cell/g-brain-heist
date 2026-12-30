@@ -113,3 +113,6 @@
   .gs-progress span, .gs-option { transition: none; }
   .gs-option:not(:disabled):active, .gs-primary:active { transform: none; }
 }
+
+/* Arabic (IELTS Visual & UX Bible 14.62): arrows that mean "go" are mirrored. */
+[data-ielts-language="ar"].gs-page .ielts-go { display: inline-block; transform: scaleX(-1); }

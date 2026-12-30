@@ -95,3 +95,16 @@ test('course unit, vocabulary step, league and mock list follow the page languag
  assert.doesNotMatch(read('src/pages/ielts/IeltsCourseLeague.tsx'),/🥇|🥈|🥉/);
  assert.doesNotMatch(read('src/pages/ielts/IeltsMockTest.tsx'),/withIeltsLocale/,'the mock test copies the computer-delivered test and stays English');
 });
+
+// IELTS Visual & UX Bible 14.62: pages around the starting checks follow the page language; staff keep English.
+test('starting-check pages are translated for learners and staff views stay English',()=>{
+ const r=read;
+ for(const f of ['src/pages/ielts/TrialListeningTask2.tsx','src/pages/ielts/IeltsGovernedScreenerResult.tsx','src/pages/ielts/IeltsWritingScreenerReview.tsx','src/pages/ielts/IeltsObjectiveResult.tsx'])assert.match(r(f),/export default withIeltsLocale\(/,f+' reads the page language');
+ const result=r('src/pages/ielts/IeltsGovernedScreenerResult.tsx');
+ assert.match(result,/const t = learner \? locale\.t : english;/,'staff read the saved result in English');assert.match(result,/if \(!roleKnown\) return/,'no text before the audience is known');
+ const review=r('src/pages/ielts/IeltsWritingScreenerReview.tsx');assert.match(review,/'data-no-interface-translation': 'true'/,'the learner view switches the word-by-word layer off');assert.match(review,/attemptId \? 'All essays' : 'Back to IELTS'/,'the review desk keeps English literals');
+ const essay=r('src/components/ielts/IeltsWritingResult.tsx');assert.doesNotMatch(essay,/★/);assert.match(essay,/\{\.\.\.ENGLISH_CONTENT\}>\{result\.prompt\}/);assert.match(essay,/\{\.\.\.ENGLISH_CONTENT\}>\{children\}/,'teacher notes are marked as English');
+ const guest=r('src/pages/ielts/IeltsGuestStart.tsx');assert.match(guest,/type Lang = 'ru' \| 'en' \| 'ar';/);assert.doesNotMatch(guest.slice(guest.indexOf('const guestLanguage'),guest.indexOf('interface GuestLesson')),/\^\(ar/,'Arabic is never picked from the browser language alone');
+ const growth=r('src/pages/ielts/IeltsGrowthDashboard.tsx');assert.doesNotMatch(growth,/withIeltsLocale/,'the owner report stays English');
+ const cat=r('src/i18n/ielts/messages.ts');for(const k of ['This screener does not give an IELTS band.','Short screener: this is not a complete IELTS skill assessment.','Practice result: {percent}% correct. This objective attempt is not a verified IELTS readiness band.'])assert.ok(cat.includes(JSON.stringify(k)+': {'),k);
+});
