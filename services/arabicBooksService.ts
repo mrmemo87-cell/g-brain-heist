@@ -17,7 +17,7 @@ export const ARABIC_BOOKS: { kind: ArabicBookKind; title: string; color: string 
 ];
 
 /** Kids' levels that already have a grammar book (كتاب القواعد). */
-export const ARABIC_KIDS_GRAMMAR_LEVELS: string[] = ['l1', 'l2'];
+export const ARABIC_KIDS_GRAMMAR_LEVELS: string[] = ['l1', 'l2', 'l3'];
 export const ARABIC_KIDS_GRAMMAR = { kind: 'grammar', title: 'كتاب القواعد', color: '#0C8F9B' } as const;
 
 /** The pre-school level: two books; its games and placement test are public pages. */
@@ -41,6 +41,10 @@ export const ARABIC_GRAMMAR_BOOKS: { kind: string; title: string; file: string; 
 ];
 
 /** Level 3 (seven chapters): all five books; audio pages are public. */
+/** A kids level's book list, with its grammar book when that book exists. */
+export const kidsBooksFor = (level: string): { kind: string; title: string; color: string }[] =>
+  ARABIC_KIDS_GRAMMAR_LEVELS.includes(level) ? [...ARABIC_BOOKS, ARABIC_KIDS_GRAMMAR] : ARABIC_BOOKS;
+
 export const ARABIC_L3_BOOKS = ARABIC_BOOKS;
 
 /** Level 4 (seven chapters): all five books; audio pages are public. */
