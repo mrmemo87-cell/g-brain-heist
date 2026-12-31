@@ -197,3 +197,23 @@ test('an IELTS learner does not download the game shell, the game sounds or a 5 
  for(const f of ['components/BrainsLoader.tsx','components/TeacherPortal.tsx','components/SchoolAdminPortal.tsx','components/QuestView.tsx'])assert.doesNotMatch(read(f),/\/BRAINS\.svg/,f);
  assert.match(read('components/BrainsLoader.tsx'),/src="\/BRAINS-loader\.webp"/);
 });
+
+// IELTS Visual & UX Bible 14.71: moving between IELTS pages.
+test('moving between IELTS pages shows no start-up screen, no dark loader and no access card',()=>{
+ const entry=read('index.tsx');
+ assert.match(entry,/const \[isAuthenticated, setAuthenticated\] = useState<boolean \| null>\(knownSignIn\);/,'a protected page starts from the sign-in answer the last page learned');
+ assert.match(entry,/supabase\.auth\.onAuthStateChange\(\(_event, session\) => \{ knownSignIn = !!session; \}\)/,'and that answer follows signing out even when no protected page is open');
+ assert.match(entry,/const IeltsHome = lazyScreen\(/);assert.match(entry,/lazyScreen\(\(\) => import\('\.\/components\/ielts\/SchoolAdminIeltsRoute'\), 'SchoolAdminIeltsRoute', \{ warm: true \}\)/);
+ assert.match(entry,/className="ielts-page-wait" role="status"/,'while code arrives an IELTS page waits on its own light canvas');
+ const lazy=read('src/utils/lazyRetry.ts');assert.match(lazy,/const \[Component\] = useState\(\(\) => \(ready \? ready\.default : Lazy\)\);/,'a page whose code is already here is drawn at once');
+ assert.match(lazy,/saveData/,'pages are not fetched ahead on a data-saving connection');
+ assert.match(read('src/components/ielts/student/IeltsStudentShell.tsx'),/React\.useEffect\(\(\) => \{ warmIeltsScreens\(\); \}, \[\]\);/);
+ const guard=read('components/SchoolProgrammeRouteGuard.tsx');
+ assert.match(guard,/subscribeToAccountChanges\(\(\) => allowedBefore\.clear\(\)\)/,'another account never inherits the answer');
+ assert.match(guard,/if \(next\.status === 'allowed'\) allowedBefore\.add\(programme\); else allowedBefore\.delete\(programme\);/,'a lock from the new check replaces the remembered answer');
+ assert.match(guard,/const entitlements = await getEntitlements\(true\);/,'every page still asks the server');
+ const admin=read('components/ielts/SchoolAdminIeltsRoute.tsx');
+ assert.match(admin,/learnerBefore = next === 'not_school_admin'/,'only a learner answer is remembered; an admin is always checked afresh');
+ assert.match(admin,/subscribeToAccountChanges\(\(\) => \{ learnerBefore = false; \}\)/);
+ assert.match(read('src/styles/ielts-experience.css'),/\.ielts-page-wait/);
+});

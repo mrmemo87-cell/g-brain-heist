@@ -23,7 +23,7 @@ import './src/styles/platform-light-theme.css';
 import './src/styles/ielts-experience.css';
 import { createBrowserRouter, Navigate, RouterProvider, useNavigate, useParams } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { lazyRetry } from './src/utils/lazyRetry';
+import { lazyRetry, lazyScreen } from './src/utils/lazyRetry';
 
 // The game and school shell is the largest part of the site. It is its own file, so an IELTS learner, who never
 // opens it, does not download it (Visual & UX Bible 14.70). Everyone else needs it at once, so outside IELTS its
@@ -49,7 +49,7 @@ import { registerAppServiceWorker, startNativeInstallCapture } from './src/lib/n
 import { isNativeApp } from './src/lib/nativePlatform';
 import { IS_PAPER_APP, paperAppRedirect } from './src/lib/appFlavor';
 import { startNativeShell } from './src/native/nativeShell';
-import { IELTS_LEARNER_ROUTE_LOCK, isIeltsLearnerRoute } from './src/i18n/ielts/routes';
+import { IELTS_LEARNER_ROUTE_LOCK, isIeltsLearnerPath, isIeltsLearnerRoute } from './src/i18n/ielts/routes';
 
 const RUNNING_IN_NATIVE_APP = isNativeApp();
 
@@ -80,50 +80,50 @@ const DemoBanner = lazyRetry(() => import('./components/demo/DemoBanner'), 'Demo
 const DemoVisitorsPage = lazyRetry(() => import('./src/pages/DemoVisitorsPage'), 'DemoVisitorsPage');
 const PasswordResetPage = lazyRetry(() => import('./components/PasswordResetPage'), 'PasswordResetPage');
 const AuthCallback = lazyRetry(() => import('./src/pages/auth/callback'), 'AuthCallback');
-const IeltsHome = lazyRetry(() => import('./src/pages/ielts/IeltsHome'), 'IeltsHome');
-const IeltsProgrammeWorkspace = lazyRetry(() => import('./src/pages/ielts/IeltsProgrammeWorkspace'), 'IeltsProgrammeWorkspace');
-const IeltsGovernedScreenerResult = lazyRetry(() => import('./src/pages/ielts/IeltsGovernedScreenerResult'), 'IeltsGovernedScreenerResult');
-const IeltsAssignedPractice = lazyRetry(() => import('./src/pages/ielts/IeltsAssignedPractice'), 'IeltsAssignedPractice');
-const IeltsLearningPractice = lazyRetry(() => import('./src/pages/ielts/IeltsLearningPractice'), 'IeltsLearningPractice');
-const IeltsJourneyDashboard = lazyRetry(() => import('./src/pages/ielts/IeltsJourneyDashboard'), 'IeltsJourneyDashboard');
-const IeltsCoursePath = lazyRetry(() => import('./src/pages/ielts/IeltsCoursePath'), 'IeltsCoursePath');
-const IeltsCourseUnit = lazyRetry(() => import('./src/pages/ielts/IeltsCourseUnit'), 'IeltsCourseUnit');
-const IeltsCourseVocabStep = lazyRetry(() => import('./src/pages/ielts/IeltsCourseVocabStep'), 'IeltsCourseVocabStep');
-const IeltsCourseLeague = lazyRetry(() => import('./src/pages/ielts/IeltsCourseLeague'), 'IeltsCourseLeague');
-const IeltsMockHome = lazyRetry(() => import('./src/pages/ielts/IeltsMockHome'), 'IeltsMockHome');
-const IeltsMockTest = lazyRetry(() => import('./src/pages/ielts/IeltsMockTest'), 'IeltsMockTest');
-const IeltsMockMarking = lazyRetry(() => import('./src/pages/ielts/IeltsMockMarking'), 'IeltsMockMarking');
-const IeltsGrowthDashboard = lazyRetry(() => import('./src/pages/ielts/IeltsGrowthDashboard'), 'IeltsGrowthDashboard');
-const IeltsGuestStart = lazyRetry(() => import('./src/pages/ielts/IeltsGuestStart'), 'IeltsGuestStart');
-const IeltsSession = lazyRetry(() => import('./src/pages/ielts/IeltsSession'), 'IeltsSession');
-const ReadingPractice = lazyRetry(() => import('./src/pages/ielts/ReadingPractice'), 'ReadingPractice');
-const SpeakingPractice = lazyRetry(() => import('./src/pages/ielts/SpeakingPractice'), 'SpeakingPractice');
-const ListeningPractice = lazyRetry(() => import('./src/pages/ielts/ListeningPractice'), 'ListeningPractice');
-const WritingPractice = lazyRetry(() => import('./src/pages/ielts/WritingPractice'), 'WritingPractice');
-const TrialListeningTest = lazyRetry(() => import('./src/pages/ielts/TrialListeningTest'), 'TrialListeningTest');
-const TrialListeningTask2 = lazyRetry(() => import('./src/pages/ielts/TrialListeningTask2'), 'TrialListeningTask2');
-const IeltsPrime = lazyRetry(() => import('./src/pages/ielts/IeltsPrime'), 'IeltsPrime');
+const IeltsHome = lazyScreen(() => import('./src/pages/ielts/IeltsHome'), 'IeltsHome', { warm: true });
+const IeltsProgrammeWorkspace = lazyScreen(() => import('./src/pages/ielts/IeltsProgrammeWorkspace'), 'IeltsProgrammeWorkspace');
+const IeltsGovernedScreenerResult = lazyScreen(() => import('./src/pages/ielts/IeltsGovernedScreenerResult'), 'IeltsGovernedScreenerResult');
+const IeltsAssignedPractice = lazyScreen(() => import('./src/pages/ielts/IeltsAssignedPractice'), 'IeltsAssignedPractice', { warm: true });
+const IeltsLearningPractice = lazyScreen(() => import('./src/pages/ielts/IeltsLearningPractice'), 'IeltsLearningPractice', { warm: true });
+const IeltsJourneyDashboard = lazyScreen(() => import('./src/pages/ielts/IeltsJourneyDashboard'), 'IeltsJourneyDashboard', { warm: true });
+const IeltsCoursePath = lazyScreen(() => import('./src/pages/ielts/IeltsCoursePath'), 'IeltsCoursePath', { warm: true });
+const IeltsCourseUnit = lazyScreen(() => import('./src/pages/ielts/IeltsCourseUnit'), 'IeltsCourseUnit', { warm: true });
+const IeltsCourseVocabStep = lazyScreen(() => import('./src/pages/ielts/IeltsCourseVocabStep'), 'IeltsCourseVocabStep', { warm: true });
+const IeltsCourseLeague = lazyScreen(() => import('./src/pages/ielts/IeltsCourseLeague'), 'IeltsCourseLeague', { warm: true });
+const IeltsMockHome = lazyScreen(() => import('./src/pages/ielts/IeltsMockHome'), 'IeltsMockHome', { warm: true });
+const IeltsMockTest = lazyScreen(() => import('./src/pages/ielts/IeltsMockTest'), 'IeltsMockTest');
+const IeltsMockMarking = lazyScreen(() => import('./src/pages/ielts/IeltsMockMarking'), 'IeltsMockMarking');
+const IeltsGrowthDashboard = lazyScreen(() => import('./src/pages/ielts/IeltsGrowthDashboard'), 'IeltsGrowthDashboard');
+const IeltsGuestStart = lazyScreen(() => import('./src/pages/ielts/IeltsGuestStart'), 'IeltsGuestStart');
+const IeltsSession = lazyScreen(() => import('./src/pages/ielts/IeltsSession'), 'IeltsSession');
+const ReadingPractice = lazyScreen(() => import('./src/pages/ielts/ReadingPractice'), 'ReadingPractice');
+const SpeakingPractice = lazyScreen(() => import('./src/pages/ielts/SpeakingPractice'), 'SpeakingPractice');
+const ListeningPractice = lazyScreen(() => import('./src/pages/ielts/ListeningPractice'), 'ListeningPractice');
+const WritingPractice = lazyScreen(() => import('./src/pages/ielts/WritingPractice'), 'WritingPractice');
+const TrialListeningTest = lazyScreen(() => import('./src/pages/ielts/TrialListeningTest'), 'TrialListeningTest');
+const TrialListeningTask2 = lazyScreen(() => import('./src/pages/ielts/TrialListeningTask2'), 'TrialListeningTask2');
+const IeltsPrime = lazyScreen(() => import('./src/pages/ielts/IeltsPrime'), 'IeltsPrime', { warm: true });
 const IeltsAdminGuard = lazyRetry(() => import('./components/ielts/IeltsAdminGuard'), 'IeltsAdminGuard');
 const IeltsExamModeAdminGuard = lazyRetry(() => import('./components/ielts/IeltsExamModeAdminGuard'), 'IeltsExamModeAdminGuard');
 const IeltsAdminDashboard = lazyRetry(() => import('./components/IeltsAdminDashboard'), 'IeltsAdminDashboard');
-const IeltsFunnelAnalytics = lazyRetry(() => import('./src/pages/ielts/IeltsFunnelAnalytics'), 'IeltsFunnelAnalytics');
-const IeltsExamMode = lazyRetry(() => import('./src/pages/ielts/IeltsExamMode'), 'IeltsExamMode');
-const IeltsExamMonitor = lazyRetry(() => import('./src/pages/ielts/IeltsExamMonitor'), 'IeltsExamMonitor');
-const IeltsExamManager = lazyRetry(() => import('./src/pages/ielts/IeltsExamManager'), 'IeltsExamManager');
-const IeltsWritingDraftPreview = lazyRetry(() => import('./src/pages/ielts/IeltsWritingDraftPreview'), 'IeltsWritingDraftPreview');
-const IeltsWritingScreenerReview = lazyRetry(() => import('./src/pages/ielts/IeltsWritingScreenerReview'), 'IeltsWritingScreenerReview');
-const IeltsSpeakingPilot = lazyRetry(() => import('./src/pages/ielts/IeltsSpeakingPilot'), 'IeltsSpeakingPilot');
-const IeltsSpeakingMock = lazyRetry(() => import('./src/pages/ielts/IeltsSpeakingMock'), 'IeltsSpeakingMock');
-const IeltsSpeakingMockStudio = lazyRetry(() => import('./src/pages/ielts/IeltsSpeakingMockStudio'), 'IeltsSpeakingMockStudio');
-const IeltsReviewQueue = lazyRetry(() => import('./src/pages/ielts/IeltsReviewQueue'), 'IeltsReviewQueue');
-const IeltsSubmissionReview = lazyRetry(() => import('./src/pages/ielts/IeltsSubmissionReview'), 'IeltsSubmissionReview');
-const IeltsReviewResult = lazyRetry(() => import('./src/pages/ielts/IeltsReviewResult'), 'IeltsReviewResult');
-const SchoolAdminIeltsRoute = lazyRetry(() => import('./components/ielts/SchoolAdminIeltsRoute'), 'SchoolAdminIeltsRoute');
-const IeltsObjectiveResult = lazyRetry(() => import('./src/pages/ielts/IeltsObjectiveResult'), 'IeltsObjectiveResult');
+const IeltsFunnelAnalytics = lazyScreen(() => import('./src/pages/ielts/IeltsFunnelAnalytics'), 'IeltsFunnelAnalytics');
+const IeltsExamMode = lazyScreen(() => import('./src/pages/ielts/IeltsExamMode'), 'IeltsExamMode');
+const IeltsExamMonitor = lazyScreen(() => import('./src/pages/ielts/IeltsExamMonitor'), 'IeltsExamMonitor');
+const IeltsExamManager = lazyScreen(() => import('./src/pages/ielts/IeltsExamManager'), 'IeltsExamManager');
+const IeltsWritingDraftPreview = lazyScreen(() => import('./src/pages/ielts/IeltsWritingDraftPreview'), 'IeltsWritingDraftPreview');
+const IeltsWritingScreenerReview = lazyScreen(() => import('./src/pages/ielts/IeltsWritingScreenerReview'), 'IeltsWritingScreenerReview');
+const IeltsSpeakingPilot = lazyScreen(() => import('./src/pages/ielts/IeltsSpeakingPilot'), 'IeltsSpeakingPilot');
+const IeltsSpeakingMock = lazyScreen(() => import('./src/pages/ielts/IeltsSpeakingMock'), 'IeltsSpeakingMock');
+const IeltsSpeakingMockStudio = lazyScreen(() => import('./src/pages/ielts/IeltsSpeakingMockStudio'), 'IeltsSpeakingMockStudio');
+const IeltsReviewQueue = lazyScreen(() => import('./src/pages/ielts/IeltsReviewQueue'), 'IeltsReviewQueue');
+const IeltsSubmissionReview = lazyScreen(() => import('./src/pages/ielts/IeltsSubmissionReview'), 'IeltsSubmissionReview');
+const IeltsReviewResult = lazyScreen(() => import('./src/pages/ielts/IeltsReviewResult'), 'IeltsReviewResult');
+const SchoolAdminIeltsRoute = lazyScreen(() => import('./components/ielts/SchoolAdminIeltsRoute'), 'SchoolAdminIeltsRoute', { warm: true });
+const IeltsObjectiveResult = lazyScreen(() => import('./src/pages/ielts/IeltsObjectiveResult'), 'IeltsObjectiveResult');
 const IeltsReviewAdminGuard = lazyRetry(() => import('./components/ielts/IeltsReviewAdminGuard'), 'IeltsReviewAdminGuard');
-const IeltsAccount = lazyRetry(() => import('./src/pages/ielts/IeltsAccount'), 'IeltsAccount');
-const IeltsAccountDeleted = lazyRetry(() => import('./src/pages/ielts/IeltsAccountDeleted'), 'IeltsAccountDeleted');
-const IeltsExtraPracticeGuard = lazyRetry(() => import('./src/pages/ielts/IeltsExtraPracticeGuard'), 'IeltsExtraPracticeGuard');
+const IeltsAccount = lazyScreen(() => import('./src/pages/ielts/IeltsAccount'), 'IeltsAccount', { warm: true });
+const IeltsAccountDeleted = lazyScreen(() => import('./src/pages/ielts/IeltsAccountDeleted'), 'IeltsAccountDeleted');
+const IeltsExtraPracticeGuard = lazyScreen(() => import('./src/pages/ielts/IeltsExtraPracticeGuard'), 'IeltsExtraPracticeGuard');
 const BookedDemoPage = lazyRetry(() => import('./src/pages/BookedDemoPage'), 'BookedDemoPage');
 const PaperApp = lazyRetry(() => import('./src/pages/paper/PaperApp'), 'PaperApp');
 const PresentationPage = lazyRetry(() => import('./src/pages/PresentationPage'), 'PresentationPage');
@@ -244,8 +244,20 @@ const IeltsBootScreen: React.FC = () => {
   );
 };
 
+// What the last page learned about the sign-in. Every page asks again, but it starts from this answer, so moving
+// between pages does not flash the "getting ready" screen while the same question is answered again.
+let knownSignIn: boolean | null = null;
+// Asked once as the site starts, so even the first move from Home to another page starts from the answer.
+if (typeof window !== 'undefined' && !isMissingSupabaseConfig) void supabase.auth.getSession().then(({ data: { session } }) => { if (knownSignIn === null) knownSignIn = !!session; }).catch(() => undefined);
+// Kept true to the sign-in even while no protected page is open, so a signed-out visitor never starts from "signed in".
+if (typeof window !== 'undefined' && !isMissingSupabaseConfig) { try { supabase.auth.onAuthStateChange((_event, session) => { knownSignIn = !!session; }); } catch { /* no sign-in events here */ } }
+
+/** While a page's code arrives: the IELTS canvas and, only if it takes a moment, a thin line at the top. */
+const IeltsPageWait: React.FC = () => <div className="ielts-page-wait" role="status" aria-label="Loading"><span aria-hidden="true" /></div>;
+
 const ProtectedRoute: React.FC<{ element: React.ReactElement }> = ({ element }) => {
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+  const [isAuthenticated, setAuthenticated] = useState<boolean | null>(knownSignIn);
+  const setIsAuthenticated = useCallback((value: boolean) => { knownSignIn = value; setAuthenticated(value); }, []);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -273,7 +285,8 @@ const ProtectedRoute: React.FC<{ element: React.ReactElement }> = ({ element }) 
     );
   }
 
-  return <Suspense fallback={<BrainsLoader message="Loading..." />}>{element}</Suspense>;
+  const learnerPage = typeof window !== 'undefined' && isIeltsLearnerPath(window.location.pathname);
+  return <Suspense fallback={learnerPage ? <IeltsPageWait /> : <BrainsLoader message="Loading..." />}>{element}</Suspense>;
 };
 
 

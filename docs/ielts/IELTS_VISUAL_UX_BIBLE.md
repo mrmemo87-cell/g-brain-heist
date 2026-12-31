@@ -1,7 +1,7 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.42.9
+**Version:** 1.42.10
 **Effective date:** 2026-12-29\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
@@ -439,6 +439,18 @@ Owner request after a worst-behaviour test of the Speaking practice mock (2026-1
 ### 14.40 Revision record — 1.27.2 (2026-12-10)
 
 Owner question about one student's progress page (2026-12-09), findings confirmed the same day. Section 13.17 student view: mock sections join the Listening and Reading cards, one paper sitting is one column, and the two counters are reworded (Diagnostic Bible 2.8.4 section 15.1A). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
+### 14.71 Revision record — 1.42.10 (2026-12-31)
+
+Stage 3, moving between IELTS pages. Measured on the built site: every move between two learner pages (Home, Course, Assignments, Targeted, Journey, Account) showed the start-up screen ("Blaze is getting ready…"), then the dark full-screen loader for about 300 ms, and on some pages a white card ("Checking programme access…", "Opening the authorised workspace…"). The pages now replace each other directly, in about 60 to 90 ms.
+
+- **Page code arrives ahead.** Once a learner is inside IELTS, the code of the eleven main pages and of the school route is fetched in idle time, one file at a time. A page whose code is already there is drawn at once, without a loading step. Not on a data-saving or 2G connection. Other IELTS pages (tasks, tests, results) load as before, on demand.
+- **Waiting looks like IELTS.** When a page's code does have to be waited for, the learner sees the light IELTS canvas (`.ielts-page-wait`) and, only after a third of a second, a thin line at the top. The dark game loader no longer appears on learner pages. The same canvas replaces the two white cards on IELTS.
+- **Answers already known are not asked for on a blank screen.** Three checks ran again on every page, each behind its own waiting screen: is someone signed in, may this account use the programme, is this account a school admin. Each still runs on every page, but the page starts from the last answer and the check runs behind it.
+- **What is remembered, and its limits.** Signed in or not (kept true to every sign-in event); "allowed into this programme" (applies to the Cambridge and Writing programme guards too); "this is a learner, not a school admin". A lock or an admin answer from the new check replaces the page at once. An admin is never remembered: an admin always waits for the check. Signing out or signing in as someone else forgets everything. A check that fails behind an open page leaves that page alone; the first check of a visit still shows its error. The server decides what data anyone receives, as before; this changes only what is drawn while the question is being answered again.
+- **Checked on the built site:** moves between the six pages, before and after; signed out at a protected page (the sign-in page, never the course); a school that takes IELTS away while the tab is open (the next guarded page shows for about 60 ms, then the lock; a reload shows only the lock); an account that becomes a school admin while the tab is open (redirected within 0.2 s; after a reload never sees a learner page); a check that fails behind an open page. Eleven school and sign-in visits compared with the old build, all the same. Screen checks at 390 and 1366 px in English, Russian and Arabic: Home and Course (41 states), Journey (16), Assignments (19), Targeted (27); once each: exam room (44), mock test (42), language switch (11), starting checks (52). All clean. One Russian Targeted run stopped waiting for a page while a second check was running on the same machine by mistake; alone it passed twice.
+- **Known and unchanged:** two guarded pages opened one after the other share one programme check (it does not repeat until a page outside the group is opened); this was so before. A short fade for arriving content was tried and removed: the light theme switches all animation off, so it would never have been seen.
+- **Not tested:** real phones and real accounts.
 
 ### 14.70 Revision record — 1.42.9 (2026-12-31)
 
