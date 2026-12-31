@@ -54,6 +54,8 @@ class AudioManager {
     const handleInteraction = () => {
       if (!this.hasUserInteracted) {
         this.hasUserInteracted = true;
+        // IELTS pages never play these effects, so a learner there does not pay for them.
+        if (!/^\/ielts(\/|$|-)/.test(window.location.pathname)) this.warm();
         // Remove listeners after first interaction
         document.removeEventListener('click', handleInteraction);
         document.removeEventListener('touchstart', handleInteraction);
@@ -87,20 +89,40 @@ class AudioManager {
       'wrong': 'mascot/wrong'
     };
 
+    // Nothing is downloaded here. Every visitor used to fetch all thirteen files (about 880 kB) while the first page
+    // was still loading, IELTS learners included, who never hear them. The files are now fetched by `warm()`: after
+    // the first tap outside IELTS, or the first time a sound is asked for.
     (Object.entries(soundFileMap) as [SoundEffect, string][]).forEach(([sound, file]) => {
-      const audio = new Audio(`/sounds/${file}.mp3`);
-      audio.preload = 'auto';
+      const audio = new Audio();
+      audio.preload = 'none';
+      audio.src = `/sounds/${file}.mp3`;
       this.sounds.set(sound, audio);
     });
 
     // Separate handling for background music
-    this.bgMusic = new Audio('/sounds/bg.mp3');
+    this.bgMusic = new Audio();
+    this.bgMusic.preload = 'none';
+    this.bgMusic.src = '/sounds/bg.mp3';
     this.bgMusic.loop = true;
     this.bgMusic.volume = 0.3; // Lower volume for background music
     
   }
 
+  private warmed = false;
+  /** Fetch the short effects so they play without a gap. Background music is fetched only when it is switched on. */
+  private warm() {
+    if (this.warmed || !this.hasAudioConstructor || !this.audioEnabled) return;
+    this.warmed = true;
+    this.sounds.forEach((audio, sound) => {
+      if (sound === 'bg') return;
+      audio.preload = 'auto';
+      // Setting the address again starts the download; it is the same step a new Audio(address) takes.
+      audio.src = audio.src;
+    });
+  }
+
   play(sound: SoundEffect) {
+    if (sound !== 'bg') this.warm();
     if (sound !== 'bg' && this.isBrowserRuntime) feelGameCue(sound); // phone vibration in the app; no-op on the website
     if (!this.audioEnabled || sound === 'bg') return;
     

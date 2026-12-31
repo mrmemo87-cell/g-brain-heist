@@ -50,7 +50,7 @@ const BrainsLoader: React.FC<BrainsLoaderProps> = ({ message, fullScreen = true,
       {/* Logo */}
       <div className="brains-loader__logo-wrap">
         <img
-          src="/BRAINS.svg"
+          src="/BRAINS-loader.webp"
           alt="Loading..."
           className="brains-loader__image"
           style={{ width: `${size}px`, height: `${size}px` }}

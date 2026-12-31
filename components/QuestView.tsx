@@ -2011,7 +2011,7 @@ const QuestView: React.FC<QuestViewProps> = ({ onComplete, onGrantReward, initia
                   src={visualAssets.mission.quickQuest}
                   alt="Quick Quest"
                   className="w-14 h-14 rounded-xl object-contain drop-shadow-[0_0_12px_rgba(34,211,238,0.4)]"
-                  onError={(e) => { (e.target as HTMLImageElement).src = '/BRAINS.svg'; }}
+                  onError={(e) => { (e.target as HTMLImageElement).src = '/BRAINS-loader.webp'; }}
                 />
                 <div>
                   <h2 className="font-heading text-2xl text-white">Explore the Question Bank</h2>
@@ -2042,7 +2042,7 @@ const QuestView: React.FC<QuestViewProps> = ({ onComplete, onGrantReward, initia
           <div className="max-w-6xl mx-auto w-full">
             {questionBankLoading ? (
               <div className="flex justify-center mt-10">
-                <img src="/BRAINS.svg" alt="Loading..." className="w-28 h-28 animate-pulse" style={{ filter: 'drop-shadow(0 0 30px rgba(0, 212, 255, 0.6))' }} />
+                <img src="/BRAINS-loader.webp" alt="Loading..." className="w-28 h-28 animate-pulse" style={{ filter: 'drop-shadow(0 0 30px rgba(0, 212, 255, 0.6))' }} />
               </div>
             ) : questionBankError ? (
               <div className="card-glass p-6 text-center border border-red-500/40">
@@ -3210,7 +3210,7 @@ const QuestView: React.FC<QuestViewProps> = ({ onComplete, onGrantReward, initia
 
   const renderContent = () => {
     switch(stage) {
-      case 'loading': return <div className="flex justify-center mt-20"><img src="/BRAINS.svg" alt="Loading..." className="w-32 h-32 animate-pulse" style={{ filter: 'drop-shadow(0 0 30px rgba(0, 212, 255, 0.6))' }} /></div>;
+      case 'loading': return <div className="flex justify-center mt-20"><img src="/BRAINS-loader.webp" alt="Loading..." className="w-32 h-32 animate-pulse" style={{ filter: 'drop-shadow(0 0 30px rgba(0, 212, 255, 0.6))' }} /></div>;
       case 'subject_selection': return renderSubjectSelection();
       case 'unified_subject_play': {
         if (!selectedSubject) return null;

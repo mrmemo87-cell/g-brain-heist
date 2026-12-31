@@ -280,7 +280,7 @@ const AvatarToken: React.FC<AvatarTokenProps> = ({ nodeIndex, avatarUrl, onMoveC
           src={avatarUrl}
           alt="avatar"
           className="w-full h-full rounded-full border-2 border-cyan-400 object-cover relative z-10"
-          onError={(e) => { (e.target as HTMLImageElement).src = '/BRAINS.svg'; }}
+          onError={(e) => { (e.target as HTMLImageElement).src = '/BRAINS-loader.webp'; }}
         />
       ) : (
         <div className="w-full h-full rounded-full border-2 border-cyan-400 bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center relative z-10">
