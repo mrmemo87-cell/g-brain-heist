@@ -22,7 +22,7 @@ test('direct student extra practice route access blocked when disabled', () => {
     routes.indexOf("path: '/ielts/trial-test-2'"),
     routes.indexOf("path: '/ielts/apply-prime'")
   );
-  assert.match(guard, /Extra Practice is currently disabled by your school\./, 'guard should show lock message');
+  assert.match(guard, /Your school has switched Extra Practice off for now\./, 'guard should show lock message');
 
   assert.match(routes, /path: '\/ielts\/trial-test'[\s\S]*?<IeltsExtraPracticeGuard>/i, '/ielts/trial-test should be wrapped by IeltsExtraPracticeGuard');
   assert.match(freeDiagnosticRoute, /<TrialListeningTask2 \/>/i, '/ielts/trial-test-2 should render the free diagnostic directly');

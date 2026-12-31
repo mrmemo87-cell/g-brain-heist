@@ -248,3 +248,6 @@ button.mk-nav-part--closed { min-height: 40px; }
 .mk-raw--pairs { display: flex; flex-wrap: wrap; gap: .1rem 1.4rem; }
 .mk-raw--pairs > span { white-space: nowrap; }
 .mk-crit thead th { white-space: nowrap; }
+.mk-trial-page { min-height: 100dvh; background: #f5f7fa; }
+.mk-trial-page h3 { margin: 1rem 0 .4rem; font-size: 1em; }
+.mk-trial-actions { margin-top: 1rem; flex-wrap: wrap; }

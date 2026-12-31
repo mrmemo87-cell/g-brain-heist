@@ -174,3 +174,15 @@ test('the mock test is translated around the test and the test screen stays Engl
  const css=read('src/styles/ielts-mock-cbt.css');assert.match(css,/\.mk-num \{ min-width: 44px; height: 44px; \}/);assert.match(css,/\.mk-btn--finish \{ min-height: 44px;/);
  for(const k of ['The recording plays once only.','{once} It cannot be paused or replayed.','Offline: answers kept on this device','Pasting is turned off in the test. Please type your answer.','Once you finish, you cannot come back to {skill}.','Something went wrong. Check your connection and try again.','This mock test is not open for your account yet.'])assert.ok(has(k),k);
 });
+
+// IELTS Visual & UX Bible 14.68, last part: the three old learner pages and the query helper.
+test('the old practice test, its guard and the old pack address follow the page language',()=>{
+ const trial=read('src/pages/ielts/TrialListeningTest.tsx');assert.match(trial,/export default withIeltsLocale\(TrialListeningTest\)/);
+ assert.doesNotMatch(trial,/real IELTS listening audio|PRIME members|Upgrade to Prime|FREE/,'no unchecked promises on the start screen');
+ assert.match(trial,/<div \{\.\.\.ENGLISH_CONTENT\} style=\{\{ \n      minHeight: '100vh'/,'its test screen is marked as English');
+ assert.match(read('src/pages/ielts/IeltsExtraPracticeGuard.tsx'),/export default withIeltsLocale\(IeltsExtraPracticeGuard\)/);
+ const pack=read('src/pages/ielts/IeltsSession.tsx');assert.match(pack,/This practice pack is no longer available/);assert.match(pack,/if \(isLoading && !error\)/);
+ const helper=read('src/lib/simple-react-query.tsx');assert.match(helper,/\}, \[client, enabled, keyHash\]\);/,'the request is tied to the content of the key, not to a new array on every render');
+ assert.match(helper,/if \(!stopped && n < 2\) timer = setTimeout/,'two second chances, then it stops');
+ for(const k of ['This practice pack is no longer available','Your school has switched Extra Practice off for now.','Once a recording starts, you cannot pause it.','Your answers are not saved if you leave this page.'])assert.ok(has(k),k);
+});

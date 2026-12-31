@@ -25,6 +25,12 @@ import {
   schoolDocumentFileName,
 } from '../../lib/schoolDocument';
 import { displayDateLocale, DISPLAY_DATE_TIME } from '../../utils/displayDate';
+import { IeltsExamDoor } from '../../components/ielts/IeltsExamDoor';
+import { withIeltsLocale } from '../../i18n/ielts/IeltsLocale';
+import { localeAttributes, useIeltsLocale } from '../../i18n/ielts/IeltsLocaleContext';
+import '../../styles/ielts-design-system.css';
+import '../../styles/ielts-ui.css';
+import '../../styles/ielts-exam.css';
 
 const stepLabels = ['Reading', 'Listening', 'Writing', 'Review & Submit'];
 const MAX_EXAM_GUARD_VIOLATIONS = 3;
@@ -43,6 +49,9 @@ const IeltsSession: React.FC = () => {
   const { sessionId = '' } = useParams<{ sessionId: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const locale = useIeltsLocale();
+  const { t } = locale;
+  const own = localeAttributes(locale);
   const [activeStep, setActiveStep] = useState(0);
   const [readingAnswers, setReadingAnswers] = useState<Record<string, string>>({});
   const [listeningAnswers, setListeningAnswers] = useState<Record<string, string>>({});
@@ -501,21 +510,23 @@ const IeltsSession: React.FC = () => {
     );
   };
 
-  if (isLoading) {
-    return (
-      <div className="max-w-4xl mx-auto px-4 py-10">
-        <p className="text-slate-500">Loading session…</p>
-      </div>
-    );
+  // The store behind these old practice packs no longer exists, so a learner who opens an old link meets only these two
+  // screens. They follow the page language; the pack itself, below, can no longer be reached (Visual & UX Bible 14.68).
+  if (isLoading && !error) {
+    return <div className="ielts-exam-frame" {...own}><IeltsExamDoor tone="loading" eyebrow="IELTS" title={t('Opening your practice…')} /></div>;
   }
 
   if (error || !session) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-10">
-        <p className="text-red-600">Unable to load this session.</p>
-        <button type="button" className="mt-4 text-sky-700" onClick={() => navigate('/ielts')}>
-          Return to IELTS home
-        </button>
+      <div className="ielts-exam-frame" {...own}>
+        <IeltsExamDoor
+          tone="closed"
+          eyebrow="IELTS"
+          title={t('This practice pack is no longer available')}
+          body={t('It belonged to an older version of the course. Your practice now lives in the course and in your assignments.')}
+          action={{ label: t('Open the course'), onClick: () => navigate('/ielts/course') }}
+          back={{ href: '/ielts', label: t('Back to IELTS') }}
+        />
       </div>
     );
   }
@@ -840,4 +851,4 @@ Manual checks:
 3. Refresh a completed session URL to confirm the report renders from persisted data.
 */
 
-export default IeltsSession;
+export default withIeltsLocale(IeltsSession);
