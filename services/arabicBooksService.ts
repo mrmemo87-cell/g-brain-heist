@@ -16,6 +16,10 @@ export const ARABIC_BOOKS: { kind: ArabicBookKind; title: string; color: string 
   { kind: 'reader', title: 'كتيّب القراءة', color: '#C7286B' },
 ];
 
+/** Kids' levels that already have a grammar book (كتاب القواعد). */
+export const ARABIC_KIDS_GRAMMAR_LEVELS: string[] = ['l1'];
+export const ARABIC_KIDS_GRAMMAR = { kind: 'grammar', title: 'كتاب القواعد', color: '#0C8F9B' } as const;
+
 /** The pre-school level: two books; its games and placement test are public pages. */
 export const ARABIC_KG_BOOKS: { kind: 'activity' | 'teacher'; title: string; color: string }[] = [
   { kind: 'activity', title: 'كتاب النشاط', color: '#F2A91C' },
@@ -87,6 +91,7 @@ export async function signedArabicBookCovers(): Promise<Record<string, string>> 
     ...ARABIC_L4_BOOKS.map((b) => `l4/${b.kind}-cover.jpg`),
     ...ARABIC_L5_BOOKS.map((b) => `l5/${b.kind}-cover.jpg`),
     ...ARABIC_BOOK_LEVELS.flatMap((l) => ARABIC_BOOKS.map((b) => `${l.id}/${b.kind}-cover.jpg`)),
+    ...ARABIC_KIDS_GRAMMAR_LEVELS.map((l) => `${l}/grammar-cover.jpg`),
   ];
   const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(paths, 60 * 60);
   if (error || !data) return {};

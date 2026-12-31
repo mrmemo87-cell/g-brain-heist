@@ -1,6 +1,8 @@
 import React from 'react';
 import {
   ARABIC_BOOKS,
+  ARABIC_KIDS_GRAMMAR,
+  ARABIC_KIDS_GRAMMAR_LEVELS,
   ARABIC_BOOK_LEVELS,
   ARABIC_L3_BOOKS,
   ARABIC_L4_BOOKS,
@@ -215,7 +217,7 @@ const ArabicBooksPage: React.FC = () => {
         {ARABIC_BOOK_LEVELS.map((level) => <section key={level.id}>
           <h2 className="lvl">{level.title}</h2>
           <div className="grid">
-            {ARABIC_BOOKS.map((b) => {
+            {[...ARABIC_BOOKS, ...(ARABIC_KIDS_GRAMMAR_LEVELS.includes(level.id) ? [ARABIC_KIDS_GRAMMAR] : [])].map((b) => {
               const path = `${level.id}/${b.kind}.pdf`;
               const fname = `العربية-للأطفال-${b.title.replace(/\s+/g, '-')}-${level.title.replace(/\s+/g, '-')}.pdf`;
               return <article key={path} className="bk" style={{ ['--c' as string]: b.color } as React.CSSProperties}>
