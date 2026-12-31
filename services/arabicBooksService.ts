@@ -17,7 +17,7 @@ export const ARABIC_BOOKS: { kind: ArabicBookKind; title: string; color: string 
 ];
 
 /** Kids' levels that already have a grammar book (كتاب القواعد). */
-export const ARABIC_KIDS_GRAMMAR_LEVELS: string[] = ['l1'];
+export const ARABIC_KIDS_GRAMMAR_LEVELS: string[] = ['l1', 'l2'];
 export const ARABIC_KIDS_GRAMMAR = { kind: 'grammar', title: 'كتاب القواعد', color: '#0C8F9B' } as const;
 
 /** The pre-school level: two books; its games and placement test are public pages. */
