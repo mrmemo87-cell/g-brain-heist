@@ -25,10 +25,11 @@ export const isIeltsLearnerRoute = (path: string | undefined): boolean => isIelt
 export const IELTS_LEARNER_ROUTE_LOCK = { lang: 'en', dir: 'ltr', 'data-no-interface-translation': 'true' } as const;
 
 /**
- * The language choice is shown to learners only when every main learner page is translated. Until then the owner can
- * open it on one device with /ielts/account?languages=1 (and close it with ?languages=0).
+ * The language choice on the Account page. Open to every learner since 31 December 2026, when the last learner page
+ * was translated (Visual & UX Bible 14.69). To close it again, set this to false: the owner can then still open it
+ * on one device with /ielts/account?languages=1 (and close it with ?languages=0).
  */
-export const IELTS_LANGUAGE_CHOICE_OPEN = false;
+export const IELTS_LANGUAGE_CHOICE_OPEN = true;
 const PREVIEW_KEY = 'bh-ielts-language-preview';
 export function ieltsLanguageChoiceVisible(): boolean {
   if (IELTS_LANGUAGE_CHOICE_OPEN) return true;

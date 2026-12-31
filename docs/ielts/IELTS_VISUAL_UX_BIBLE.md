@@ -1,7 +1,7 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.42.7
+**Version:** 1.42.8
 **Effective date:** 2026-12-29\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
@@ -439,6 +439,16 @@ Owner request after a worst-behaviour test of the Speaking practice mock (2026-1
 ### 14.40 Revision record — 1.27.2 (2026-12-10)
 
 Owner question about one student's progress page (2026-12-09), findings confirmed the same day. Section 13.17 student view: mock sections join the Listening and Reading cards, one paper sitting is one column, and the two counters are reworded (Diagnostic Bible 2.8.4 section 15.1A). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
+### 14.69 Revision record — 1.42.8 (2026-12-31)
+
+Languages, step 5: the language choice is open to every learner (`IELTS_LANGUAGE_CHOICE_OPEN = true`). The owner decided this on 31 December 2026, after the last learner page was translated (14.68).
+
+- **What a learner sees:** a "Language" card on the Account page with English, Русский and العربية. The choice is the same one the main app uses, so it is remembered on the device and applies to both.
+- **What does not change:** test questions, texts, recordings, the learner's own words and the teacher's words stay English; teachers' and the owner's pages stay English.
+- **Known and accepted when it was opened:** nobody who reads Russian has read the Russian wording; the landing and sign-in pages have no Arabic, so Arabic appears only after signing in and choosing it.
+- **To close it again:** set the switch back to `false`. Learners who already chose a language keep it; only the card disappears.
+- **Checked before it was opened:** the Account page with the card in each language at 390 px and 1366 px, and choosing each language from each other one.
 
 ### 14.68 Revision record — 1.42.7 (2026-12-31)
 

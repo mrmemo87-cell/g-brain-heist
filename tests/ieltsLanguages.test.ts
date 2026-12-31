@@ -66,8 +66,8 @@ test('learner pages are never translated word by word; staff pages keep the port
   for (const path of read('src/i18n/ielts/routes.ts').match(/'\/ielts\/[^']+'/g) ?? []) assert.ok(index.includes(`path: ${path}`), `no such route: ${path}`);
 });
 
-test('the language choice stays closed until the main learner pages are translated', () => {
-  assert.equal(IELTS_LANGUAGE_CHOICE_OPEN, false);
+test('the language choice is open to every learner, now that every learner page is translated', () => {
+  assert.equal(IELTS_LANGUAGE_CHOICE_OPEN, true);
   assert.match(read('src/pages/ielts/IeltsAccount.tsx'), /\{languageChoice && <LanguageCard \/>\}/);
 });
 
