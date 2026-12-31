@@ -1,7 +1,7 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.42.8
+**Version:** 1.42.9
 **Effective date:** 2026-12-29\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
@@ -439,6 +439,16 @@ Owner request after a worst-behaviour test of the Speaking practice mock (2026-1
 ### 14.40 Revision record — 1.27.2 (2026-12-10)
 
 Owner question about one student's progress page (2026-12-09), findings confirmed the same day. Section 13.17 student view: mock sections join the Listening and Reading cards, one paper sitting is one column, and the two counters are reworded (Diagnostic Bible 2.8.4 section 15.1A). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
+### 14.70 Revision record — 1.42.9 (2026-12-31)
+
+Stage 3, a lighter first visit. Measured on the built site, an IELTS learner opening a Reading task downloaded about 6.8 MB before the page was usable; the same visit is now about 0.6 MB. Nothing a learner sees has changed.
+
+- **The loading picture.** The logo on every loading screen was a 5.2 MB file (`/BRAINS.svg`, six large pictures wrapped in one vector file). Every loader in the site now uses `/BRAINS-loader.webp`: the same picture at 640 px, 69 kB. This helps every visitor, not only IELTS.
+- **The game sounds.** Thirteen sound files (about 880 kB) were downloaded while the first page loaded, for every visitor, including IELTS learners, who never hear them. They are now fetched after the first tap outside IELTS, or the first time a sound is asked for; background music only when it is switched on; none at all when sounds are switched off.
+- **The game and school shell.** It was part of the first script every visitor downloaded. It is now its own file. Outside IELTS its download starts at once, alongside the first script, so school users wait no longer than before; an IELTS learner does not download it. The first script fell from 1,579 kB to 703 kB (434 kB to 208 kB as sent).
+- **Checked:** what each of four IELTS visits and two school visits downloads, before and after; sixteen visits compared between the old and the new build (signed out at the front door, at /login and at IELTS; a student, a teacher, a school admin and an account still in set-up at the front door; a student in IELTS, at an old address and at an unknown address; the dashboard behind the introduction), each showing the same page and the same words.
+- **Left for later:** the first style sheet (650 kB, 105 kB as sent) and the animation library inside the sign-in screen (230 kB) are still downloaded by everyone; the three languages of IELTS wording travel together (218 kB); the teacher portal still fetches its own sounds at once.
 
 ### 14.69 Revision record — 1.42.8 (2026-12-31)
 

@@ -148,7 +148,7 @@ const Phase1PlayView: React.FC<Phase1PlayViewProps> = ({
     return (
       <div className="max-w-3xl mx-auto">
         <div className="card-glass p-8 flex justify-center">
-          <img src="/BRAINS.svg" alt="Loading..." className="w-24 h-24 animate-pulse" style={{ filter: 'drop-shadow(0 0 30px rgba(0, 212, 255, 0.6))' }} />
+          <img src="/BRAINS-loader.webp" alt="Loading..." className="w-24 h-24 animate-pulse" style={{ filter: 'drop-shadow(0 0 30px rgba(0, 212, 255, 0.6))' }} />
         </div>
       </div>
     );

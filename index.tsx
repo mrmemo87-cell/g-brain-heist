@@ -6,7 +6,6 @@ import type { Session } from '@supabase/supabase-js';
 import { sameBootstrapAuthority, type AuthBootstrap } from './src/lib/authBootstrap';
 import { getAuthBootstrap, clearAuthBootstrap } from './services/authBootstrapService';
 import { BAN_MESSAGE, storeBanMessage } from './services/banMessage';
-import App, { preloadAccountWorkspace } from './App';
 import LoginView from './components/LoginView';
 import { isDemoMode, type DemoPersona, readStoredDemoVisitor, storeDemoVisitor } from './services/demoMode';
 import { startDemoTracking, stopDemoTracking, trackDemoEvent } from './services/demoTracker';
@@ -25,6 +24,14 @@ import './src/styles/ielts-experience.css';
 import { createBrowserRouter, Navigate, RouterProvider, useNavigate, useParams } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { lazyRetry } from './src/utils/lazyRetry';
+
+// The game and school shell is the largest part of the site. It is its own file, so an IELTS learner, who never
+// opens it, does not download it (Visual & UX Bible 14.70). Everyone else needs it at once, so outside IELTS its
+// download starts here, alongside this file, and is ready by the time sign-in has been checked.
+const loadApp = () => import('./App');
+const App = lazyRetry(loadApp, 'App');
+const IELTS_ADDRESS = typeof window !== 'undefined' && /^\/ielts(\/|$|-)/.test(window.location.pathname);
+if (typeof window !== 'undefined' && !IELTS_ADDRESS && !IS_PAPER_APP) void loadApp().catch(() => undefined);
 import OnboardingRouteGate from './components/onboarding/OnboardingRouteGate';
 import { getOnboardingState, readOnboardingResolution, fetchOnboardingProfile } from './src/features/onboarding/onboardingService';
 import { isActiveLearnerFtue } from './src/features/onboarding/ftueTakeover';
@@ -368,7 +375,7 @@ const Main: React.FC = () => {
       }
       activeUserRef.current = result.user_id;
       isAuthenticatedRef.current = true;
-      preloadAccountWorkspace(result);
+      void loadApp().then((shell) => shell.preloadAccountWorkspace(result)).catch(() => undefined);
       setBootstrap(current => options?.globalLoader === false && current && sameBootstrapAuthority(current, result) ? current : result);
       setIsAuthenticated(true);
       setUserEmail(result.email ?? session.user.email);
@@ -743,7 +750,9 @@ const Main: React.FC = () => {
         </details>
       )}
       <OnboardingRouteGate observeOnly={false} profile={bootstrap?.profile ?? postSetupProfile}>
-        <App key={bootstrap?.user_id} onLogout={handleLogout} initialBootstrap={bootstrap!} />
+        <Suspense fallback={<BrainsLoader message="Loading..." />}>
+          <App key={bootstrap?.user_id} onLogout={handleLogout} initialBootstrap={bootstrap!} />
+        </Suspense>
       </OnboardingRouteGate>
     </>
   );

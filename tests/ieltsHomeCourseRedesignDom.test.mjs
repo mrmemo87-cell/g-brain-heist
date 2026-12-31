@@ -186,3 +186,14 @@ test('the old practice test, its guard and the old pack address follow the page 
  assert.match(helper,/if \(!stopped && n < 2\) timer = setTimeout/,'two second chances, then it stops');
  for(const k of ['This practice pack is no longer available','Your school has switched Extra Practice off for now.','Once a recording starts, you cannot pause it.','Your answers are not saved if you leave this page.'])assert.ok(has(k),k);
 });
+
+// IELTS Visual & UX Bible 14.70: a lighter first visit.
+test('an IELTS learner does not download the game shell, the game sounds or a 5 MB loading picture',()=>{
+ const entry=read('index.tsx');assert.doesNotMatch(entry,/^import App\b/m,'the game shell is not part of the first script');
+ assert.match(entry,/const loadApp = \(\) => import\('\.\/App'\);\nconst App = lazyRetry\(loadApp, 'App'\);/);
+ assert.match(entry,/if \(typeof window !== 'undefined' && !IELTS_ADDRESS && !IS_PAPER_APP\) void loadApp\(\)/,'outside IELTS it starts downloading at once');
+ const sound=read('services/audioService.ts');assert.match(sound,/audio\.preload = 'none';/);assert.doesNotMatch(sound,/const audio = new Audio\(`\/sounds\//,'no sound is fetched when the page loads');
+ assert.match(sound,/if \(!\/\^\\\/ielts\(\\\/\|\$\|-\)\/\.test\(window\.location\.pathname\)\) this\.warm\(\);/,'IELTS pages never fetch them');
+ for(const f of ['components/BrainsLoader.tsx','components/TeacherPortal.tsx','components/SchoolAdminPortal.tsx','components/QuestView.tsx'])assert.doesNotMatch(read(f),/\/BRAINS\.svg/,f);
+ assert.match(read('components/BrainsLoader.tsx'),/src="\/BRAINS-loader\.webp"/);
+});
