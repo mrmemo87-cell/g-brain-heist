@@ -93,7 +93,7 @@ test('course unit, vocabulary step, league and mock list follow the page languag
  const step=read('src/pages/ielts/IeltsCourseVocabStep.tsx');
  for(const piece of ['{q.prompt}','{result.explanations[q.id]}','{learnerInstructions(step.instructions)}'])assert.ok(step.includes('{...ENGLISH_CONTENT}>'+piece),piece);
  assert.doesNotMatch(read('src/pages/ielts/IeltsCourseLeague.tsx'),/🥇|🥈|🥉/);
- assert.doesNotMatch(read('src/pages/ielts/IeltsMockTest.tsx'),/withIeltsLocale/,'the mock test copies the computer-delivered test and stays English');
+ assert.match(read('src/pages/ielts/IeltsMockTest.tsx'),/className=\{`mk-shell mk-text-\$\{textSize\}`\} \{\.\.\.ENGLISH_CONTENT\}/,'the test screen copies the computer-delivered test and stays English (14.68 translated only what surrounds it)');
 });
 
 // IELTS Visual & UX Bible 14.62: pages around the starting checks follow the page language; staff keep English.
@@ -159,4 +159,30 @@ test('the exam room is translated around the test and the test screen stays Engl
  const door=read('src/components/ielts/IeltsExamDoor.tsx');assert.match(door,/<bdi dir="ltr">\{clock\}<\/bdi>/);assert.match(door,/className="xr-code" \{\.\.\.ENGLISH_CONTENT\}/);
  const css=read('src/styles/ielts-exam.css');assert.doesNotMatch(css,/calc\(72px/,'no space is kept for a button that is not shown');
  for(const k of ['Stay on this page until you submit. Leaving it, copying or pasting is recorded with your attempt.','You’re offline. Answers are saved on this device. Keep this page open; we’ll send them when you reconnect.','Your latest changes could not save. Keep this page open; we will retry.','The audio could not load. Your answers are safe. Tell your teacher before continuing.','This test is not on your list','Your work is saved. Press the button to open it on this device. The timer does not start again.'])assert.ok(has(k),k);
+});
+
+// IELTS Visual & UX Bible 14.68: the full mock test. Around the test the page language; the test itself English.
+test('the mock test is translated around the test and the test screen stays English',()=>{
+ const page=read('src/pages/ielts/IeltsMockTest.tsx');assert.match(page,/export default withIeltsLocale\(IeltsMockTest\)/);
+ assert.match(page,/<div className=\{`mk-shell mk-text-\$\{textSize\}`\} \{\.\.\.ENGLISH_CONTENT\}>/,'the test screen is marked as English');
+ assert.match(page,/<div className="mk-banner" role="alert" \{\.\.\.own\}>/,'recording trouble follows the page language');
+ assert.match(page,/setAudioReady\(true\)/,'the sound check is redrawn once the recording exists');
+ assert.match(page,/failed=\{startError \? say\(startError\) : null\}/,'a failed start keeps the instructions on screen');
+ assert.doesNotMatch(page,/<p>\{error\}<\/p>/,'the server error text is not shown as it came');
+ const view=read('src/components/ielts/mock/MockResultView.tsx');assert.match(view,/focus=\{\{ label: t\('Mock tests'\)/);assert.match(view,/className="mk-essay" \{\.\.\.ENGLISH_CONTENT\}/);assert.match(view,/className="mk-comment" \{\.\.\.ENGLISH_CONTENT\}/);
+ const desk=read('src/pages/ielts/IeltsMockMarking.tsx');assert.equal((desk.match(/translate="no" data-no-interface-translation="true"/g)||[]).length,4,'the marker reads the essay exactly as it was written');
+ const css=read('src/styles/ielts-mock-cbt.css');assert.match(css,/\.mk-num \{ min-width: 44px; height: 44px; \}/);assert.match(css,/\.mk-btn--finish \{ min-height: 44px;/);
+ for(const k of ['The recording plays once only.','{once} It cannot be paused or replayed.','Offline: answers kept on this device','Pasting is turned off in the test. Please type your answer.','Once you finish, you cannot come back to {skill}.','Something went wrong. Check your connection and try again.','This mock test is not open for your account yet.'])assert.ok(has(k),k);
+});
+
+// IELTS Visual & UX Bible 14.68, last part: the three old learner pages and the query helper.
+test('the old practice test, its guard and the old pack address follow the page language',()=>{
+ const trial=read('src/pages/ielts/TrialListeningTest.tsx');assert.match(trial,/export default withIeltsLocale\(TrialListeningTest\)/);
+ assert.doesNotMatch(trial,/real IELTS listening audio|PRIME members|Upgrade to Prime|FREE/,'no unchecked promises on the start screen');
+ assert.match(trial,/<div \{\.\.\.ENGLISH_CONTENT\} style=\{\{ \n      minHeight: '100vh'/,'its test screen is marked as English');
+ assert.match(read('src/pages/ielts/IeltsExtraPracticeGuard.tsx'),/export default withIeltsLocale\(IeltsExtraPracticeGuard\)/);
+ const pack=read('src/pages/ielts/IeltsSession.tsx');assert.match(pack,/This practice pack is no longer available/);assert.match(pack,/if \(isLoading && !error\)/);
+ const helper=read('src/lib/simple-react-query.tsx');assert.match(helper,/\}, \[client, enabled, keyHash\]\);/,'the request is tied to the content of the key, not to a new array on every render');
+ assert.match(helper,/if \(!stopped && n < 2\) timer = setTimeout/,'two second chances, then it stops');
+ for(const k of ['This practice pack is no longer available','Your school has switched Extra Practice off for now.','Once a recording starts, you cannot pause it.','Your answers are not saved if you leave this page.'])assert.ok(has(k),k);
 });

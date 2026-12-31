@@ -113,17 +113,29 @@ export const useQuery = <T,>({ queryKey, queryFn, enabled = true }: UseQueryOpti
   const [isFetching, setIsFetching] = useState<boolean>(() => (!client.hasQueryData(queryKey) && enabled));
   const mountedRef = useRef(true);
 
-  const execute = useCallback(async () => {
+  // Callers write `queryKey: [...]` and `queryFn: () => ...` inline, so both are new objects on every render. The
+  // fetch is therefore tied to the key's content, and the newest function is read from a ref. Tied to their identity,
+  // every render started another request: a page that could not load asked again without end, thousands of times a
+  // minute, and even a page that loaded asked several times over.
+  const keyHash = hashKey(queryKey);
+  const latest = useRef({ queryKey, queryFn, data });
+  latest.current = { queryKey, queryFn, data };
+
+  const execute = useCallback(async (quiet = false) => {
     if (!enabled) {
-      return data;
+      return latest.current.data;
     }
-    setIsFetching(true);
-    setError(null);
+    // A quiet try is one of the two automatic second chances: the page keeps showing what went wrong meanwhile.
+    if (!quiet) {
+      setIsFetching(true);
+      setError(null);
+    }
     try {
-      const result = await queryFn();
+      const result = await latest.current.queryFn();
       if (!mountedRef.current) return result;
-      client.setQueryData<T>(queryKey, result);
+      client.setQueryData<T>(latest.current.queryKey, result);
       setData(result);
+      setError(null);
       return result;
     } catch (err) {
       if (mountedRef.current) {
@@ -135,7 +147,8 @@ export const useQuery = <T,>({ queryKey, queryFn, enabled = true }: UseQueryOpti
         setIsFetching(false);
       }
     }
-  }, [client, queryFn, queryKey, enabled, data]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [client, enabled, keyHash]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -144,29 +157,39 @@ export const useQuery = <T,>({ queryKey, queryFn, enabled = true }: UseQueryOpti
     };
   }, []);
 
+  // One request for each key. If it fails, two quiet second chances follow (after 1.5 and 4 seconds) for a connection
+  // that dropped for a moment; after that the failure stays as `error` until the page asks again with `refetch`.
   useEffect(() => {
-    if (!data && enabled) {
-      void execute();
-    }
-  }, [data, enabled, execute]);
+    if (data || !enabled) return undefined;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const attempt = (n: number) => {
+      void execute(n > 0).catch(() => {
+        if (!stopped && n < 2) timer = setTimeout(() => attempt(n + 1), n === 0 ? 1500 : 4000);
+      });
+    };
+    attempt(0);
+    return () => { stopped = true; if (timer) clearTimeout(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled, execute]);
 
   useEffect(() => {
-    return client.subscribe(queryKey, (event) => {
+    return client.subscribe(latest.current.queryKey, (event) => {
       if (!mountedRef.current) return;
       if (event === 'invalidated') {
-        void execute();
+        void execute().catch(() => undefined);
       } else {
-        setData(client.getQueryData(queryKey));
+        setData(client.getQueryData(latest.current.queryKey));
       }
     });
-  }, [client, execute, queryKey]);
+  }, [client, execute]);
 
   return {
     data,
     error,
     isLoading: !data && isFetching,
     isFetching,
-    refetch: execute,
+    refetch: () => execute(),
   };
 };
 

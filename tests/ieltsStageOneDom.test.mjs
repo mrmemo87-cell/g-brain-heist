@@ -34,5 +34,5 @@ test('a signed-out visitor gets one front door, and a learner without a school i
  const home=read('src/pages/ielts/IeltsHome.tsx');
  assert.match(home,/authResolved && !isAuthenticated[^\n]*!window\.location\.search/);assert.match(home,/window\.location\.replace\('\/ielts-prep'\)/);
  const guard=read('src/pages/ielts/IeltsExtraPracticeGuard.tsx');
- assert.match(guard,/if \(!state\.school\) \{\s*return [^\n]*Open your course map/);
+ assert.match(guard,/if \(!state\.school\) return box\('wait', [^\n]*This task is part of the course\.[^\n]*href="\/ielts\/course"/);
 });

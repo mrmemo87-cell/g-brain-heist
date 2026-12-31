@@ -1,7 +1,7 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.42.6
+**Version:** 1.42.7
 **Effective date:** 2026-12-29\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
@@ -439,6 +439,25 @@ Owner request after a worst-behaviour test of the Speaking practice mock (2026-1
 ### 14.40 Revision record — 1.27.2 (2026-12-10)
 
 Owner question about one student's progress page (2026-12-09), findings confirmed the same day. Section 13.17 student view: mock sections join the Listening and Reading cards, one paper sitting is one column, and the two counters are reworded (Diagnostic Bible 2.8.4 section 15.1A). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
+### 14.68 Revision record — 1.42.7 (2026-12-31)
+
+Languages, step 4i: the full mock test (`/ielts/mocks/:id`). The screens before each section and the result follow the page language (English, Russian, Arabic). The test screen stays English, by the same rule as the exam room (14.67).
+
+- **Translated:** loading, could not open, the instructions before Listening, Reading and Writing (with the sound check), the notes for a practice attempt, a Writing rewrite and a first Writing sitting, and the whole result: raw scores, indicative band range, Writing waiting, checked by the teacher or marked by the team, the answer review and its messages.
+- **Stays English, marked as English:** the test title, skill names, "Task 1" and "Task 2", criteria, every question, passage and prompt, the learner's answers and essays, the marker's comment, and the whole test screen (timer, saving status, part bar, question numbers, Finish button).
+- **Inside the test, in the page language:** the notice when the recording stops or must be continued, "Offline: answers kept on this device", the notice when a paste is refused, and the question before a section is handed in.
+- **Errors.** A message the service knows is shown in the page language; anything else from the server becomes "Something went wrong. Check your connection and try again." A section that fails to start keeps its instructions on screen with the reason above the Start button, where it used to replace the page.
+- **Three faults fixed on the way.** "Play sound" in the sound check could stay switched off: the recording was made after the first paint and nothing redrew the screen. On a phone, the Finish button, the text-size buttons, the arrows and the question numbers were smaller than a finger (now 44 px). On the marking desk, with Arabic chosen, the page word layer changed words inside the learner's essay; the essays and prompts there are now marked as English.
+- **Checked before approval was asked:** 42 states (5 opening and error states, 8 instruction screens, 16 test-screen states including a recording that fails, review time, low time, a failed save, a refused paste, the three hand-in questions, moving to the next section and a hand-in that fails, 13 result states) in three languages at 390 px and 1366 px, with no findings, and the marking desk with Arabic chosen. On a computer the question numbers stay 30 px wide, as in the real computer test.
+- **This replaces one line of 14.60,** which left the whole mock test, its instructions and its result in English. Only the test screen stays English now.
+- **The last three learner pages, in the same change.**
+  - *The old Listening practice test* (`/ielts/trial-test`, opened from a school's Extra Practice list). Its start and result screens are rebuilt with the current cards and follow the page language; its test screen stays English. The old start screen promised "real IELTS listening audio" and a list of Prime benefits nobody had checked; both are gone. The result keeps one plain link, "See Prime plans", for a learner without Prime.
+  - *The Extra Practice guard*: its three short messages follow the page language.
+  - *The old practice packs* (`/ielts/session/:id`). The table behind them no longer exists, so an old link can only fail. It now shows "This practice pack is no longer available" with a way to the course. The pack screens behind it cannot be reached and are left as they were.
+- **A fault in the app's own query helper, found on that old address and fixed** (`src/lib/simple-react-query.tsx`, used by nine IELTS pages: the four practice players, the two result pages, the review queue, the teacher's review page and the old packs). A page whose first request failed asked again on every redraw, without end: about 2,800 requests in eight seconds on the teacher-checked result page. The helper now asks once for each key, gives a failure two quiet second chances (after 1.5 and 4 seconds), then stops and leaves the error on screen until the page asks again. A page that loads asks once where it asked up to three times.
+- **Checked for these:** 14 more states (the guard's four, the practice test's start, three test screens and three results, the old address loading and failing) in three languages at both widths, with no findings; the four practice players, the saved result pages (19 and 52 states re-run) and their request counts before and after the helper change; a new test file for the helper, which today's helper cannot finish. Not opened in a browser: the review queue and the teacher's review page, which sit behind the school portal.
+- **Nothing learner-facing is left untranslated.** The language choice stays closed until the owner opens it.
 
 ### 14.67 Revision record — 1.42.6 (2026-12-30)
 
