@@ -238,3 +238,22 @@ test('the IELTS app opens on IELTS, has no school or game pages and never sends 
  assert.match(read('android/app/src/ielts/AndroidManifest.xml'),/android\.permission\.CAMERA" tools:node="remove"/);
  for(const k of ['This part of Brains Heist is on the website','This app is for IELTS practice. School, teaching and game pages open at brainsheist.com.','Open brainsheist.com','Back to IELTS','Sign out'])assert.ok(has(k),k);
 });
+
+// IELTS Visual & UX Bible 14.73: the new 3D Blaze.
+test('Blaze is built in code: no model download, hand-timed moves, effects on the beat, room to move',()=>{
+ const view=read('src/components/ielts/Blaze3D.tsx');
+ assert.doesNotMatch(view,/\.glb|GLTFLoader|AnimationMixer/,'no model file is fetched');
+ assert.match(view,/import \{ createBlaze, type BlazeMove \} from '\.\/blazeModel';/);
+ assert.match(view,/const tapMoves: BlazeMove\[\] = \['jump', 'cheer', 'greet', 'dance', 'clap', 'laugh'\];/);
+ assert.match(view,/play\('sigh'\);\n        void playBrandSound\('streakSleepy'\);/,'a tired Blaze answers a tap too');
+ assert.match(view,/const bleed = size >= 80 \? 1\.9 : 1;/,'the big Blazes have room around them; the small tile keeps to its tile');
+ assert.match(view,/effects: full \? 1 : 0\.5,/,'Light thins the effects out');
+ assert.match(view,/if \(isNativeApp\(\)\) void haptic\(kind === 'clap' \? 'tap' : 'hit'\)/,'the website stays still and silent');
+ const model=read('src/components/ielts/blazeModel.js');
+ for(const move of ['greet','jump','cheer','dance','clap','laugh','sigh'])assert.match(model,new RegExp('\\n    '+move+': \\{ len: '),move);
+ for(const piece of ['dust(','ring(','burst(','fountain(','speedLines(','swish(','smoke(','spinTrail'])assert.ok(model.includes(piece),piece);
+ assert.match(model,/if \(freeze > 0\) \{ freeze -= dt; moveStart \+= dt; \}/,'a held beat on the biggest impact');
+ assert.doesNotMatch(model,/sparkle|starTexture|fourPoint/i,'no sparkle stars');
+ assert.match(read('src/styles/ielts-course.css'),/\.blaze3d\[data-bleed\] canvas \{[^}]*pointer-events: none;/,'the area around him never takes a tap');
+ assert.doesNotMatch(read('scripts/prepare-native-web.mjs'),/brains-heist-blaze\.glb/,'the IELTS app no longer ships the old model');
+});
