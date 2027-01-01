@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { getEntitlements, type ProgrammeAccessReason, type StudentProgrammeKey } from '../services/entitlementService';
 import { supabase } from '../services/supabaseClient';
 import { subscribeToAccountChanges } from '../src/lib/accountChange';
+import { IS_IELTS_APP } from '../src/lib/appFlavor';
 import { requestProgrammeAccess } from '../services/programmeAccessRequestService';
 
 interface SchoolProgrammeRouteGuardProps {
@@ -112,7 +113,7 @@ const SchoolProgrammeRouteGuard: React.FC<SchoolProgrammeRouteGuardProps> = ({ p
       <p className="mt-2 text-sm leading-6">🔒 {message}</p>
       {state.status === 'locked' ? <button type="button" disabled={requestState === 'sending' || requestState === 'sent'} onClick={() => void sendRequest()} className="mt-5 inline-flex rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-65">{requestState === 'sending' ? 'Sending request…' : requestState === 'sent' ? 'Request sent to the school admin' : 'Send a request to the school admin'}</button> : null}
       {requestState === 'error' ? <p className="mt-2 text-xs font-semibold text-red-700">The request could not be sent. Please try again.</p> : null}
-      <a href="/" className="mt-3 block text-sm font-bold text-slate-700 underline underline-offset-2">Return to dashboard</a>
+      <a href={IS_IELTS_APP ? '/ielts' : '/'} className="mt-3 block text-sm font-bold text-slate-700 underline underline-offset-2">{IS_IELTS_APP ? 'Back to IELTS' : 'Return to dashboard'}</a>
     </main>
   );
 };

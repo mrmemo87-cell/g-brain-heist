@@ -1,3 +1,4 @@
+import { IS_IELTS_APP } from '../../lib/appFlavor';
 import { ieltsMaterialTitle } from "../../../services/ieltsMaterialCode";
 import '../../styles/ielts-design-system.css';
 import { lazyRetry } from '../../utils/lazyRetry';
@@ -666,7 +667,7 @@ const IeltsHome: React.FC = () => {
           </details>
         ) : null}
 
-        {ieltsAccount?.inSchool && <button onClick={() => navigate('/')} style={{ width: '100%', padding: '0.75rem', background: '#ffffff', color: '#475569', border: '1px solid #e2e8f0', borderRadius: '0.75rem', cursor: 'pointer', fontWeight: 700 }}>← Back to Brains Heist Game</button>}
+        {ieltsAccount?.inSchool && !IS_IELTS_APP && <button onClick={() => navigate('/')} style={{ width: '100%', padding: '0.75rem', background: '#ffffff', color: '#475569', border: '1px solid #e2e8f0', borderRadius: '0.75rem', cursor: 'pointer', fontWeight: 700 }}>← Back to Brains Heist Game</button>}
       </main>
     </div>
   );

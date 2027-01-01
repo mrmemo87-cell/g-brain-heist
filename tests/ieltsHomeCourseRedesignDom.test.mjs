@@ -191,7 +191,7 @@ test('the old practice test, its guard and the old pack address follow the page 
 test('an IELTS learner does not download the game shell, the game sounds or a 5 MB loading picture',()=>{
  const entry=read('index.tsx');assert.doesNotMatch(entry,/^import App\b/m,'the game shell is not part of the first script');
  assert.match(entry,/const loadApp = \(\) => import\('\.\/App'\);\nconst App = lazyRetry\(loadApp, 'App'\);/);
- assert.match(entry,/if \(typeof window !== 'undefined' && !IELTS_ADDRESS && !IS_PAPER_APP\) void loadApp\(\)/,'outside IELTS it starts downloading at once');
+ assert.match(entry,/if \(typeof window !== 'undefined' && !IELTS_ADDRESS && !IS_PAPER_APP && !IS_IELTS_APP\) void loadApp\(\)/,'outside IELTS it starts downloading at once');
  const sound=read('services/audioService.ts');assert.match(sound,/audio\.preload = 'none';/);assert.doesNotMatch(sound,/const audio = new Audio\(`\/sounds\//,'no sound is fetched when the page loads');
  assert.match(sound,/if \(!\/\^\\\/ielts\(\\\/\|\$\|-\)\/\.test\(window\.location\.pathname\)\) this\.warm\(\);/,'IELTS pages never fetch them');
  for(const f of ['components/BrainsLoader.tsx','components/TeacherPortal.tsx','components/SchoolAdminPortal.tsx','components/QuestView.tsx'])assert.doesNotMatch(read(f),/\/BRAINS\.svg/,f);
@@ -216,4 +216,25 @@ test('moving between IELTS pages shows no start-up screen, no dark loader and no
  assert.match(admin,/learnerBefore = next === 'not_school_admin'/,'only a learner answer is remembered; an admin is always checked afresh');
  assert.match(admin,/subscribeToAccountChanges\(\(\) => \{ learnerBefore = false; \}\)/);
  assert.match(read('src/styles/ielts-experience.css'),/\.ielts-page-wait/);
+});
+
+// IELTS Visual & UX Bible 14.72: the Brains Heist IELTS app.
+test('the IELTS app opens on IELTS, has no school or game pages and never sends anyone round in a circle',()=>{
+ const entry=read('index.tsx');
+ assert.match(entry,/if \(IS_IELTS_APP\) \{\n  const target = ieltsAppRedirect\(/,'an address outside IELTS is replaced before anything is drawn');
+ assert.match(entry,/element: IS_IELTS_APP \? <IeltsAppOutside \/> : <Main \/>/,'the game and school shell is not a page of the IELTS app');
+ assert.match(entry,/\.filter\(\(route\) => !IS_IELTS_APP \|\| route\.path === '\*' \|\| route\.path\?\.startsWith\('\/ielts'\) \|\| route\.path\?\.startsWith\('\/auth\/'\)\)/);
+ assert.match(entry,/pathname === '\/' && !search \? `\/ielts\$\{hash\}` : '\/ielts\/website'/,'only the plain front door goes to the IELTS home; a school workspace address gets the page that says where it is');
+ assert.match(entry,/!IELTS_ADDRESS && !IS_PAPER_APP && !IS_IELTS_APP\) void loadApp\(\)/,'the game shell is never fetched ahead in the IELTS app');
+ const page=read('src/pages/ielts/IeltsAppElsewhere.tsx');assert.match(page,/export default withIeltsLocale\(IeltsAppElsewhere\)/);assert.doesNotMatch(page,/<Navigate|useNavigate|useEffect\(\(\) => \{ (window\.location|navigate)/,'that page never redirects by itself');
+ assert.match(page,/signOutOfIelts\(\)/,'a staff account can always sign out');
+ assert.match(read('src/components/ielts/student/IeltsStudentShell.tsx'),/focus \|\| \(!independent && !IS_IELTS_APP\)/,'a school learner has no "Brains Heist" button leading out of the app');
+ assert.match(read('src/pages/ielts/IeltsProgrammeWorkspace.tsx'),/href=\{IS_IELTS_APP \? '\/ielts\/website' : '\/'\}/);
+ assert.match(read('src/lib/nativePlatform.ts'),/IS_IELTS_APP \? 'brainsheistielts' : 'brainsheist'/,'its own link scheme, so a sign-in return opens this app');
+ assert.match(read('src/lib/nativePlatform.ts'),/IS_IELTS_APP \? \['\/ielts', '\/ielts\/course', '\/ielts\/start'\]/);
+ const gradle=read('android/app/build.gradle');assert.match(gradle,/ielts \{\n            dimension "product"\n            applicationId "com\.brainsheist\.ielts"\n            manifestPlaceholders = \[urlScheme: "brainsheistielts"\]/);
+ assert.match(read('android/app/src/ielts/res/values/strings.xml'),/<string name="url_scheme">brainsheistielts<\/string>/);
+ assert.match(read('android/app/src/main/java/com/brainsheist/app/BlazeWidgetProvider.java'),/context\.getString\(R\.string\.url_scheme\) \+ ":\/\/ielts\/course"/,'the streak widget opens the app it belongs to');
+ assert.match(read('android/app/src/ielts/AndroidManifest.xml'),/android\.permission\.CAMERA" tools:node="remove"/);
+ for(const k of ['This part of Brains Heist is on the website','This app is for IELTS practice. School, teaching and game pages open at brainsheist.com.','Open brainsheist.com','Back to IELTS','Sign out'])assert.ok(has(k),k);
 });

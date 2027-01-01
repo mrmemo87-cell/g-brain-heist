@@ -39,3 +39,8 @@
 .ia-language:focus-visible { outline: 3px solid rgba(23,70,176,.35); outline-offset: 2px; }
 [data-ielts-language="ar"] .ia-kicker { letter-spacing: 0; }
 [data-ielts-language="ar"] .ia-kicker { font-size: .84rem; }
+
+/* Brains Heist IELTS app: the page that says a school or game page is on the website. */
+.ia-elsewhere { justify-items: center; }
+.ia-elsewhere .ic-btn { min-width: 14rem; }
+.ia-elsewhere .ia-danger-link { justify-self: center; color: #475569; }

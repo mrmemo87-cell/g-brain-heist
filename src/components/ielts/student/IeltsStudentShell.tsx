@@ -1,3 +1,4 @@
+import { IS_IELTS_APP } from '../../../lib/appFlavor';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSmartCollapsedNavigation } from '../../../hooks/useSmartCollapsedNavigation';
@@ -110,7 +111,7 @@ export default function IeltsStudentShell({ active, focus, eyebrow, title, lead,
     <div className={'isn-page' + (showNav ? ' has-nav' : ' is-focus')} data-ielts-student-shell="" {...(locale.localized ? localeAttributes(locale) : {})}>
       <div className="isn-glow" aria-hidden="true" />
       <header className="isn-top">
-        {focus || !independent ? (
+        {focus || (!independent && !IS_IELTS_APP) ? (
           <button type="button" className="isn-back" onClick={() => navigate(focus ? focus.to : '/')}>
             <span className="isn-back-arrow" aria-hidden="true">←</span> {focus ? focus.label : 'Brains Heist'}
           </button>
