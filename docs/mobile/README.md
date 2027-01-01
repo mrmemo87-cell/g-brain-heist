@@ -85,8 +85,8 @@ In the IELTS app (`src/lib/appFlavor.ts`, `IS_IELTS_APP`):
   function, and its `GOOGLE_PLAY_PACKAGE_NAME` set to `com.brainsheist.ielts`. Until then the Prime page opens
   but a purchase cannot complete.
 
-The IELTS launcher icon in `android/app/src/ielts/res/mipmap-*` is a render of the Blaze 3D model
-(`public/mascot/brains-heist-blaze.glb`) on the IELTS blue (`assets/ielts/icon-512.png` is the Play Store size).
+The IELTS launcher icon in `android/app/src/ielts/res/mipmap-*` is a close-up of the owner's Blaze artwork
+(`design/blaze/blaze-source.png`, cut out) on the IELTS blue (`assets/ielts/icon-512.png` is the Play Store size).
 
 ## How the code tells it is inside the app
 
