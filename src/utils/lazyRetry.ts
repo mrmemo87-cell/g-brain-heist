@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const reactLazy: (factory: () => Promise<{ default: any }>) => any = (React as any).lazy;
@@ -54,6 +54,58 @@ export function lazyRetry(
   return reactLazy(() => (preloaded
     ? preloaded.catch(() => retryImport(importFn, chunkName, maxRetries))
     : retryImport(importFn, chunkName, maxRetries)));
+}
+
+// ── Screens that swap without a loading screen (IELTS learner pages, Visual & UX Bible 14.71) ──────────────────────
+const warmScreens: Array<() => void> = [];
+
+/**
+ * Like `lazyRetry`, for a page a learner moves to and from. Once the page's code is in memory (it was opened before,
+ * or it was fetched ahead by `warmIeltsScreens`), the page is drawn at once, with no loading screen in between.
+ * `React.lazy` alone always shows the loading screen for at least one frame, even for code it already has.
+ */
+export function lazyScreen(
+  importFn: () => Promise<{ default: any }>,
+  chunkName?: string,
+  options?: { warm?: boolean },
+) {
+  let ready: { default: any } | null = null;
+  let fetching = false;
+  const remember = (module: { default: any }) => { ready = module; return module; };
+  const Lazy = lazyRetry(() => importFn().then(remember), chunkName);
+  // Fetching ahead never triggers the retry or reload path: a failure leaves the page to load when it is opened.
+  const preload = () => {
+    if (ready || fetching) return;
+    fetching = true;
+    importFn().then(remember).catch(() => undefined).finally(() => { fetching = false; });
+  };
+  if (options?.warm) warmScreens.push(preload);
+  // The choice is made once for each visit to the page, so the page never changes type under the learner.
+  const Screen = (props: Record<string, unknown>) => {
+    const [Component] = useState(() => (ready ? ready.default : Lazy));
+    return React.createElement(Component, props);
+  };
+  Screen.displayName = `Screen(${chunkName ?? 'page'})`;
+  Screen.preload = preload;
+  return Screen;
+}
+
+let warmed = false;
+/**
+ * Fetch the code of the main IELTS pages while the device is idle, one after another, so moving between them does
+ * not wait for the network. Skipped for a learner who asked the browser to save data, and on the slowest connections.
+ */
+export function warmIeltsScreens(): void {
+  if (warmed || typeof window === 'undefined') return;
+  warmed = true;
+  const connection = (navigator as unknown as { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  if (connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType ?? '')) return;
+  const idle: (run: () => void) => void = 'requestIdleCallback' in window
+    ? (run) => (window as unknown as { requestIdleCallback: (cb: () => void, o: { timeout: number }) => void }).requestIdleCallback(run, { timeout: 4000 })
+    : (run) => window.setTimeout(run, 1200);
+  const queue = [...warmScreens];
+  const next = () => { const preload = queue.shift(); if (!preload) return; preload(); window.setTimeout(() => idle(next), 250); };
+  idle(next);
 }
 
 /**

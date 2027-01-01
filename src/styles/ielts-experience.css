@@ -519,3 +519,11 @@
     min-height: 48px;
   }
 }
+
+/* While an IELTS page's code arrives (Visual & UX Bible 14.71): the page canvas, never the dark game loader. The
+   line appears only if the wait is long enough to notice. */
+.ielts-page-wait { min-height: 100dvh; background: #f4f6fb; }
+.ielts-page-wait > span { position: fixed; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, transparent, #1746B0, transparent); background-size: 40% 100%; background-repeat: no-repeat; opacity: 0; animation: ielts-page-wait-show 0s linear .35s forwards, ielts-page-wait-run 1.1s ease-in-out .35s infinite; }
+@keyframes ielts-page-wait-show { to { opacity: 1; } }
+@keyframes ielts-page-wait-run { from { background-position: -40% 0; } to { background-position: 140% 0; } }
+@media (prefers-reduced-motion: reduce) { .ielts-page-wait > span { animation: ielts-page-wait-show 0s linear .35s forwards; background: #1746B0; } }

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { getEntitlements, type ProgrammeAccessReason, type StudentProgrammeKey } from '../services/entitlementService';
 import { supabase } from '../services/supabaseClient';
+import { subscribeToAccountChanges } from '../src/lib/accountChange';
 import { requestProgrammeAccess } from '../services/programmeAccessRequestService';
 
 interface SchoolProgrammeRouteGuardProps {
@@ -21,8 +22,22 @@ const programmeLabels: Record<StudentProgrammeKey, string> = {
   writing: 'Writing Hub',
 };
 
+// Programmes this signed-in person was allowed into on an earlier page. Every page still asks again, but it starts
+// from this answer, so moving between pages does not blink "Checking programme access…" each time. A different
+// answer from the new check replaces it at once.
+const allowedBefore = new Set<string>();
+// Signing out, or signing in as someone else, forgets it.
+try { subscribeToAccountChanges(() => allowedBefore.clear()); } catch { /* no sign-in events here */ }
+
 const SchoolProgrammeRouteGuard: React.FC<SchoolProgrammeRouteGuardProps> = ({ programme, children, lockedFallback }) => {
-  const [state, setState] = useState<GuardState>({ status: 'loading' });
+  const [state, setGuardState] = useState<GuardState>(() => (allowedBefore.has(programme) ? { status: 'allowed' } : { status: 'loading' }));
+  const setState = (next: GuardState) => {
+    // A check that fails behind a page the learner is already using leaves that page alone; the server still decides
+    // what they may open.
+    if (next.status === 'error' && allowedBefore.has(programme)) return;
+    if (next.status === 'allowed') allowedBefore.add(programme); else allowedBefore.delete(programme);
+    setGuardState(next);
+  };
   const [requestState, setRequestState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
 
   useEffect(() => {
@@ -69,6 +84,8 @@ const SchoolProgrammeRouteGuard: React.FC<SchoolProgrammeRouteGuardProps> = ({ p
   if (state.status === 'allowed') return children;
   if (state.status === 'locked' && lockedFallback) return lockedFallback;
   if (state.status === 'loading') {
+    // IELTS pages wait on their own quiet canvas; a card that appears for a moment reads as a blink.
+    if (programme === 'ielts') return <div className="ielts-page-wait" role="status" aria-label="Checking programme access…"><span aria-hidden="true" /></div>;
     return <div className="mx-auto mt-12 max-w-xl rounded-2xl border border-slate-200 bg-white p-6 text-center text-slate-700">Checking programme access…</div>;
   }
 

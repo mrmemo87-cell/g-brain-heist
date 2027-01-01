@@ -6,6 +6,7 @@ import { useIeltsAccount, useIeltsAudience } from '../../../lib/ieltsAudience';
 import IeltsShellIcon, { type IeltsShellIconName } from '../IeltsShellIcon';
 import { localeAttributes, useIeltsLocale } from '../../../i18n/ielts/IeltsLocaleContext';
 import type { IeltsMessageKey } from '../../../i18n/ielts/messages';
+import { warmIeltsScreens } from '../../../utils/lazyRetry';
 import '../../../styles/ielts-navigation.css';
 import '../../../styles/ielts-student-shell.css';
 import '../../../styles/ielts-account.css';
@@ -103,6 +104,8 @@ export default function IeltsStudentShell({ active, focus, eyebrow, title, lead,
   // On a translated page the shell carries the language and its direction; elsewhere it stays English.
   const locale = useIeltsLocale();
   const { t } = locale;
+  // Once a learner is inside IELTS, fetch the code of its main pages in idle time: moving between them then waits for nothing.
+  React.useEffect(() => { warmIeltsScreens(); }, []);
   return (
     <div className={'isn-page' + (showNav ? ' has-nav' : ' is-focus')} data-ielts-student-shell="" {...(locale.localized ? localeAttributes(locale) : {})}>
       <div className="isn-glow" aria-hidden="true" />
