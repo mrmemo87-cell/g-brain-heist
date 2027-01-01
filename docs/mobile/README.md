@@ -32,19 +32,19 @@ npm run native:ios       # sync, then open Xcode (macOS only)
 - **iPhone:** needs the Apple Developer account (Brains Heist LLC, waiting on the D-U-N-S number). A
   TestFlight workflow on a macOS runner will be added once the account exists.
 
-## Two apps from one project
+## Three apps from one project
 
-| | Brains Heist | Brains Heist Paper |
-| --- | --- | --- |
-| What it is | The full app | The free paper-quiz tool for teachers (`/paper`) |
-| App ID | `com.brainsheist.app` | `com.brainsheist.paper` |
-| Launcher name | Brains Heist | BH Paper |
-| Android flavour | `brainsheist` | `paper` (`android/app/src/paper/`: name, icon, trimmed permissions) |
-| Web build | `npm run build` | `VITE_APP_FLAVOR=paper npm run build` |
-| Bundled files | `node scripts/prepare-native-web.mjs` | `node scripts/prepare-native-web.mjs --flavor paper` (app code and three static pages only) |
-| Gradle tasks | `assembleBrainsheistDebug`, `bundleBrainsheistRelease` | `assemblePaperDebug`, `bundlePaperRelease` |
-| Link scheme | `brainsheist://` | `brainsheistpaper://` |
-| Test build link | `releases/download/android-test/brains-heist-test.apk` | `releases/download/android-test/brains-heist-paper-test.apk` |
+| | Brains Heist | Brains Heist Paper | Brains Heist IELTS |
+| --- | --- | --- | --- |
+| What it is | The full app | The free paper-quiz tool for teachers (`/paper`) | IELTS practice for learners (`/ielts`); sells IELTS Prime |
+| App ID | `com.brainsheist.app` | `com.brainsheist.paper` | `com.brainsheist.ielts` |
+| Launcher name | Brains Heist | BH Paper | BH IELTS |
+| Android flavour | `brainsheist` | `paper` (`android/app/src/paper/`: name, icon, trimmed permissions) | `ielts` (`android/app/src/ielts/`: name, Blaze icon, no camera) |
+| Web build | `npm run build` | `VITE_APP_FLAVOR=paper npm run build` | `VITE_APP_FLAVOR=ielts npm run build` |
+| Bundled files | `node scripts/prepare-native-web.mjs` | `... --flavor paper` (app code and three static pages only) | `... --flavor ielts` (app code, IELTS lesson and mock files, Blaze, four static pages; about 52 MB) |
+| Gradle tasks | `assembleBrainsheistDebug`, `bundleBrainsheistRelease` | `assemblePaperDebug`, `bundlePaperRelease` | `assembleIeltsDebug`, `bundleIeltsRelease` |
+| Link scheme | `brainsheist://` | `brainsheistpaper://` | `brainsheistielts://` |
+| Test build link | `releases/download/android-test/brains-heist-test.apk` | `releases/download/android-test/brains-heist-paper-test.apk` | `releases/download/android-test/brains-heist-ielts-test.apk` |
 
 `cap sync` copies whichever web build is in `dist-native/` into `android/app/src/main/assets`, so build the
 web content for an app right before its Gradle task (the two GitHub Actions do this per app). The
@@ -64,6 +64,29 @@ In the Paper app (`src/lib/appFlavor.ts`, `IS_PAPER_APP`):
 
 The Paper launcher icon in `android/app/src/paper/res/mipmap-*` is a first version drawn in code
 (`assets/paper/icon-512.png` is the Play Store size).
+
+In the IELTS app (`src/lib/appFlavor.ts`, `IS_IELTS_APP`):
+
+- every page load outside `/ielts` goes to the IELTS home; the only other pages are the two sign-in return pages
+  and four static pages (privacy, terms, refund, delete account);
+- the game and school shell is not a page of the app. A school admin, who would be sent to the school workspace,
+  and any other way out of IELTS land on `/ielts/website`: a page that says that part is on brainsheist.com, with
+  "Back to IELTS", "Open brainsheist.com" (the phone's browser) and "Sign out". It never redirects;
+- a school learner with an IELTS seat uses the app like any learner; the "Brains Heist" back button is not shown;
+- a signed-out visitor starts at `/ielts/start` (the warm-up and the free first lesson);
+- the back button leaves the app from the IELTS home, the course and the start page;
+- streak reminders, tap effects, the Blaze streak widget and Google Play billing work as in the main app;
+- deleting the account is on the Account page (`/ielts/account`), as Google Play requires;
+- **Google sign-in needs one dashboard step:** Supabase → Authentication → URL Configuration → Redirect URLs →
+  add `brainsheistielts://**`. Until then, email and password sign-in works and Google sign-in does not return
+  to the app;
+- **IELTS Prime in the app needs Play Console first:** the subscription product `ielts_prime` (base plans
+  `monthly`, `quarterly`, `yearly`) under `com.brainsheist.ielts`, a service account for the `play_billing`
+  function, and its `GOOGLE_PLAY_PACKAGE_NAME` set to `com.brainsheist.ielts`. Until then the Prime page opens
+  but a purchase cannot complete.
+
+The IELTS launcher icon in `android/app/src/ielts/res/mipmap-*` is a render of the Blaze 3D model
+(`public/mascot/brains-heist-blaze.glb`) on the IELTS blue (`assets/ielts/icon-512.png` is the Play Store size).
 
 ## How the code tells it is inside the app
 

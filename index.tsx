@@ -31,7 +31,7 @@ import { lazyRetry, lazyScreen } from './src/utils/lazyRetry';
 const loadApp = () => import('./App');
 const App = lazyRetry(loadApp, 'App');
 const IELTS_ADDRESS = typeof window !== 'undefined' && /^\/ielts(\/|$|-)/.test(window.location.pathname);
-if (typeof window !== 'undefined' && !IELTS_ADDRESS && !IS_PAPER_APP) void loadApp().catch(() => undefined);
+if (typeof window !== 'undefined' && !IELTS_ADDRESS && !IS_PAPER_APP && !IS_IELTS_APP) void loadApp().catch(() => undefined);
 import OnboardingRouteGate from './components/onboarding/OnboardingRouteGate';
 import { getOnboardingState, readOnboardingResolution, fetchOnboardingProfile } from './src/features/onboarding/onboardingService';
 import { isActiveLearnerFtue } from './src/features/onboarding/ftueTakeover';
@@ -47,7 +47,7 @@ import IosInstallGuide from './components/IosInstallGuide';
 import PushMomentPrompt from './components/PushMomentPrompt';
 import { registerAppServiceWorker, startNativeInstallCapture } from './src/lib/nativeInstall';
 import { isNativeApp } from './src/lib/nativePlatform';
-import { IS_PAPER_APP, paperAppRedirect } from './src/lib/appFlavor';
+import { IS_IELTS_APP, IS_PAPER_APP, ieltsAppRedirect, paperAppRedirect } from './src/lib/appFlavor';
 import { startNativeShell } from './src/native/nativeShell';
 import { IELTS_LEARNER_ROUTE_LOCK, isIeltsLearnerPath, isIeltsLearnerRoute } from './src/i18n/ielts/routes';
 
@@ -56,6 +56,12 @@ const RUNNING_IN_NATIVE_APP = isNativeApp();
 // Brains Heist Paper app: every page load outside the tool goes to it before anything else is drawn.
 if (IS_PAPER_APP) {
   const target = paperAppRedirect(window.location.pathname, window.location.search, window.location.hash);
+  if (target) window.history.replaceState(null, '', target);
+}
+
+// Brains Heist IELTS app: it opens on the IELTS home, and an address outside IELTS is never drawn.
+if (IS_IELTS_APP) {
+  const target = ieltsAppRedirect(window.location.pathname, window.location.search, window.location.hash);
   if (target) window.history.replaceState(null, '', target);
 }
 
@@ -122,6 +128,7 @@ const SchoolAdminIeltsRoute = lazyScreen(() => import('./components/ielts/School
 const IeltsObjectiveResult = lazyScreen(() => import('./src/pages/ielts/IeltsObjectiveResult'), 'IeltsObjectiveResult');
 const IeltsReviewAdminGuard = lazyRetry(() => import('./components/ielts/IeltsReviewAdminGuard'), 'IeltsReviewAdminGuard');
 const IeltsAccount = lazyScreen(() => import('./src/pages/ielts/IeltsAccount'), 'IeltsAccount', { warm: true });
+const IeltsAppElsewhere = lazyScreen(() => import('./src/pages/ielts/IeltsAppElsewhere'), 'IeltsAppElsewhere');
 const IeltsAccountDeleted = lazyScreen(() => import('./src/pages/ielts/IeltsAccountDeleted'), 'IeltsAccountDeleted');
 const IeltsExtraPracticeGuard = lazyScreen(() => import('./src/pages/ielts/IeltsExtraPracticeGuard'), 'IeltsExtraPracticeGuard');
 const BookedDemoPage = lazyRetry(() => import('./src/pages/BookedDemoPage'), 'BookedDemoPage');
@@ -251,6 +258,17 @@ let knownSignIn: boolean | null = null;
 if (typeof window !== 'undefined' && !isMissingSupabaseConfig) void supabase.auth.getSession().then(({ data: { session } }) => { if (knownSignIn === null) knownSignIn = !!session; }).catch(() => undefined);
 // Kept true to the sign-in even while no protected page is open, so a signed-out visitor never starts from "signed in".
 if (typeof window !== 'undefined' && !isMissingSupabaseConfig) { try { supabase.auth.onAuthStateChange((_event, session) => { knownSignIn = !!session; }); } catch { /* no sign-in events here */ } }
+
+/**
+ * Brains Heist IELTS app: anything that leads outside IELTS. The plain front door ("/", where a finished sign-in
+ * lands) goes to the IELTS home. Everything else, such as a school admin being sent to the school workspace, goes
+ * to /ielts/website, a page that says it is on the website; that page never redirects, so nobody is sent round in
+ * a circle.
+ */
+const IeltsAppOutside: React.FC = () => {
+  const { pathname, search, hash } = window.location;
+  return <Navigate replace to={pathname === '/' && !search ? `/ielts${hash}` : '/ielts/website'} />;
+};
 
 /** While a page's code arrives: the IELTS canvas and, only if it takes a moment, a thin line at the top. */
 const IeltsPageWait: React.FC = () => <div className="ielts-page-wait" role="status" aria-label="Loading"><span aria-hidden="true" /></div>;
@@ -826,8 +844,9 @@ if (!rootElement) {
 const root = ReactDOM.createRoot(rootElement);
 
 // Anonymous visitor counts for the superadmin Site Visitors tab (main site only, signed-out browsers only).
-// Never in the Paper app: its Google Play data safety form says it has no analytics.
-if (!isDemoMode() && !isMissingSupabaseConfig && !IS_PAPER_APP) {
+// Never in the Paper app: its Google Play data safety form says it has no analytics. Not in the IELTS app
+// either: it counts website visitors, and the app is not the website.
+if (!isDemoMode() && !isMissingSupabaseConfig && !IS_PAPER_APP && !IS_IELTS_APP) {
   startSiteVisitTracking(async () => Boolean((await supabase.auth.getSession()).data.session));
 }
 
@@ -881,6 +900,8 @@ const router = createBrowserRouter([
   { path: '/ielts/mocks/:attemptId', element: <ProtectedRoute element={<IeltsMockTest />} /> },
   { path: '/ielts/growth', element: <ProtectedRoute element={<IeltsGrowthDashboard />} /> },
   // Open without a sign-in: the learner who lands here has just deleted their account.
+  // Only in the Brains Heist IELTS app: where a way out of IELTS ends (see IeltsAppOutside).
+  ...(IS_IELTS_APP ? [{ path: '/ielts/website', element: <Suspense fallback={<IeltsPageWait />}><IeltsAppElsewhere /></Suspense> }] : []),
   { path: '/ielts/account/deleted', element: <Suspense fallback={<IeltsBootScreen />}><IeltsAccountDeleted /></Suspense> },
   {
     path: '/ielts/account',
@@ -1037,9 +1058,12 @@ const router = createBrowserRouter([
   },
   {
     path: '*',
-    element: <Main />,
+    element: IS_IELTS_APP ? <IeltsAppOutside /> : <Main />,
   },
-].map((route) => route.path?.startsWith('/ielts')
+]
+  // The IELTS app has IELTS pages, the two sign-in return pages and nothing else.
+  .filter((route) => !IS_IELTS_APP || route.path === '*' || route.path?.startsWith('/ielts') || route.path?.startsWith('/auth/'))
+  .map((route) => route.path?.startsWith('/ielts')
   // Learner pages are never translated word by word: English unless the page itself is translated (src/i18n/ielts).
   ? { ...route, element: <div className="bh-ielts-experience" data-ielts-route={route.path} {...(isIeltsLearnerRoute(route.path) ? IELTS_LEARNER_ROUTE_LOCK : {})}>{route.element}</div> }
   : route));

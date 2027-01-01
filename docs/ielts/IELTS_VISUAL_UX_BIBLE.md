@@ -1,7 +1,7 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.42.10
+**Version:** 1.42.11
 **Effective date:** 2026-12-29\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
@@ -439,6 +439,19 @@ Owner request after a worst-behaviour test of the Speaking practice mock (2026-1
 ### 14.40 Revision record — 1.27.2 (2026-12-10)
 
 Owner question about one student's progress page (2026-12-09), findings confirmed the same day. Section 13.17 student view: mock sections join the Listening and Reading cards, one paper sitting is one column, and the two counters are reworded (Diagnostic Bible 2.8.4 section 15.1A). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
+### 14.72 Revision record — 1.42.11 (2027-01-02)
+
+Stage 4, first step: the Brains Heist IELTS Android app exists as a build (`com.brainsheist.ielts`, launcher name "BH IELTS", owner-confirmed store name "Brains Heist IELTS"). It is the same code as the website, built with `VITE_APP_FLAVOR=ielts`. Nothing changes on the website or in the other two apps.
+
+- **What the app is.** IELTS and nothing else: it opens on the IELTS home (signed out: the warm-up at `/ielts/start`), and an address outside IELTS is never drawn. Section 14 (native app motivation layer) applies in it unchanged.
+- **No way out, and no circle.** The "Brains Heist" back button of school learners is not shown. Anything that still leads out (a school admin being sent to the school workspace, an old link) ends at `/ielts/website`: one quiet page, in the learner's language, that says this part is on brainsheist.com, with Back to IELTS, Open brainsheist.com and Sign out. It never redirects. A teacher's IELTS workspace stays inside `/ielts` and works; its back link leads to the same page.
+- **What ships in it.** The app code, the IELTS lesson and mock-test files, Blaze and his sounds, and four static pages: about 52 MB instead of the main app's 181 MB. No game art folders, school question banks, other courses or marketing pages.
+- **Icon.** Blaze, rendered from his own 3D model, on the IELTS blue with a warm glow. No wording in the icon.
+- **Permissions.** Microphone (Speaking), notifications (streak reminder), billing (Prime). No camera.
+- **Checked in a browser made to behave as the Android app, on the app's own files, at 390 px:** cold starts as an independent learner, a school learner, a teacher, a school admin, signed out, from an old school link and from a finished sign-in; the ways out tapped as a teacher and as an admin; the new page in English, Russian and Arabic. Learner screens on the app build: Home and Course (41 states, English and Arabic), Journey (16, Russian), Assignments (19, Arabic), Targeted (27), exam room (44), mock test (42), Prime, starting checks (52, Arabic), practice (20), feedback (10), interview (12, Russian), old pages (14, Arabic). All clean, and no file was asked for that the app does not ship.
+- **Not tested, and cannot be from here:** the app on a real phone (install, microphone, reminders, widget, back button, Google sign-in return); a Google Play purchase. Whether the Android project compiles is checked by the test-build action.
+- **Still to do before the store:** the Supabase redirect address `brainsheistielts://**` (Google sign-in); the Play Console app, the `ielts_prime` subscription and the billing function's package name (Prime in the app); store listing, screenshots and data-safety form; a test with real students.
 
 ### 14.71 Revision record — 1.42.10 (2026-12-31)
 

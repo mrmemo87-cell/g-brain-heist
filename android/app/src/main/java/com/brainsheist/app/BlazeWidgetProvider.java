@@ -59,7 +59,8 @@ public class BlazeWidgetProvider extends AppWidgetProvider {
         else line = "Start a streak";
         views.setTextViewText(R.id.widget_line, line);
 
-        Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse("brainsheist://ielts/course"));
+        // Each app answers its own link scheme (Brains Heist: brainsheist, Brains Heist IELTS: brainsheistielts).
+        Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse(context.getString(R.string.url_scheme) + "://ielts/course"));
         open.setPackage(context.getPackageName());
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent pending = PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

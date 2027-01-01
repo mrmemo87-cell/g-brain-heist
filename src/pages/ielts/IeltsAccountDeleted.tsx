@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { localeAttributes, useIeltsLocale, withIeltsLocale } from '../../i18n/ielts/IeltsLocale';
+import { IS_IELTS_APP } from '../../lib/appFlavor';
 import '../../styles/ielts-course.css';
 import '../../styles/ielts-account.css';
 
@@ -20,7 +21,7 @@ function IeltsAccountDeleted() {
           ? t('Your request is recorded. Your account will be deleted within 7 days and you have been signed out.')
           : t('Your account and your IELTS work have been deleted.')}
       </p>
-      <a className="ic-btn ic-btn--primary" href="/ielts-prep">{t('Back to the start page')}</a>
+      <a className="ic-btn ic-btn--primary" href={IS_IELTS_APP ? '/ielts/start' : '/ielts-prep'}>{t('Back to the start page')}</a>
     </div>
   );
 }

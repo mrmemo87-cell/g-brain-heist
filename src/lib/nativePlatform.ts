@@ -5,7 +5,7 @@
 // (capacitor://localhost on iPhone, https://localhost on Android), so anything that must reach the real
 // website — email links, OAuth return URLs, Vercel /api routes — goes through `publicSiteUrl()`.
 
-import { IS_PAPER_APP } from './appFlavor';
+import { IS_IELTS_APP, IS_PAPER_APP } from './appFlavor';
 
 // Same address the website uses for VITE_SITE_URL (see .env.example).
 export const PUBLIC_SITE_URL = 'https://www.brainsheist.com';
@@ -65,9 +65,9 @@ export function inAppPathFromUrl(rawUrl: string): string | null {
 
 /**
  * Custom URL scheme registered for the iPhone and Android apps (Info.plist / AndroidManifest.xml).
- * The Paper app has its own, so a sign-in return never opens the other Brains Heist app.
+ * The Paper and IELTS apps each have their own, so a sign-in return never opens another Brains Heist app.
  */
-export const NATIVE_URL_SCHEME: string = IS_PAPER_APP ? 'brainsheistpaper' : 'brainsheist';
+export const NATIVE_URL_SCHEME: string = IS_PAPER_APP ? 'brainsheistpaper' : IS_IELTS_APP ? 'brainsheistielts' : 'brainsheist';
 
 /**
  * Turn a website auth return address (for example https://www.brainsheist.com/auth/callback?next=x) into the
@@ -92,7 +92,7 @@ export function nativeAuthRedirect(webRedirectUrl: string | undefined): string {
  * every Android app) instead of walking browser history, which used to bounce between the Brains Heist
  * and IELTS homes because each switch is a full page load.
  */
-const APP_ROOT_PATHS = new Set(IS_PAPER_APP ? ['/paper'] : ['/', '/ielts', '/ielts/course']);
+const APP_ROOT_PATHS = new Set(IS_PAPER_APP ? ['/paper'] : IS_IELTS_APP ? ['/ielts', '/ielts/course', '/ielts/start'] : ['/', '/ielts', '/ielts/course']);
 
 export function isAppRootPath(pathname: string): boolean {
   const clean = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;

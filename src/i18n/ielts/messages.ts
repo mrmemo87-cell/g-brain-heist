@@ -1733,6 +1733,9 @@ export const ieltsMessages = {
   "Could not resume audio. Please refresh the page.": { ru: "Не удалось продолжить запись. Обновите страницу.", ar: "تعذّرت متابعة التسجيل. حدّث الصفحة." },
   "Failed to load audio. Please check your connection.": { ru: "Не удалось загрузить запись. Проверьте соединение.", ar: "تعذّر تحميل التسجيل. تحقّق من اتصالك." },
   "Could not play audio. Please try again.": { ru: "Не удалось включить запись. Попробуйте ещё раз.", ar: "تعذّر تشغيل التسجيل. حاول مرة أخرى." },
+  "This part of Brains Heist is on the website": { ru: "Этот раздел Brains Heist находится на сайте", ar: "هذا القسم من Brains Heist موجود على الموقع" },
+  "This app is for IELTS practice. School, teaching and game pages open at brainsheist.com.": { ru: "Это приложение для подготовки к IELTS. Разделы школы, учителя и игры открываются на brainsheist.com.", ar: "هذا التطبيق للتدرّب على IELTS. صفحات المدرسة والتدريس واللعبة تُفتح على brainsheist.com." },
+  "Open brainsheist.com": { ru: "Открыть brainsheist.com", ar: "فتح brainsheist.com" },
 } as const satisfies Record<string, { ru: string; ar: string }>;
 
 export type IeltsMessageKey = keyof typeof ieltsMessages;

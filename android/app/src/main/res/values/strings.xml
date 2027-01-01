@@ -4,5 +4,7 @@
     <string name="title_activity_main">Brains Heist</string>
     <string name="package_name">com.brainsheist.app</string>
     <string name="custom_url_scheme">com.brainsheist.app</string>
+    <!-- The link scheme that opens this app (see manifestPlaceholders in build.gradle); each app overrides it. -->
+    <string name="url_scheme">brainsheist</string>
     <string name="blaze_widget_description">Your IELTS streak with Blaze</string>
 </resources>

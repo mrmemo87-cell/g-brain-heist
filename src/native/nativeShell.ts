@@ -2,7 +2,7 @@
 // Called once from index.tsx, and only when isNativeApp() is true, so none of this runs on the website.
 // Plugins are loaded lazily to keep them out of the website's first download.
 
-import { IS_PAPER_APP } from '../lib/appFlavor';
+import { IS_IELTS_APP, IS_PAPER_APP } from '../lib/appFlavor';
 import { inAppPathFromUrl, isAppRootPath } from '../lib/nativePlatform';
 import { closeTopDialog, runBackHandlers } from './backHandlers';
 
@@ -13,7 +13,8 @@ export function startNativeShell(): void {
   void setUpAppEvents();
   // The Paper app is one small tool: no game screens to preload, no streak reminders, nothing to buy.
   if (IS_PAPER_APP) return;
-  preloadScreensWhenSettled();
+  // The IELTS app fetches its own pages ahead once a learner is inside (warmIeltsScreens); it has no game to preload.
+  if (!IS_IELTS_APP) preloadScreensWhenSettled();
   void import('./effects/haptics').then(({ installTapHaptics }) => installTapHaptics()).catch(() => undefined);
   void import('./effects/streakReminders').then(({ refreshStreakRemindersOnResume }) => refreshStreakRemindersOnResume()).catch(() => undefined);
   void refreshStoreSubscriptionWhenDue();

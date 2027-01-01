@@ -11,13 +11,14 @@ on:
         required: true
         default: '1.0.0'
       app:
-        description: 'Which app: brainsheist (Brains Heist) or paper (Brains Heist Paper)'
+        description: 'Which app: brainsheist (Brains Heist), paper (Brains Heist Paper) or ielts (Brains Heist IELTS)'
         required: true
         type: choice
         default: brainsheist
         options:
           - brainsheist
           - paper
+          - ielts
 
 permissions:
   contents: write
@@ -58,6 +59,7 @@ jobs:
           export VITE_SITE_URL=https://www.brainsheist.com
           export VITE_SUPABASE_AUTH_REDIRECT_URL=https://www.brainsheist.com/auth/callback
           if [ "${{ inputs.app }}" = "paper" ]; then export VITE_APP_FLAVOR=paper; fi
+          if [ "${{ inputs.app }}" = "ielts" ]; then export VITE_APP_FLAVOR=ielts; fi
           npm run build
           node scripts/prepare-native-web.mjs --flavor "${{ inputs.app }}"
 
@@ -79,14 +81,14 @@ jobs:
           ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
           ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
           ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon ${{ inputs.app == 'paper' && 'bundlePaperRelease' || 'bundleBrainsheistRelease' }}
+        run: ./gradlew --no-daemon ${{ inputs.app == 'paper' && 'bundlePaperRelease' || inputs.app == 'ielts' && 'bundleIeltsRelease' || 'bundleBrainsheistRelease' }}
 
       - name: Publish bundle to the android-release draft
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           APP="${{ inputs.app }}"
-          NAME="brains-heist${{ inputs.app == 'paper' && '-paper' || '' }}-${ANDROID_VERSION_NAME}-${ANDROID_VERSION_CODE}.aab"
+          NAME="brains-heist${{ inputs.app == 'paper' && '-paper' || inputs.app == 'ielts' && '-ielts' || '' }}-${ANDROID_VERSION_NAME}-${ANDROID_VERSION_CODE}.aab"
           cp "android/app/build/outputs/bundle/${APP}Release/app-${APP}-release.aab" "$NAME"
           ls -lh "$NAME"
           NOTES="Google Play bundle for ${APP} ${ANDROID_VERSION_NAME} (versionCode ${ANDROID_VERSION_CODE}) from ${GITHUB_SHA::7}."

@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">BH IELTS</string>
+    <string name="title_activity_main">Brains Heist IELTS</string>
+    <string name="package_name">com.brainsheist.ielts</string>
+    <string name="custom_url_scheme">com.brainsheist.ielts</string>
+    <string name="url_scheme">brainsheistielts</string>
+</resources>

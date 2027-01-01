@@ -4,4 +4,5 @@
     <string name="title_activity_main">Brains Heist Paper</string>
     <string name="package_name">com.brainsheist.paper</string>
     <string name="custom_url_scheme">com.brainsheist.paper</string>
+    <string name="url_scheme">brainsheistpaper</string>
 </resources>
