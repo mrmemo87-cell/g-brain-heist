@@ -39,13 +39,13 @@ export function shipsInPaperApp(relativePath) {
   return PAPER_APP_FOLDERS.some((folder) => rel.startsWith(folder) || rel === folder.slice(0, -1) || `${rel}/` === folder);
 }
 
-// The Brains Heist IELTS app ships the app code, the IELTS lesson and mock-test files, Blaze and his sounds,
+// The Brains Heist IELTS app ships the app code, the IELTS lesson and mock-test files, Blaze's sounds (Blaze
+// himself is drawn by the app code),
 // and the four pages it links to: none of the game art, game sounds, school question banks, other courses or
 // marketing pages. Paths are relative to dist/.
 export const IELTS_APP_FILES = new Set([
   'index.html', 'logo.png', 'favicon.png', 'manifest.webmanifest', 'static-localization.js', 'BRAINS-loader.webp',
   'privacy.html', 'delete-account.html', 'terms.html', 'refund.html',
-  'mascot/brains-heist-blaze.glb',
   // The language button's picture: it is part of the shared page frame, so it is asked for on every page.
   'retention/heist-companion-v1.webp',
 ]);

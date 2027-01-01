@@ -41,7 +41,7 @@ npm run native:ios       # sync, then open Xcode (macOS only)
 | Launcher name | Brains Heist | BH Paper | BH IELTS |
 | Android flavour | `brainsheist` | `paper` (`android/app/src/paper/`: name, icon, trimmed permissions) | `ielts` (`android/app/src/ielts/`: name, Blaze icon, no camera) |
 | Web build | `npm run build` | `VITE_APP_FLAVOR=paper npm run build` | `VITE_APP_FLAVOR=ielts npm run build` |
-| Bundled files | `node scripts/prepare-native-web.mjs` | `... --flavor paper` (app code and three static pages only) | `... --flavor ielts` (app code, IELTS lesson and mock files, Blaze, four static pages; about 52 MB) |
+| Bundled files | `node scripts/prepare-native-web.mjs` | `... --flavor paper` (app code and three static pages only) | `... --flavor ielts` (app code, IELTS lesson and mock files, Blaze's sounds, four static pages; about 50 MB) |
 | Gradle tasks | `assembleBrainsheistDebug`, `bundleBrainsheistRelease` | `assemblePaperDebug`, `bundlePaperRelease` | `assembleIeltsDebug`, `bundleIeltsRelease` |
 | Link scheme | `brainsheist://` | `brainsheistpaper://` | `brainsheistielts://` |
 | Test build link | `releases/download/android-test/brains-heist-test.apk` | `releases/download/android-test/brains-heist-paper-test.apk` | `releases/download/android-test/brains-heist-ielts-test.apk` |

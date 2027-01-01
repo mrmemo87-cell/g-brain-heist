@@ -547,6 +547,8 @@
 .blaze3d { pointer-events: none; }
 .blaze3d--tap { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .blaze3d canvas { width: 100% !important; height: 100% !important; }
+/* The big Blazes draw beyond their box (Visual & UX Bible 14.2): the canvas is centred on it and never takes a tap. */
+.blaze3d[data-bleed] canvas { position: absolute; left: 50%; top: 50%; width: calc(100% * var(--blaze-bleed, 1)) !important; height: calc(100% * var(--blaze-bleed, 1)) !important; max-width: none; transform: translate(-50%, -50%); pointer-events: none; }
 .ih-effects { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 /* ── App-only unit-complete medal (Bible §14.3) ── */

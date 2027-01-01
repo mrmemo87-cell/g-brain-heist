@@ -6,13 +6,14 @@ import { playSfx } from '../../native/effects/sfx';
 import { playBrandSound } from '../../native/effects/brandSounds';
 import { createPresenter } from './presentCanvas';
 import { isNativeApp } from '../../lib/nativePlatform';
+import { createBlaze, type BlazeMove } from './blazeModel';
 
 /**
- * Blaze in real-time 3D for the installed app (IELTS Visual & UX Bible §14): the animated Blaze character
- * (rigged model with idle, jump, cheer, dance, sad, greet, laugh and clap) with glow, flickering ground light
- * and rising embers. He leans when the phone tilts, reacts with a move, a sound and a vibration when tapped,
- * grows with the streak, celebrates on milestones and droops in the evening when the streak is at risk.
- * Loaded lazily and only through <BlazeLive>, which falls back to the SVG Blaze everywhere else.
+ * Blaze in real-time 3D (IELTS Visual & UX Bible §14): the Blaze character built in code (see blazeModel.js), with
+ * hand-timed moves (greet, jump, cheer, dance, clap, laugh, and a sad droop), a layer of effects on every beat,
+ * a flickering ground light and rising embers. He leans when the phone tilts, reacts with a move, a sound and a
+ * vibration when tapped, grows with the streak, celebrates on milestones and droops in the evening when the streak
+ * is at risk. Loaded lazily and only through <BlazeLive>, which falls back to the SVG Blaze everywhere else.
  */
 export interface Blaze3DProps {
   size: number;
@@ -21,28 +22,6 @@ export interface Blaze3DProps {
   level: EffectsLevel;
   interactive?: boolean;
   label?: string;
-}
-
-const MODEL = '/mascot/brains-heist-blaze.glb?v=2';
-
-type Clip = 'idle' | 'jump' | 'cheer' | 'dance' | 'sad' | 'greet' | 'laugh' | 'clap';
-const CLIP_PREFIX: Record<Clip, string> = {
-  idle: 'idle', jump: 'jump', cheer: 'cheer', dance: 'dance_03', sad: 'depressed', greet: 'greet_01', laugh: 'laugh_01', clap: 'clap',
-};
-
-// One download per session; each Blaze on screen gets its own skinned copy.
-let modelPromise: Promise<{ scene: THREE.Group; animations: THREE.AnimationClip[] }> | null = null;
-function loadModel() {
-  modelPromise ??= (async () => {
-    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
-    const response = await fetch(MODEL);
-    if (!response.ok) throw Error('Blaze model missing');
-    const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js');
-    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    const gltf = await loader.parseAsync(await response.arrayBuffer(), '/mascot/');
-    return { scene: gltf.scene, animations: gltf.animations };
-  })().catch((error) => { modelPromise = null; throw error; });
-  return modelPromise;
 }
 
 function radialTexture(inner: string, outer: string): THREE.CanvasTexture {
@@ -94,10 +73,16 @@ export default function Blaze3D({ size, streak, mood, level, interactive = false
     } catch {
       return; // no WebGL: the wrapper's still Blaze stays visible underneath
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, full ? 2 : 1.5));
-    renderer.setSize(size, size);
+    // the small tile is cheap to draw, so it is drawn at the screen's full sharpness
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, size <= 64 ? 3 : full ? 2 : 1.5));
+    // The big Blazes (streak sheet, celebrations) draw on a canvas larger than their box, so a leap, raised arms,
+    // dust and sparks spill out around him instead of being cut off at the edge. The small tile keeps to its tile.
+    const bleed = size >= 80 ? 1.9 : 1;
+    renderer.setSize(Math.round(size * bleed), Math.round(size * bleed));
     renderer.setClearColor(0x000000, 0);
     const presenter = createPresenter(host, renderer.domElement);
+    if (bleed > 1) host.style.setProperty('--blaze-bleed', String(bleed)); else host.style.removeProperty('--blaze-bleed');
+    host.toggleAttribute('data-bleed', bleed > 1);
     if (!presenter) { renderer.dispose(); return; }
     // The still Blaze underneath is hidden only once a frame is proven to show the flame (see tick):
     // some phone GPUs create a WebGL canvas but draw nothing, and Blaze must never disappear.
@@ -108,7 +93,8 @@ export default function Blaze3D({ size, streak, mood, level, interactive = false
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
-    camera.position.set(0, 0.7, 6.8);
+    // further back by the same factor: Blaze keeps his size on screen and gains room around him
+    camera.position.set(0, 0.7, 6.8 * bleed);
     camera.lookAt(0, 0.6, 0);
 
     const rig = new THREE.Group();
@@ -116,75 +102,34 @@ export default function Blaze3D({ size, streak, mood, level, interactive = false
     scene.add(rig);
 
     // Ground light: a warm pool under Blaze that breathes with the flame.
-    const groundTex = radialTexture('rgba(255,170,60,0.85)', 'rgba(255,120,0,0)');
+    const cool = look.tier === 'blue' || look.tier === 'legend';
+    const groundTex = cool ? radialTexture('rgba(120,200,255,0.8)', 'rgba(40,120,255,0)') : radialTexture('rgba(255,170,60,0.85)', 'rgba(255,120,0,0)');
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.1), new THREE.MeshBasicMaterial({ map: groundTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     ground.position.set(0, -1.05, 0.2);
     ground.rotation.x = -Math.PI / 2.4;
     rig.add(ground);
 
-    // Halo: soft light around the whole flame.
-    const haloMat = new THREE.SpriteMaterial({ map: radialTexture('rgba(255,200,90,0.75)', 'rgba(255,90,0,0)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-    haloMat.color = new THREE.Color(look.outer);
-    const halo = new THREE.Sprite(haloMat);
-    halo.scale.set(3.1, 3.5, 1);
-    halo.position.y = 0.35;
-    if (full) rig.add(halo);
-
     const body = new THREE.Group();
     rig.add(body);
-    scene.add(new THREE.HemisphereLight(0xfff1d6, 0x3a1a0a, 2.1));
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
-    keyLight.position.set(1.5, 3, 5);
-    scene.add(keyLight);
 
-    // The character arrives asynchronously; until then (and if it never does) the still Blaze stays visible.
-    let mixer: THREE.AnimationMixer | null = null;
-    let model: THREE.Object3D | null = null;
-    const actions = new Map<Clip, THREE.AnimationAction>();
-    let current: THREE.AnimationAction | null = null;
-    let backToBase = 0;
-    const baseClip = (): Clip => {
-      const m = moodRef.current;
-      return m === 'weak' || m === 'sleepy' ? 'sad' : m === 'cheer' ? 'cheer' : 'idle';
-    };
-    const play = (name: Clip, seconds?: number) => {
-      const action = actions.get(name) ?? actions.get('idle');
-      if (!action) return;
-      window.clearTimeout(backToBase);
-      const isBase = name === baseClip();
-      if (action !== current) { current?.fadeOut(0.2); action.reset().fadeIn(0.2); }
-      else if (!isBase) action.reset();
-      action.setLoop(isBase ? THREE.LoopRepeat : THREE.LoopOnce, isBase ? Infinity : 1);
-      action.clampWhenFinished = !isBase;
-      action.play();
-      current = action;
-      if (!isBase && seconds) backToBase = window.setTimeout(() => play(baseClip()), seconds * 1000);
-    };
-    let disposed = false;
-    void loadModel().then(async ({ scene: template, animations }) => {
-      if (disposed) return;
-      const { clone } = await import('three/addons/utils/SkeletonUtils.js');
-      if (disposed) return;
-      model = clone(template);
-      // Fit: about 2.6 units tall, feet on the glowing ground.
-      const box = new THREE.Box3().setFromObject(model);
-      const sizeV = box.getSize(new THREE.Vector3());
-      const fit = 2.6 / Math.max(0.001, sizeV.y);
-      model.scale.setScalar(fit);
-      const centre = box.getCenter(new THREE.Vector3());
-      model.position.set(-centre.x * fit, -1 - box.min.y * fit, -centre.z * fit);
-      body.add(model);
-      mixer = new THREE.AnimationMixer(model);
-      (Object.keys(CLIP_PREFIX) as Clip[]).forEach((name) => {
-        const clip = animations.find((c) => c.name.toLowerCase().startsWith(CLIP_PREFIX[name]));
-        if (clip) actions.set(name, mixer!.clipAction(clip));
-      });
-      mixer.addEventListener('finished', (e: { action: THREE.AnimationAction }) => { if (e.action === current) play(baseClip()); });
-      // A short hello the first time he appears, then his mood.
-      if (baseClip() === 'idle' && actions.has('greet')) play('greet', 3.2);
-      else play(baseClip());
-    }).catch(() => { /* model unavailable: the still Blaze stays */ });
-    let shownBase: Clip | null = null;
+    // Blaze himself. Nothing is downloaded: he is built here, so he is on screen from the first frame.
+    const blaze = createBlaze({
+      palette: cool ? 'blue' : 'fire',
+      effects: full ? 1 : 0.5,
+      // the app answers the big beats with a short vibration; the website stays still and silent
+      onBeat: (kind) => { if (isNativeApp()) void haptic(kind === 'clap' ? 'tap' : 'hit'); },
+    });
+    // with room around him, the big Blaze can stand a little larger in his box
+    if (bleed > 1) { blaze.object.scale.setScalar(1.16); blaze.object.position.y = 0.16; }
+    // in the small tile he fills the tile at every streak level (the tile cannot grow with him)
+    else { const fit = 1.32 / look.scale; blaze.object.scale.setScalar(fit); blaze.object.position.y = 0.32 * fit; }
+    body.add(blaze.object);
+    const play = (move: BlazeMove) => blaze.play(move);
+    // A short hello the first time he appears, then his mood.
+    blaze.setMood(moodRef.current);
+    blaze.update(0, 0.016);
+    if (moodRef.current === 'happy') play('greet');
+    else if (moodRef.current === 'cheer') play('cheer');
 
     // Embers rising from the flame.
     const emberCount = full ? look.embers : Math.ceil(look.embers / 2);
@@ -232,19 +177,18 @@ export default function Blaze3D({ size, streak, mood, level, interactive = false
 
     // Tap: flare up.
     let flare = 0;
-    const tapMoves: Array<[Clip, number]> = [['jump', 2.2], ['cheer', 2.6], ['greet', 3.2], ['clap', 2.6]];
+    const tapMoves: BlazeMove[] = ['jump', 'cheer', 'greet', 'dance', 'clap', 'laugh'];
     let tapIndex = Math.floor(Math.random() * tapMoves.length);
     flareRef.current = () => {
       flare = 1;
       for (let i = 0; i < emberCount; i += 1) if (Math.random() < 0.7) resetEmber(i, true);
       // Asleep or weak (today not done yet): a sad sigh, a yawn and a low crackle. Otherwise a happy move and a whoosh.
       if (moodRef.current === 'sleepy' || moodRef.current === 'weak') {
-        play('sad');
+        play('sigh');
         void playBrandSound('streakSleepy');
       } else {
         tapIndex = (tapIndex + 1) % tapMoves.length;
-        const [move, seconds] = tapMoves[tapIndex]!;
-        play(move, seconds);
+        play(tapMoves[tapIndex]!);
         void playBrandSound('streakFlare');
       }
       void haptic('reward');
@@ -274,17 +218,13 @@ export default function Blaze3D({ size, streak, mood, level, interactive = false
       const weak = m === 'weak';
       const flicker = weak ? 0.55 + Math.random() * 0.35 : 0.94 + Math.sin(t * 11) * 0.04 + Math.random() * 0.03;
       flare = Math.max(0, flare - dt * 1.6);
-      mixer?.update(dt);
-      // Mood changed (lesson finished, evening reached): switch his looping move.
-      const base = baseClip();
-      if (model && base !== shownBase) {
-        shownBase = base;
-        const playingReaction = Boolean(current && current.loop === THREE.LoopOnce && current.isRunning());
-        if (!playingReaction) play(base);
-      }
+      // Mood changed (lesson finished, evening reached): he follows it.
+      blaze.setMood(m);
+      blaze.update(t, dt);
       body.scale.setScalar((weak ? 0.88 : 1) * (1 + flare * 0.1));
-      keyLight.intensity = weak ? 1.2 : 2.2;
-      halo.material.opacity = (weak ? 0.35 : 0.75) * flicker + flare * 0.4;
+      // a landing punches the camera in for an instant
+      const kick = blaze.kick;
+      if (kick > 0 || camera.fov !== 32) { camera.fov = 32 - kick * 2; camera.updateProjectionMatrix(); }
       (ground.material as THREE.MeshBasicMaterial).opacity = (weak ? 0.35 : 0.8) * flicker;
 
       rig.rotation.z += (tiltZ * 0.5 - rig.rotation.z) * 0.08;
@@ -302,7 +242,7 @@ export default function Blaze3D({ size, streak, mood, level, interactive = false
       crown.rotation.y = t * 0.9;
       renderer.render(scene, camera);
       presenter.present();
-      if (!verified && model) {
+      if (!verified) {
         checks += 1;
         // Sample the flame body (centre, a little below the middle) of what is actually on screen.
         verified = presenter.hasPixelsAt(0.5, 0.58);
@@ -313,11 +253,8 @@ export default function Blaze3D({ size, streak, mood, level, interactive = false
     raf = window.requestAnimationFrame(tick);
 
     return () => {
-      disposed = true;
-      window.clearTimeout(backToBase);
-      mixer?.stopAllAction();
-      // The model shares geometry and textures with the cached download: detach it before disposing the rest.
-      if (model) body.remove(model);
+      body.remove(blaze.object);
+      blaze.dispose();
       window.cancelAnimationFrame(raf);
       window.removeEventListener('deviceorientation', onOrient);
       io?.disconnect();
