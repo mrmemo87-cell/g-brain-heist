@@ -1,7 +1,7 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.43.0
+**Version:** 1.43.1
 **Effective date:** 2026-12-29\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
@@ -439,6 +439,17 @@ Owner request after a worst-behaviour test of the Speaking practice mock (2026-1
 ### 14.40 Revision record — 1.27.2 (2026-12-10)
 
 Owner question about one student's progress page (2026-12-09), findings confirmed the same day. Section 13.17 student view: mock sections join the Listening and Reading cards, one paper sitting is one column, and the two counters are reworded (Diagnostic Bible 2.8.4 section 15.1A). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
+### 14.74 Revision record — 1.43.1 (2027-01-02)
+
+Stage 4: the Brains Heist IELTS app updates itself. Owner's request: the same live updates the Paper app has, before the first store release, so that IELTS changes reach learners without a Google review each time.
+
+- **What a learner sees.** On opening the app, when newer code exists: the light IELTS canvas with "Updating Brains Heist IELTS…", a progress line and "A few seconds. Your progress is safe.", then the app restarts. When a change needs a new store version: "Please update Brains Heist IELTS" with Later and Update on Google Play, at most once a day. Both follow the learner's page language and direction.
+- **Never in the middle of work.** The check runs only when the app opens, and not at all on a test, mock or task page; that update waits for the next launch.
+- **Where to read the version.** The Account page ends with "App updated: <date>".
+- **The app holds only IELTS now.** The IELTS build drops the game, the school workspace, Paper and the demo pages before bundling: 50.5 MB of bundled code became 7.4 MB, and each update is about 3 MB. The website and the other two apps are built exactly as before (the Paper app's bundle is the same size as on main).
+- **Checked.** The trimmed app build in a browser made to behave as the Android app, at 390 px: cold starts for every kind of account and for old addresses; Home and Course, Journey, Assignments, Targeted, Prime, exam room, mock test, starting checks, practice, feedback, interview and old pages, each once, all clean, and no file asked for that the app does not ship. The two update screens in English, Russian and Arabic. The publishing script dry-run for both apps. The website and the Paper build compared with main.
+- **Not tested:** an update on a real phone (needs the owner's phone and the `ielts-live-test` channel); the speaking recorder screens on the trimmed build (not re-run).
 
 ### 14.73 Revision record — 1.43.0 (2027-01-02)
 

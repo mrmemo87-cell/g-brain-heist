@@ -57,3 +57,28 @@ test("the minimum app version is a plain version, and the plugin sends nothing t
   assert.match(cap, /CapacitorUpdater:\s*\{[^}]*autoUpdate:\s*false/);
   assert.match(cap, /CapacitorUpdater:\s*\{[^}]*statsUrl:\s*''/);
 });
+
+// The IELTS app uses the same rules with its own names (src/lib/ieltsLiveUpdate.ts).
+test("the IELTS app reads its own manifest on its own channel and never Paper's", async () => {
+  const ielts = await import("../src/lib/ieltsLiveUpdate");
+  assert.equal(ielts.ieltsManifestUrl(), "https://github.com/mrmemo87-cell/g-brain-heist/releases/download/ielts-live/ielts-update.json");
+  assert.equal(ielts.ieltsManifestUrl("ielts-live-test"), "https://github.com/mrmemo87-cell/g-brain-heist/releases/download/ielts-live-test/ielts-update.json");
+  assert.notEqual(ielts.ieltsManifestUrl(), manifestUrl());
+  assert.equal(ielts.IELTS_PLAY_URL, "https://play.google.com/store/apps/details?id=com.brainsheist.ielts");
+  assert.equal(ielts.IELTS_RUNNING_BUILD, 0);
+  assert.equal(ielts.IELTS_UPDATE_CHANNEL, "ielts-live");
+  const update = { ...good, url: good.url.replace("paper-live/paper-web", "ielts-live/ielts-web") };
+  assert.deepEqual(ielts.decideIeltsUpdate({ runningBuild: good.build - 60, nativeVersion: "1.0.0", manifest: ielts.readManifest({ ...update, minNativeVersion: "1.0.0" }) }).action, "download");
+  assert.deepEqual(ielts.decideIeltsUpdate({ runningBuild: good.build - 60, nativeVersion: "1.0.0", manifest: ielts.readManifest({ ...update, minNativeVersion: "1.1.0" }) }).action, "store");
+  assert.deepEqual(ielts.decideIeltsUpdate({ runningBuild: good.build, nativeVersion: "1.0.0", manifest: ielts.readManifest(update) }).action, "none");
+  assert.equal(JSON.parse(fs.readFileSync(path.join(root, "scripts/ielts-live-update.json"), "utf8")).minNativeVersion, "1.0.0");
+});
+
+test("the IELTS app does not update in the middle of a test or a task", async () => {
+  const source = fs.readFileSync(path.join(root, "src/native/ieltsLiveUpdate.ts"), "utf8");
+  const pattern = new RegExp(source.match(/return \/(\^.+)\/\.test\(pathname\);/)![1]!);
+  for (const busy of ["/ielts/exam/abc", "/ielts/mocks/123", "/ielts/reading/30", "/ielts/listening/4", "/ielts/writing/9", "/ielts/speaking/2", "/ielts/trial-test", "/ielts/listening-screener", "/ielts/writing-screener", "/ielts/reading-screener", "/ielts/speaking-pilot/7", "/ielts/speaking-mock/3"]) assert.ok(pattern.test(busy), busy);
+  for (const free of ["/ielts", "/ielts/course", "/ielts/course/3", "/ielts/account", "/ielts/journey", "/ielts/mocks", "/ielts/mocks/marking", "/ielts/practice/assigned", "/ielts/start", "/ielts/apply-prime", "/ielts/reading/result/5".replace("reading/result", "review-result/reading")]) assert.ok(!pattern.test(free), free);
+  assert.match(source, /if \(inATest\(\)\) return;\n\n    const bar = showUpdatingBar\(\);/);
+  assert.match(source, /say\('Updating Brains Heist IELTS…'\)/);
+});

@@ -1736,6 +1736,13 @@ export const ieltsMessages = {
   "This part of Brains Heist is on the website": { ru: "Этот раздел Brains Heist находится на сайте", ar: "هذا القسم من Brains Heist موجود على الموقع" },
   "This app is for IELTS practice. School, teaching and game pages open at brainsheist.com.": { ru: "Это приложение для подготовки к IELTS. Разделы школы, учителя и игры открываются на brainsheist.com.", ar: "هذا التطبيق للتدرّب على IELTS. صفحات المدرسة والتدريس واللعبة تُفتح على brainsheist.com." },
   "Open brainsheist.com": { ru: "Открыть brainsheist.com", ar: "فتح brainsheist.com" },
+  "Updating Brains Heist IELTS…": { ru: "Обновляем Brains Heist IELTS…", ar: "جارٍ تحديث Brains Heist IELTS…" },
+  "A few seconds. Your progress is safe.": { ru: "Несколько секунд. Ваш прогресс сохранён.", ar: "ثوانٍ قليلة. تقدّمك محفوظ." },
+  "Please update Brains Heist IELTS": { ru: "Обновите Brains Heist IELTS", ar: "يُرجى تحديث Brains Heist IELTS" },
+  "A new version is on Google Play. Update to get the newest features and fixes. You can keep using this version for now.": { ru: "Новая версия доступна в Google Play. Обновите приложение, чтобы получить новые функции и исправления. Пока можно продолжать пользоваться этой версией.", ar: "يتوفر إصدار جديد على Google Play. حدِّث التطبيق للحصول على أحدث الميزات والإصلاحات. يمكنك متابعة استخدام هذا الإصدار الآن." },
+  "Update on Google Play": { ru: "Обновить в Google Play", ar: "التحديث من Google Play" },
+  "App updated: {date}": { ru: "Приложение обновлено: {date}", ar: "تم تحديث التطبيق: {date}" },
+  "Later": { ru: "Позже", ar: "لاحقًا" },
 } as const satisfies Record<string, { ru: string; ar: string }>;
 
 export type IeltsMessageKey = keyof typeof ieltsMessages;
