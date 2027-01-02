@@ -18,7 +18,11 @@ export function startNativeShell(): void {
     return;
   }
   // The IELTS app fetches its own pages ahead once a learner is inside (warmIeltsScreens); it has no game to preload.
-  if (!IS_IELTS_APP) preloadScreensWhenSettled();
+  // It checks for newer web code and restarts into it (live updates, src/lib/ieltsLiveUpdate.ts).
+  // `__BH_IELTS_ONLY__` is a build-time literal (vite.config.ts): the other apps and the website do not even carry
+  // the IELTS updater.
+  if (typeof __BH_IELTS_ONLY__ !== 'undefined' && __BH_IELTS_ONLY__) void import('./ieltsLiveUpdate').then(({ startIeltsLiveUpdate }) => startIeltsLiveUpdate()).catch(() => undefined);
+  else if (!IS_IELTS_APP) preloadScreensWhenSettled();
   void import('./effects/haptics').then(({ installTapHaptics }) => installTapHaptics()).catch(() => undefined);
   void import('./effects/streakReminders').then(({ refreshStreakRemindersOnResume }) => refreshStreakRemindersOnResume()).catch(() => undefined);
   void refreshStoreSubscriptionWhenDue();

@@ -185,3 +185,6 @@ declare global {
     profile?: unknown;
   }
 }
+
+/** True only in Brains Heist IELTS app builds; replaced by a literal at build time (vite.config.ts). */
+declare const __BH_IELTS_ONLY__: boolean;

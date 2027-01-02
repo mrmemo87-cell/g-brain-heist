@@ -1,0 +1,73 @@
+name: IELTS app live update
+
+# Publishes the Brains Heist IELTS web code for the IELTS Android app to download at start-up
+# (src/lib/ieltsLiveUpdate.ts). Every change on main reaches installed apps without a Play release.
+# Files go to the "ielts-live" pre-release: ielts-update.json (what the app reads) and ielts-web-<build>.zip.
+# Run it by hand with another channel (e.g. ielts-live-test) to try an update on a test APK first.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: 'Release to publish to (ielts-live is what store apps read)'
+        required: true
+        default: ielts-live-test
+
+permissions:
+  contents: write
+
+concurrency:
+  # A newer push replaces an older run that has not finished, so an older build can never land last.
+  group: ielts-live-update-${{ inputs.channel || 'ielts-live' }}
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    name: Build and publish the IELTS web code
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CHANNEL: ${{ inputs.channel || 'ielts-live' }}
+      LIVE_APP: ielts
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Channel name check
+        run: |
+          echo "$CHANNEL" | grep -Eq '^ielts-live(-[a-z0-9]{1,20})?$' || { echo "Channel must be ielts-live or ielts-live-<name>"; exit 1; }
+          if [ "$CHANNEL" = "ielts-live" ] && [ "$GITHUB_REF" != "refs/heads/main" ]; then echo "Only main publishes to ielts-live"; exit 1; fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Build the IELTS web code
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$VITE_SUPABASE_URL" ]; then export VITE_SUPABASE_URL="$(grep '^VITE_SUPABASE_URL=' .env.example | cut -d= -f2-)"; fi
+          if [ -z "$VITE_SUPABASE_ANON_KEY" ]; then export VITE_SUPABASE_ANON_KEY="$(grep '^VITE_SUPABASE_ANON_KEY=' .env.example | cut -d= -f2-)"; fi
+          export VITE_SITE_URL=https://www.brainsheist.com
+          export VITE_SUPABASE_AUTH_REDIRECT_URL=https://www.brainsheist.com/auth/callback
+          export VITE_APP_FLAVOR=ielts
+          # The build number is the commit time: the APK built from the same commit carries the same number,
+          # so an app never downloads the code it already has.
+          export VITE_IELTS_WEB_BUILD="$(git log -1 --format=%ct)"
+          export VITE_IELTS_UPDATE_CHANNEL="$CHANNEL"
+          echo "BUILD=$VITE_IELTS_WEB_BUILD" >> "$GITHUB_ENV"
+          npm run build
+          node scripts/prepare-native-web.mjs --flavor ielts
+          test -f dist-native/index.html
+
+      - name: Publish (never replaces a newer build)
+        run: scripts/paper-live-publish.sh "$CHANNEL" "$BUILD" "$(node -p "require('./scripts/ielts-live-update.json').minNativeVersion")"

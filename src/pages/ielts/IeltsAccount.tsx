@@ -11,6 +11,8 @@ import { ieltsDateLocale, useIeltsLocale, withIeltsLocale } from '../../i18n/iel
 import type { IeltsMessageKey } from '../../i18n/ielts/messages';
 import { ieltsLanguageChoiceVisible } from '../../i18n/ielts/routes';
 import { languages, type Language } from '../../i18n/language';
+import { IS_IELTS_APP } from '../../lib/appFlavor';
+import { IELTS_RUNNING_BUILD, IELTS_UPDATE_CHANNEL, IELTS_UPDATE_CHANNEL_DEFAULT, buildLabel } from '../../lib/ieltsLiveUpdate';
 import '../../styles/ielts-course.css';
 import '../../styles/ielts-account.css';
 
@@ -73,6 +75,19 @@ function PlanCard({ plan }: { plan: Plan }) {
 
 /** Leaves for the confirmation page with a full page load: by now the learner is signed out. */
 const showDeleted = (how: 'deleted' | 'requested') => { window.location.replace(`/ielts/account/deleted?how=${how}`); };
+
+/** Brains Heist IELTS app only: when the code on this phone was last updated (live updates, src/lib/ieltsLiveUpdate.ts). */
+function AppBuild() {
+  const { t, language } = useIeltsLocale();
+  if (!IS_IELTS_APP || !IELTS_RUNNING_BUILD) return null;
+  const when = buildLabel(IELTS_RUNNING_BUILD, ieltsDateLocale(language));
+  return (
+    <p className="ia-build">
+      {t('App updated: {date}', { date: when })}
+      {IELTS_UPDATE_CHANNEL !== IELTS_UPDATE_CHANNEL_DEFAULT ? <span dir="ltr"> · {IELTS_UPDATE_CHANNEL} {IELTS_RUNNING_BUILD}</span> : null}
+    </p>
+  );
+}
 
 function DeleteAccount({ plan }: { plan: Plan }) {
   const [open, setOpen] = useState(false);
@@ -216,6 +231,8 @@ function IeltsAccount() {
         <section className="ia-card ia-card--quiet">
           <DeleteAccount plan={plan} />
         </section>
+
+        <AppBuild />
       </div>
     </IeltsStudentShell>
   );

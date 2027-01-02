@@ -190,7 +190,7 @@ test('the old practice test, its guard and the old pack address follow the page 
 // IELTS Visual & UX Bible 14.70: a lighter first visit.
 test('an IELTS learner does not download the game shell, the game sounds or a 5 MB loading picture',()=>{
  const entry=read('index.tsx');assert.doesNotMatch(entry,/^import App\b/m,'the game shell is not part of the first script');
- assert.match(entry,/const loadApp = \(\) => import\('\.\/App'\);\nconst App = lazyRetry\(loadApp, 'App'\);/);
+ assert.match(entry,/: \(\) => import\('\.\/App'\);\nconst App = __BH_IELTS_ONLY__ \? \(NotInThisApp as never\) : lazyRetry\(loadApp, 'App'\);/);
  assert.match(entry,/if \(typeof window !== 'undefined' && !IELTS_ADDRESS && !IS_PAPER_APP && !IS_IELTS_APP\) void loadApp\(\)/,'outside IELTS it starts downloading at once');
  const sound=read('services/audioService.ts');assert.match(sound,/audio\.preload = 'none';/);assert.doesNotMatch(sound,/const audio = new Audio\(`\/sounds\//,'no sound is fetched when the page loads');
  assert.match(sound,/if \(!\/\^\\\/ielts\(\\\/\|\$\|-\)\/\.test\(window\.location\.pathname\)\) this\.warm\(\);/,'IELTS pages never fetch them');
@@ -222,7 +222,7 @@ test('moving between IELTS pages shows no start-up screen, no dark loader and no
 test('the IELTS app opens on IELTS, has no school or game pages and never sends anyone round in a circle',()=>{
  const entry=read('index.tsx');
  assert.match(entry,/if \(IS_IELTS_APP\) \{\n  const target = ieltsAppRedirect\(/,'an address outside IELTS is replaced before anything is drawn');
- assert.match(entry,/element: IS_IELTS_APP \? <IeltsAppOutside \/> : <Main \/>/,'the game and school shell is not a page of the IELTS app');
+ assert.match(entry,/element: __BH_IELTS_ONLY__ \? <IeltsAppOutside \/> : <Main \/>/,'the game and school shell is not a page of the IELTS app');
  assert.match(entry,/\.filter\(\(route\) => !IS_IELTS_APP \|\| route\.path === '\*' \|\| route\.path\?\.startsWith\('\/ielts'\) \|\| route\.path\?\.startsWith\('\/auth\/'\)\)/);
  assert.match(entry,/pathname === '\/' && !search \? `\/ielts\$\{hash\}` : '\/ielts\/website'/,'only the plain front door goes to the IELTS home; a school workspace address gets the page that says where it is');
  assert.match(entry,/!IELTS_ADDRESS && !IS_PAPER_APP && !IS_IELTS_APP\) void loadApp\(\)/,'the game shell is never fetched ahead in the IELTS app');
@@ -256,4 +256,22 @@ test('Blaze is built in code: no model download, hand-timed moves, effects on th
  assert.doesNotMatch(model,/sparkle|starTexture|fourPoint/i,'no sparkle stars');
  assert.match(read('src/styles/ielts-course.css'),/\.blaze3d\[data-bleed\] canvas \{[^}]*pointer-events: none;/,'the area around him never takes a tap');
  assert.doesNotMatch(read('scripts/prepare-native-web.mjs'),/brains-heist-blaze\.glb/,'the IELTS app no longer ships the old model');
+});
+
+// IELTS Visual & UX Bible 14.74: the IELTS app holds only IELTS and updates itself.
+test('the IELTS app build drops everything that is not IELTS, and starts its own updater',()=>{
+ const entry=read('index.tsx');
+ for(const screen of ['FinishSetupModal','EntryScreen','SetupWizard','EmailVerificationScreen','DemoEntryGate','DemoBanner','DemoVisitorsPage','BookedDemoPage','PaperApp','PresentationPage'])
+  assert.match(entry,new RegExp('const '+screen+' = __BH_IELTS_ONLY__ \\? \\(NotInThisApp as never\\) : lazyRetry\\('),screen);
+ assert.match(entry,/const loadApp: \(\) => Promise<typeof import\('\.\/App'\)> = __BH_IELTS_ONLY__ \? /,'the game shell is not built into the IELTS app');
+ assert.match(entry,/element: __BH_IELTS_ONLY__ \? <IeltsAppOutside \/> : <Main \/>/);
+ for(const line of entry.split('\n'))if(/lazyRetry\(\(\) => import\('\.\/(components|src\/pages)\/(?!ielts|IELTS|Ielts|auth|PasswordReset)/.test(line)&&!/src\/pages\/auth\//.test(line))assert.match(line,/__BH_IELTS_ONLY__/,'guard this screen too: '+line.trim().slice(0,80));
+ assert.match(read('vite.config.ts'),/define: \{ __BH_IELTS_ONLY__: JSON\.stringify\(IELTS_APP_BUILD\) \}/);
+ const shell=read('src/native/nativeShell.ts');assert.match(shell,/typeof __BH_IELTS_ONLY__ !== 'undefined' && __BH_IELTS_ONLY__\) void import\('\.\/ieltsLiveUpdate'\)/,'only the IELTS app carries the IELTS updater');
+ assert.match(shell,/if \(IS_PAPER_APP\) \{\n    void import\('\.\/paperLiveUpdate'\)/,'Paper keeps its own');
+ const flow=read('src/native/ieltsLiveUpdate.ts');assert.match(flow,/await updater\.notifyAppReady\(\);/);assert.match(flow,/checksum: decision\.manifest\.checksum/);
+ const publish=read('.github/workflows/ielts-live-update.yml');assert.match(publish,/LIVE_APP: ielts/);assert.match(publish,/Only main publishes to ielts-live/);assert.match(publish,/export VITE_APP_FLAVOR=ielts/);
+ assert.match(read('scripts/paper-live-publish.sh'),/APP="\$\{LIVE_APP:-paper\}"/,'Paper stays the default of the shared publishing script');
+ assert.match(read('src/pages/ielts/IeltsAccount.tsx'),/t\('App updated: \{date\}'/);
+ for(const k of ['Updating Brains Heist IELTS…','A few seconds. Your progress is safe.','Please update Brains Heist IELTS','Update on Google Play','Later','App updated: {date}'])assert.ok(has(k),k);
 });

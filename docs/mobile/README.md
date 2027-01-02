@@ -41,7 +41,7 @@ npm run native:ios       # sync, then open Xcode (macOS only)
 | Launcher name | Brains Heist | BH Paper | BH IELTS |
 | Android flavour | `brainsheist` | `paper` (`android/app/src/paper/`: name, icon, trimmed permissions) | `ielts` (`android/app/src/ielts/`: name, Blaze icon, no camera) |
 | Web build | `npm run build` | `VITE_APP_FLAVOR=paper npm run build` | `VITE_APP_FLAVOR=ielts npm run build` |
-| Bundled files | `node scripts/prepare-native-web.mjs` | `... --flavor paper` (app code and three static pages only) | `... --flavor ielts` (app code, IELTS lesson and mock files, Blaze's sounds, four static pages; about 50 MB) |
+| Bundled files | `node scripts/prepare-native-web.mjs` | `... --flavor paper` (app code and three static pages only) | `... --flavor ielts` (app code, IELTS lesson and mock files, Blaze's sounds, four static pages; about 7 MB) |
 | Gradle tasks | `assembleBrainsheistDebug`, `bundleBrainsheistRelease` | `assemblePaperDebug`, `bundlePaperRelease` | `assembleIeltsDebug`, `bundleIeltsRelease` |
 | Link scheme | `brainsheist://` | `brainsheistpaper://` | `brainsheistielts://` |
 | Test build link | `releases/download/android-test/brains-heist-test.apk` | `releases/download/android-test/brains-heist-paper-test.apk` | `releases/download/android-test/brains-heist-ielts-test.apk` |
@@ -122,6 +122,30 @@ in the WebView). Rules: `src/lib/paperLiveUpdate.ts`; start-up code: `src/native
   to that channel. Install it and open it: it should show "Updating BH Paper…", restart, and the footer then
   shows `paper-live-test build <number>` one minute newer than before. Publishing is in
   `scripts/paper-live-publish.sh`, shared by both workflows.
+
+## IELTS app live updates (from 1.0.0)
+
+The IELTS app updates its web code the same way, on its own channel. Rules: `src/lib/ieltsLiveUpdate.ts` (names
+and numbers; the shared rules are in `src/lib/paperLiveUpdate.ts`); start-up code: `src/native/ieltsLiveUpdate.ts`
+(a copy of Paper's flow, kept separate so Paper's updater is never changed for another app's sake).
+
+- Every push to `main` runs **IELTS app live update** (`.github/workflows/ielts-live-update.yml`): it builds the
+  IELTS code, zips `dist-native/` and uploads `ielts-web-<build>.zip` and `ielts-update.json` to the `ielts-live`
+  pre-release. The build number is `VITE_IELTS_WEB_BUILD` (the commit time), baked into APK and AAB builds too.
+- **The IELTS build holds only IELTS.** `VITE_APP_FLAVOR=ielts` sets `__BH_IELTS_ONLY__` to the literal `true`
+  (`vite.config.ts`), and `index.tsx` then drops the game, the school workspace, Paper and the demo pages before
+  bundling. Bundled web code: 50.5 MB → 7.4 MB; each update zip is about 3 MB. Anything new that is not IELTS and
+  is loaded from `index.tsx` needs the same `__BH_IELTS_ONLY__ ? NotInThisApp : …` guard, or the app grows again.
+- On launch the app shows "Updating Brains Heist IELTS…" in the learner's language, downloads, and restarts. It
+  does not start an update on a test, a mock or a task page; that update waits for the next launch.
+- **Native changes** raise `minNativeVersion` in `scripts/ielts-live-update.json`; older apps then show "Please
+  update Brains Heist IELTS" (once a day, dismissible).
+- The Account page ends with "App updated: <date>" (and the channel and build number on a test channel).
+- Testing an update: **Android test APK → Run workflow** with IELTS channel `ielts-live-test`. It puts the test
+  app at `releases/download/ielts-live-test/brains-heist-ielts-test.apk` and publishes the same code as a newer
+  build to that channel.
+- `scripts/paper-live-publish.sh` publishes for both apps (`LIVE_APP=ielts` for this one); each app's files and
+  clean-up are kept apart by name.
 
 ## Known gaps (next steps)
 

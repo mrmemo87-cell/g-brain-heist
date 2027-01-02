@@ -72,6 +72,11 @@ function writingGuidedReviewSpotlightSyncPlugin() {
 // Brains Heist Paper app builds (VITE_APP_FLAVOR=paper) start from src/paperAppMain.tsx instead of index.tsx,
 // and build only that page: the app and its live updates then carry just the Paper tool.
 const PAPER_APP_BUILD = String(process.env['VITE_APP_FLAVOR'] || '').trim().toLowerCase() === 'paper';
+// Brains Heist IELTS app builds (VITE_APP_FLAVOR=ielts) keep index.tsx as their start, but everything that is not
+// IELTS is cut out at build time: `__BH_IELTS_ONLY__` becomes the literal `true`, so the branches that would load
+// the game, the school workspace, Paper and the demo pages are removed before bundling and their files are never
+// produced. Everywhere else it is `false` and nothing changes.
+const IELTS_APP_BUILD = String(process.env['VITE_APP_FLAVOR'] || '').trim().toLowerCase() === 'ielts';
 function paperAppEntryPlugin(): Plugin {
   return {
     name: 'bh-paper-app-entry',
@@ -92,6 +97,7 @@ export default defineConfig(({ mode }) => {
     // keys are defined into the client bundle; AI calls live in Supabase Edge Functions.
     loadEnv(mode, '.', '');
     return {
+      define: { __BH_IELTS_ONLY__: JSON.stringify(IELTS_APP_BUILD) },
       server: {
         port: 3000,
         host: '0.0.0.0',

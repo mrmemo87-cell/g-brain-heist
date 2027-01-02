@@ -9,6 +9,10 @@ on:
         description: 'Paper app: which live-update release the test app reads (paper-live, or paper-live-test to try an update)'
         required: false
         default: paper-live
+      ielts_update_channel:
+        description: 'IELTS app: which live-update release the test app reads (ielts-live, or ielts-live-test to try an update)'
+        required: false
+        default: ielts-live
   pull_request:
     paths:
       - 'android/**'
@@ -96,7 +100,12 @@ jobs:
             export VITE_PAPER_UPDATE_CHANNEL="${{ inputs.update_channel || 'paper-live' }}"
           fi
           # The IELTS app is the same code started at /ielts, with only the files IELTS needs.
-          if [ "${{ matrix.app }}" = "ielts" ]; then export VITE_APP_FLAVOR=ielts; fi
+          if [ "${{ matrix.app }}" = "ielts" ]; then
+            export VITE_APP_FLAVOR=ielts
+            # Live updates (src/lib/ieltsLiveUpdate.ts): the same commit-time number .github/workflows/ielts-live-update.yml uses.
+            export VITE_IELTS_WEB_BUILD="$(git log -1 --format=%ct)"
+            export VITE_IELTS_UPDATE_CHANNEL="${{ inputs.ielts_update_channel || 'ielts-live' }}"
+          fi
           npm run build
           node scripts/prepare-native-web.mjs --flavor "${{ matrix.app }}"
 
@@ -144,6 +153,36 @@ jobs:
           node scripts/prepare-native-web.mjs --flavor paper
           # Debug test apps report version "1.0", so the test update asks for no more than that.
           scripts/paper-live-publish.sh "$CHANNEL" "$VITE_PAPER_WEB_BUILD" 1.0
+
+      - name: IELTS live-update test (manual runs with an ielts-live-<name> channel only)
+        # The same test for the IELTS app: puts this test app on the channel's release, then publishes the same code
+        # as a NEWER build. Opening the test app should show "Updating Brains Heist IELTS…", restart, and show the
+        # newer date under "App updated" on the Account page.
+        # https://github.com/<repo>/releases/download/<channel>/brains-heist-ielts-test.apk
+        if: matrix.app == 'ielts' && github.event_name == 'workflow_dispatch' && inputs.ielts_update_channel != '' && inputs.ielts_update_channel != 'ielts-live'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHANNEL: ${{ inputs.ielts_update_channel }}
+          LIVE_APP: ielts
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          echo "$CHANNEL" | grep -Eq '^ielts-live-[a-z0-9]{1,20}$' || { echo "Test channels are named ielts-live-<name>"; exit 1; }
+          cp "${{ matrix.apk }}" brains-heist-ielts-test.apk
+          if ! gh release view "$CHANNEL" >/dev/null 2>&1; then
+            gh release create "$CHANNEL" --prerelease --title "IELTS app live updates ($CHANNEL)" --notes "Test channel for Brains Heist IELTS live updates. Not for the Play Store." --target "$GITHUB_SHA"
+          fi
+          gh release upload "$CHANNEL" brains-heist-ielts-test.apk --clobber
+          if [ -z "$VITE_SUPABASE_URL" ]; then export VITE_SUPABASE_URL="$(grep '^VITE_SUPABASE_URL=' .env.example | cut -d= -f2-)"; fi
+          if [ -z "$VITE_SUPABASE_ANON_KEY" ]; then export VITE_SUPABASE_ANON_KEY="$(grep '^VITE_SUPABASE_ANON_KEY=' .env.example | cut -d= -f2-)"; fi
+          export VITE_SITE_URL=https://www.brainsheist.com
+          export VITE_SUPABASE_AUTH_REDIRECT_URL=https://www.brainsheist.com/auth/callback
+          export VITE_APP_FLAVOR=ielts VITE_IELTS_UPDATE_CHANNEL="$CHANNEL"
+          export VITE_IELTS_WEB_BUILD="$(( $(git log -1 --format=%ct) + 60 ))"
+          npm run build
+          node scripts/prepare-native-web.mjs --flavor ielts
+          # Debug test apps report version "1.0", so the test update asks for no more than that.
+          scripts/paper-live-publish.sh "$CHANNEL" "$VITE_IELTS_WEB_BUILD" 1.0
 
       - name: Publish to the android-test pre-release (main only)
         # Gives a fixed phone-friendly link:

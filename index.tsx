@@ -28,8 +28,12 @@ import { lazyRetry, lazyScreen } from './src/utils/lazyRetry';
 // The game and school shell is the largest part of the site. It is its own file, so an IELTS learner, who never
 // opens it, does not download it (Visual & UX Bible 14.70). Everyone else needs it at once, so outside IELTS its
 // download starts here, alongside this file, and is ready by the time sign-in has been checked.
-const loadApp = () => import('./App');
-const App = lazyRetry(loadApp, 'App');
+// In the Brains Heist IELTS app the game and school shell is not built at all: `__BH_IELTS_ONLY__` is the literal
+// `true` there (vite.config.ts), so each "not in this app" branch below is all that remains and the other screen's
+// files are never produced. On the website and in the other apps it is `false`.
+const NotInThisApp: React.FC<Record<string, unknown>> = () => null;
+const loadApp: () => Promise<typeof import('./App')> = __BH_IELTS_ONLY__ ? () => new Promise(() => undefined) : () => import('./App');
+const App = __BH_IELTS_ONLY__ ? (NotInThisApp as never) : lazyRetry(loadApp, 'App');
 const IELTS_ADDRESS = typeof window !== 'undefined' && /^\/ielts(\/|$|-)/.test(window.location.pathname);
 if (typeof window !== 'undefined' && !IELTS_ADDRESS && !IS_PAPER_APP && !IS_IELTS_APP) void loadApp().catch(() => undefined);
 import OnboardingRouteGate from './components/onboarding/OnboardingRouteGate';
@@ -75,15 +79,15 @@ if (RUNNING_IN_NATIVE_APP) {
 }
 
 // ── Lazy-loaded pages & modals (with automatic retry on stale-chunk errors) ──
-const FinishSetupModal = lazyRetry(() => import('./components/FinishSetupModal'), 'FinishSetupModal');
-const EntryScreen = lazyRetry(() => import('./components/onboarding/EntryScreen'), 'EntryScreen');
-const SetupWizard = lazyRetry(() => import('./components/onboarding/SetupWizard'), 'SetupWizard');
-const EmailVerificationScreen = lazyRetry(() => import('./components/EmailVerificationScreen'), 'EmailVerificationScreen');
+const FinishSetupModal = __BH_IELTS_ONLY__ ? (NotInThisApp as never) : lazyRetry(() => import('./components/FinishSetupModal'), 'FinishSetupModal');
+const EntryScreen = __BH_IELTS_ONLY__ ? (NotInThisApp as never) : lazyRetry(() => import('./components/onboarding/EntryScreen'), 'EntryScreen');
+const SetupWizard = __BH_IELTS_ONLY__ ? (NotInThisApp as never) : lazyRetry(() => import('./components/onboarding/SetupWizard'), 'SetupWizard');
+const EmailVerificationScreen = __BH_IELTS_ONLY__ ? (NotInThisApp as never) : lazyRetry(() => import('./components/EmailVerificationScreen'), 'EmailVerificationScreen');
 const IELTSApp = lazyRetry(() => import('./components/ielts/IELTSApp'), 'IELTSApp');
 const IELTSLoginView = lazyRetry(() => import('./components/ielts/IELTSLoginView'), 'IELTSLoginView');
-const DemoEntryGate = lazyRetry(() => import('./components/demo/DemoEntryGate'), 'DemoEntryGate');
-const DemoBanner = lazyRetry(() => import('./components/demo/DemoBanner'), 'DemoBanner');
-const DemoVisitorsPage = lazyRetry(() => import('./src/pages/DemoVisitorsPage'), 'DemoVisitorsPage');
+const DemoEntryGate = __BH_IELTS_ONLY__ ? (NotInThisApp as never) : lazyRetry(() => import('./components/demo/DemoEntryGate'), 'DemoEntryGate');
+const DemoBanner = __BH_IELTS_ONLY__ ? (NotInThisApp as never) : lazyRetry(() => import('./components/demo/DemoBanner'), 'DemoBanner');
+const DemoVisitorsPage = __BH_IELTS_ONLY__ ? (NotInThisApp as never) : lazyRetry(() => import('./src/pages/DemoVisitorsPage'), 'DemoVisitorsPage');
 const PasswordResetPage = lazyRetry(() => import('./components/PasswordResetPage'), 'PasswordResetPage');
 const AuthCallback = lazyRetry(() => import('./src/pages/auth/callback'), 'AuthCallback');
 const IeltsHome = lazyScreen(() => import('./src/pages/ielts/IeltsHome'), 'IeltsHome', { warm: true });
@@ -131,9 +135,9 @@ const IeltsAccount = lazyScreen(() => import('./src/pages/ielts/IeltsAccount'), 
 const IeltsAppElsewhere = lazyScreen(() => import('./src/pages/ielts/IeltsAppElsewhere'), 'IeltsAppElsewhere');
 const IeltsAccountDeleted = lazyScreen(() => import('./src/pages/ielts/IeltsAccountDeleted'), 'IeltsAccountDeleted');
 const IeltsExtraPracticeGuard = lazyScreen(() => import('./src/pages/ielts/IeltsExtraPracticeGuard'), 'IeltsExtraPracticeGuard');
-const BookedDemoPage = lazyRetry(() => import('./src/pages/BookedDemoPage'), 'BookedDemoPage');
-const PaperApp = lazyRetry(() => import('./src/pages/paper/PaperApp'), 'PaperApp');
-const PresentationPage = lazyRetry(() => import('./src/pages/PresentationPage'), 'PresentationPage');
+const BookedDemoPage = __BH_IELTS_ONLY__ ? (NotInThisApp as never) : lazyRetry(() => import('./src/pages/BookedDemoPage'), 'BookedDemoPage');
+const PaperApp = __BH_IELTS_ONLY__ ? (NotInThisApp as never) : lazyRetry(() => import('./src/pages/paper/PaperApp'), 'PaperApp');
+const PresentationPage = __BH_IELTS_ONLY__ ? (NotInThisApp as never) : lazyRetry(() => import('./src/pages/PresentationPage'), 'PresentationPage');
 
 // Returning to a browser/phone tab must not refetch every screen (owner report 2026-10-19); data still loads
 // fresh whenever a screen opens, and screens offer their own refresh.
@@ -1058,7 +1062,7 @@ const router = createBrowserRouter([
   },
   {
     path: '*',
-    element: IS_IELTS_APP ? <IeltsAppOutside /> : <Main />,
+    element: __BH_IELTS_ONLY__ ? <IeltsAppOutside /> : <Main />,
   },
 ]
   // The IELTS app has IELTS pages, the two sign-in return pages and nothing else.
