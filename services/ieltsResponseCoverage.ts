@@ -11,11 +11,16 @@ export function coverageLabel(coverage: ResponseCoverage): string {
     : coverage === 'partial' ? 'Incomplete evidence'
     : coverage === 'complete' ? 'All questions answered' : 'Response coverage unavailable';
 }
+/** The same state in the student's own words. Teachers keep the evidence wording above. */
+export function studentCoverageLabel(coverage: ResponseCoverage): string {
+  return coverage === 'empty' ? 'No answers saved'
+    : coverage === 'partial' ? 'Some questions unanswered' : coverageLabel(coverage);
+}
 export function coverageNextStep(coverage: ResponseCoverage, fallback: string): string {
   return coverage === 'empty'
     ? 'No answers were recorded. This does not show your reading or listening ability. Ask your teacher to arrange a supervised fresh check; you can complete the other available screeners meanwhile.'
     : coverage === 'partial'
-      ? 'Some questions were unanswered. Ask your teacher to review the missing evidence and arrange a fresh check. Continue with the other available screeners; repeating the same questions is practice, not an independent check.'
+      ? 'This check is done. Some questions were unanswered, so it shows less than a full check. Continue with your next step; repeating the same questions is practice, not an independent check.'
       : coverage === 'unknown'
         ? 'Your saved record needs a response-coverage check before it can be interpreted. Ask your teacher for help.' : fallback;
 }

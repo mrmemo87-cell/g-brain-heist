@@ -133,7 +133,7 @@ export default function SpeakingAudioDock() {
   const close = () => { element.pause(); active = null; notify(); };
 
   return (
-    <aside className="sp-dock" role="region" aria-label={`${current.label} recording player`}>
+    <aside className="sp-dock" role="region" lang="en" dir="ltr" translate="no" aria-label={`${current.label} recording player`}>
       <button type="button" className="sp-dock-play" onClick={toggle} aria-label={playing ? `Pause ${current.label}` : `Play ${current.label}`}>
         <svg viewBox="0 0 24 24" aria-hidden="true">{playing ? <path d="M7 5h4v14H7zM13 5h4v14h-4z" /> : <path d="M8 5v14l11-7z" />}</svg>
       </button>

@@ -21,3 +21,15 @@ body:has(.isr-page) { background:var(--bh-ielts-background); }
 .isr-notes ul { padding-left:20px; color:var(--bh-ielts-foreground-muted); font-size:.875rem; }
 .isr-notes li + li { margin-top:8px; }
 @media(max-width:700px) { .isr-page { margin:0 auto; } .isr-metrics { grid-template-columns:1fr; gap:12px; } }
+
+/* IELTS Visual & UX Bible 14.62: the same result layout serves the practice result; arrows mirror in Arabic. */
+.isr-back--button { border:0; background:transparent; padding:0; font:inherit; font-weight:600; cursor:pointer; gap:6px; }
+.isr-back { gap:6px; }
+.isr-metrics--two { grid-template-columns:1.15fr 1fr; }
+.isr-steps { margin:0; padding-inline-start:20px; display:grid; gap:10px; line-height:1.6; list-style:disc; }
+.isr-notes ul { list-style:disc; }
+.isr-state h2 { font-size:1.25rem; }
+[data-ielts-language="ar"] .isr-page .ielts-go, [data-ielts-language="ar"].isr-page .ielts-go, [data-ielts-language="ar"].writing-review .ielts-go { display:inline-block; transform:scaleX(-1); }
+[data-ielts-language="ar"].isr-page .isr-next { border-left:0; border-right:4px solid var(--bh-ielts-primary); }
+[data-ielts-language="ar"].isr-page .isr-notes ul { padding-left:0; padding-right:20px; }
+@media(max-width:700px) { .isr-metrics--two { grid-template-columns:1fr; } }

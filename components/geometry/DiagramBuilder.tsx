@@ -279,7 +279,7 @@ const DiagramBuilder: React.FC<DiagramBuilderProps> = ({ teacherId, onComplete, 
       {loading ? (
         <div className="flex justify-center py-12">
           <img
-            src="/BRAINS.svg"
+            src="/BRAINS-loader.webp"
             alt="Loading..."
             className="w-24 h-24 animate-pulse"
             style={{ filter: 'drop-shadow(0 0 20px rgba(0, 212, 255, 0.6))' }}

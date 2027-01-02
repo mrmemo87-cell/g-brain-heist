@@ -3,6 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { stopBackgroundMusic, resumeBackgroundMusic } from '../../../services/audioService';
 import { getRequiredEnvVar } from '../../../services/env';
 import { getUserTier, isIeltsPrime } from '../../../services/ieltsService';
+import { IeltsExamDoor } from '../../components/ielts/IeltsExamDoor';
+import { withIeltsLocale } from '../../i18n/ielts/IeltsLocale';
+import { ENGLISH_CONTENT, localeAttributes, useIeltsLocale } from '../../i18n/ielts/IeltsLocaleContext';
+import '../../styles/ielts-design-system.css';
+import '../../styles/ielts-ui.css';
+import '../../styles/ielts-exam.css';
+import '../../styles/ielts-mock-cbt.css';
 
 // Supabase storage URL for audio files
 const SUPABASE_STORAGE_URL = `${getRequiredEnvVar('VITE_SUPABASE_URL').replace(/\/$/, '')}/storage/v1/object/public/ielts-audio`;
@@ -148,6 +155,9 @@ const TRIAL_TEST_DATA = {
 
 const TrialListeningTest: React.FC = () => {
   const navigate = useNavigate();
+  const locale = useIeltsLocale();
+  const { t, rich, known } = locale;
+  const own = localeAttributes(locale);
   const [currentSection, setCurrentSection] = useState(0);
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [showResults, setShowResults] = useState(false);
@@ -413,352 +423,85 @@ const TrialListeningTest: React.FC = () => {
   const answeredCount = Object.keys(answers).length;
   const totalQuestions = TRIAL_TEST_DATA.sections.reduce((sum, s) => sum + s.questions.length, 0);
 
-  // Start Screen
+  // Start screen and result follow the page language; the test screen stays English (Visual & UX Bible 14.68).
   if (!hasStarted) {
     return (
-      <div style={{ 
-        minHeight: '100vh', 
-        background: 'linear-gradient(135deg, #1e3a5f 0%, #0f172a 100%)',
-        padding: 'clamp(1rem, 3vw, 2rem)',
-        color: 'white'
-      }}>
-        <div style={{ maxWidth: '600px', margin: '0 auto', textAlign: 'center' }}>
-          {/* Header */}
-          <div style={{ marginBottom: '2rem' }}>
-            <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>🎧</div>
-            <h1 style={{ fontSize: 'clamp(1.5rem, 5vw, 2rem)', fontWeight: 'bold', marginBottom: '0.5rem' }}>
-              IELTS Listening Trial Test
-            </h1>
-            <p style={{ color: '#94a3b8', fontSize: 'clamp(0.875rem, 2.5vw, 1rem)' }}>
-              Practise IELTS-style Listening across this longer set. Results are practice-only, not an official or verified readiness score.
-            </p>
-          </div>
-
-          {/* Test Info Card */}
-          <div style={{
-            background: 'rgba(255,255,255,0.1)',
-            borderRadius: '1rem',
-            padding: 'clamp(1.5rem, 4vw, 2rem)',
-            marginBottom: '1.5rem',
-            backdropFilter: 'blur(10px)'
-          }}>
-            <h2 style={{ fontSize: '1.25rem', marginBottom: '1.5rem', color: '#60a5fa' }}>Test Overview</h2>
-            
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '1rem', marginBottom: '1.5rem' }}>
-              <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '0.75rem', padding: '1rem' }}>
-                <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#22c55e' }}>4</div>
-                <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Sections</div>
-              </div>
-              <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '0.75rem', padding: '1rem' }}>
-                <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#f59e0b' }}>40</div>
-                <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Questions</div>
-              </div>
-              <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '0.75rem', padding: '1rem' }}>
-                <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#8b5cf6' }}>FREE</div>
-                <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Trial Test</div>
-              </div>
-              <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '0.75rem', padding: '1rem' }}>
-                <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#ec4899' }}>~30</div>
-                <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Minutes</div>
-              </div>
-            </div>
-
-            <div style={{ textAlign: 'left', fontSize: '0.875rem', color: '#cbd5e1' }}>
-              <p style={{ marginBottom: '0.5rem' }}>📝 <strong>Section 1:</strong> Form completion (daily conversation)</p>
-              <p style={{ marginBottom: '0.5rem' }}>📝 <strong>Section 2:</strong> Table completion + MCQ (conference)</p>
-              <p style={{ marginBottom: '0.5rem' }}>📝 <strong>Section 3:</strong> Multiple choice (course details)</p>
-              <p>📝 <strong>Section 4:</strong> Notes completion (flooring lecture)</p>
-            </div>
-          </div>
-
-          {/* Audio Tip */}
-          <div style={{
-            background: 'linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%)',
-            borderRadius: '1rem',
-            padding: '1rem',
-            marginBottom: '1rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.75rem'
-          }}>
-            <span style={{ fontSize: '2rem' }}>🎧</span>
-            <div style={{ textAlign: 'left', fontSize: '0.8rem' }}>
-              <p style={{ fontWeight: 'bold', marginBottom: '0.25rem' }}>Audio Included!</p>
-              <p style={{ color: '#bae6fd' }}>Each section has real IELTS listening audio. Use headphones for best experience.</p>
-            </div>
-          </div>
-
-          {/* What You'll Get */}
-          <div style={{
-            background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
-            borderRadius: '1rem',
-            padding: '1.25rem',
-            marginBottom: '1.5rem'
-          }}>
-            <h3 style={{ fontSize: '1rem', marginBottom: '0.75rem' }}>✨ What You'll Receive</h3>
-            <div style={{ fontSize: '0.875rem', textAlign: 'left' }}>
-              <p style={{ marginBottom: '0.5rem' }}>✓ Your practice score and answer review</p>
-              <p style={{ marginBottom: '0.5rem' }}>✓ Correct answers revealed</p>
-              <p>✓ Brief performance feedback</p>
-            </div>
-          </div>
-
-          {!isPrimeUser && (
-            <div style={{
-              background: 'linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%)',
-              borderRadius: '1rem',
-              padding: '1rem',
-              marginBottom: '2rem',
-              fontSize: '0.8rem'
-            }}>
-              <p style={{ marginBottom: '0.5rem' }}>⭐ <strong>PRIME members</strong> get:</p>
-              <p style={{ color: '#c4b5fd' }}>Detailed feedback, tips & tricks, audio transcripts, and personalized study plans</p>
-            </div>
-          )}
-
-          {/* Start Button */}
-          <button
-            onClick={() => setHasStarted(true)}
-            style={{
-              width: '100%',
-              padding: '1rem 2rem',
-              background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
-              color: 'white',
-              border: 'none',
-              borderRadius: '0.75rem',
-              fontSize: '1.125rem',
-              fontWeight: 'bold',
-              cursor: 'pointer',
-              marginBottom: '1rem'
-            }}
-          >
-            Start Free Trial Test 🚀
-          </button>
-
-          <button
-            onClick={() => navigate('/ielts')}
-            style={{
-              background: 'transparent',
-              color: '#94a3b8',
-              border: 'none',
-              cursor: 'pointer',
-              fontSize: '0.875rem'
-            }}
-          >
-            ← Back to IELTS Home
-          </button>
-        </div>
+      <div className="ielts-exam-frame" {...own}>
+        <IeltsExamDoor
+          tone="ready"
+          eyebrow={<>{t('Extra practice')} · <bdi {...ENGLISH_CONTENT}>Listening</bdi></>}
+          title={t('Listening practice test')}
+          body={t('A longer set in the style of IELTS Listening. The score is for practice only: it is not an official or verified IELTS result.')}
+          facts={[t('Sections: {n}', { n: TRIAL_TEST_DATA.sections.length }), t('Questions: {n}', { n: totalQuestions }), t('Time: about {n} minutes', { n: 30 })]}
+          rulesTitle={t('Before you begin')}
+          rules={[
+            t('Use headphones if you can.'),
+            t('Once a recording starts, you cannot pause it.'),
+            t('Your answers are not saved if you leave this page.'),
+          ]}
+          action={{ label: t('Start {skill}', { skill: 'Listening' }), onClick: () => setHasStarted(true) }}
+          back={{ href: '/ielts', label: t('Back to IELTS') }}
+        />
       </div>
     );
   }
 
-  // Results Screen
   if (showResults) {
     const { correct, total, percentage, results } = calculateScore();
-
     return (
-      <div style={{ 
-        minHeight: '100vh', 
-        background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)',
-        padding: 'clamp(1rem, 3vw, 2rem)'
-      }}>
-        <div style={{ maxWidth: '600px', margin: '0 auto' }}>
-          {/* Score Header */}
-          <div style={{
-            background: 'white',
-            borderRadius: '1rem',
-            padding: 'clamp(1.5rem, 4vw, 2rem)',
-            marginBottom: '1rem',
-            textAlign: 'center',
-            boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
-          }}>
-            <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>🎉</div>
-            <h1 style={{ fontSize: 'clamp(1.25rem, 4vw, 1.5rem)', color: '#1e293b', marginBottom: '0.5rem' }}>
-              Test Complete!
-            </h1>
-            <p style={{ color: '#64748b', fontSize: '0.875rem' }}>
-              Time: {formatTime(timeElapsed)}
-            </p>
-
-            <div style={{
-              background: '#eff6ff',
-              border: '1px solid #bfdbfe',
-              borderRadius: '1rem',
-              padding: '1rem',
-              margin: '1.5rem 0',
-              color: '#1e3a8a'
-            }}>
-              <strong>Practice result</strong>
-              <p style={{ margin: '0.35rem 0 0', fontSize: '0.875rem', lineHeight: 1.55 }}>
-                Your raw score is shown below. Brains Heist does not convert this legacy practice test into a verified IELTS readiness band.
-              </p>
-            </div>
-
-            {/* Score Breakdown */}
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(3, 1fr)',
-              gap: '0.75rem',
-              marginBottom: '1rem'
-            }}>
-              <div style={{ background: '#f0fdf4', borderRadius: '0.5rem', padding: '0.75rem' }}>
-                <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#16a34a' }}>{correct}</div>
-                <div style={{ fontSize: '0.7rem', color: '#15803d' }}>Correct</div>
-              </div>
-              <div style={{ background: '#fef2f2', borderRadius: '0.5rem', padding: '0.75rem' }}>
-                <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#dc2626' }}>{total - correct}</div>
-                <div style={{ fontSize: '0.7rem', color: '#b91c1c' }}>Incorrect</div>
-              </div>
-              <div style={{ background: '#eff6ff', borderRadius: '0.5rem', padding: '0.75rem' }}>
-                <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#2563eb' }}>{percentage}%</div>
-                <div style={{ fontSize: '0.7rem', color: '#1d4ed8' }}>Score</div>
-              </div>
-            </div>
-          </div>
-
-          {/* Answers Review */}
-          <div style={{
-            background: 'white',
-            borderRadius: '1rem',
-            padding: 'clamp(1rem, 3vw, 1.5rem)',
-            marginBottom: '1rem',
-            boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
-          }}>
-            <h2 style={{ fontSize: '1rem', fontWeight: '600', color: '#1e293b', marginBottom: '1rem' }}>
-              📋 Answer Review
-            </h2>
-            
-            {TRIAL_TEST_DATA.sections.map((section, sIdx) => (
-              <div key={section.id} style={{ marginBottom: '1.5rem' }}>
-                <h3 style={{ 
-                  fontSize: '0.875rem', 
-                  color: '#3b82f6', 
-                  marginBottom: '0.75rem',
-                  paddingBottom: '0.5rem',
-                  borderBottom: '1px solid #e2e8f0'
-                }}>
-                  {section.title}: {section.subtitle}
-                </h3>
-                
-                {section.questions.map(q => {
-                  const result = results.find(r => r.id === q.id);
+      <div className="mk-trial-page" {...own}><div className="mk-result">
+        <header className="mk-result-head">
+          <p className="mk-eyebrow">{t('Extra practice')} · <bdi {...ENGLISH_CONTENT}>Listening</bdi></p>
+          <h1>{t('Your practice result')}</h1>
+          <p>{t('This is a raw score from a practice test. It is not converted into a band and is not an official or verified IELTS result.')}</p>
+        </header>
+        <div className="mk-result-grid">
+          <section className="mk-card">
+            <h2>{t('Score')}</h2>
+            <p className="mk-raw">{rich('Correct: {score}', { score: <bdi dir="ltr"><b>{correct}</b>/{total}</bdi> })}</p>
+            <p className="mk-small">{t('Share of correct answers:')} <bdi dir="ltr">{percentage}%</bdi> · {t('Time used:')} <bdi dir="ltr">{formatTime(timeElapsed)}</bdi></p>
+          </section>
+        </div>
+        <section className="mk-card">
+          <h2>{t('Check every answer')}</h2>
+          {TRIAL_TEST_DATA.sections.map((part) => (
+            <React.Fragment key={part.id}>
+              <h3 {...ENGLISH_CONTENT}>{part.title}: {part.subtitle}</h3>
+              <ol className="mk-review-list">
+                {part.questions.map((q) => {
+                  const result = results.find((r) => r.id === q.id);
+                  const blank = !answers[q.id];
                   return (
-                    <div 
-                      key={q.id}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'flex-start',
-                        gap: '0.75rem',
-                        padding: '0.75rem',
-                        background: result?.isCorrect ? '#f0fdf4' : '#fef2f2',
-                        borderRadius: '0.5rem',
-                        marginBottom: '0.5rem',
-                        fontSize: '0.8rem'
-                      }}
-                    >
-                      <span style={{ 
-                        fontSize: '1rem',
-                        flexShrink: 0
-                      }}>
-                        {result?.isCorrect ? '✅' : '❌'}
-                      </span>
-                      <div style={{ flex: 1 }}>
-                        <div style={{ color: '#374151', marginBottom: '0.25rem' }}>
-                          <strong>Q{q.id}:</strong> {q.type === 'mcq' ? (q as any).question : (q as any).label || 'Fill in the blank'}
-                        </div>
-                        <div style={{ color: result?.isCorrect ? '#15803d' : '#dc2626' }}>
-                          Your answer: <strong>{result?.userAnswer}</strong>
-                        </div>
-                        {!result?.isCorrect && (
-                          <div style={{ color: '#16a34a' }}>
-                            Correct: <strong>{result?.correctAnswer}</strong>
-                          </div>
-                        )}
+                    <li key={q.id} className={result?.isCorrect ? 'is-right' : 'is-wrong'}>
+                      <span className="mk-qnum">{q.id}</span>
+                      <div>
+                        <p className="mk-review-q" {...ENGLISH_CONTENT}>{q.type === 'mcq' ? (q as any).question : (q as any).label || (q as any).question || ''}</p>
+                        <p>
+                          <span className="mk-review-tag"><span aria-hidden="true">{result?.isCorrect ? '✓' : blank ? '–' : '✗'}</span> {result?.isCorrect ? t('Correct') : blank ? t('No answer') : t('Incorrect')}</span>
+                          {' '}{t('Your answer:')} <b><bdi {...ENGLISH_CONTENT}>{blank ? '—' : result?.userAnswer}</bdi></b>
+                          {!result?.isCorrect && <> · {t('Answer:')} <b><bdi {...ENGLISH_CONTENT}>{result?.correctAnswer}</bdi></b></>}
+                        </p>
                       </div>
-                    </div>
+                    </li>
                   );
                 })}
-              </div>
-            ))}
-          </div>
-
-          {!isPrimeUser && (
-            <div style={{
-              background: 'linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%)',
-              borderRadius: '1rem',
-              padding: 'clamp(1.25rem, 3vw, 1.5rem)',
-              marginBottom: '1rem',
-              color: 'white',
-              textAlign: 'center'
-            }}>
-              <div style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>⭐</div>
-              <h3 style={{ fontSize: '1rem', marginBottom: '0.5rem' }}>Want Detailed Feedback?</h3>
-              <p style={{ fontSize: '0.8rem', color: '#c4b5fd', marginBottom: '1rem' }}>
-                Get personalized tips, audio transcripts, vocabulary lists, and a study plan tailored to your weaknesses.
-              </p>
-              <button
-                onClick={() => navigate('/ielts/apply-prime')}
-                style={{
-                  padding: '0.75rem 2rem',
-                  background: 'white',
-                  color: '#7c3aed',
-                  border: 'none',
-                  borderRadius: '0.5rem',
-                  fontWeight: 'bold',
-                  cursor: 'pointer',
-                  fontSize: '0.875rem'
-                }}
-              >
-                Upgrade to Prime
-              </button>
-            </div>
-          )}
-
-          {/* Action Buttons */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            <button
-              onClick={() => {
-                setAnswers({});
-                setCurrentSection(0);
-                setTimeElapsed(0);
-                setShowResults(false);
-              }}
-              style={{
-                padding: '0.875rem',
-                background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
-                color: 'white',
-                border: 'none',
-                borderRadius: '0.5rem',
-                fontWeight: '600',
-                cursor: 'pointer',
-                fontSize: '0.9rem'
-              }}
-            >
-              🔄 Try Again
-            </button>
-            <button
-              onClick={() => navigate('/ielts')}
-              style={{
-                padding: '0.875rem',
-                background: '#f1f5f9',
-                color: '#475569',
-                border: '1px solid #e2e8f0',
-                borderRadius: '0.5rem',
-                cursor: 'pointer',
-                fontSize: '0.9rem'
-              }}
-            >
-              ← Back to IELTS Home
-            </button>
-          </div>
+              </ol>
+            </React.Fragment>
+          ))}
+        </section>
+        <div className="mk-modal-actions mk-trial-actions">
+          {!isPrimeUser && <button type="button" className="mk-btn" onClick={() => navigate('/ielts/apply-prime')}>{t('See Prime plans')}</button>}
+          <button type="button" className="mk-btn" onClick={() => navigate('/ielts')}>{t('Back to IELTS')}</button>
+          <button type="button" className="mk-btn mk-btn--primary" onClick={() => { setAnswers({}); setCurrentSection(0); setTimeElapsed(0); setShowResults(false); }}>{t('Try again')}</button>
         </div>
-      </div>
+      </div></div>
     );
   }
+
 
   // Test Screen
   return (
-    <div style={{ 
+    <div {...ENGLISH_CONTENT} style={{ 
       minHeight: '100vh', 
       background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)',
       paddingBottom: '6rem' // Space for fixed bottom bar
@@ -829,8 +572,8 @@ const TrialListeningTest: React.FC = () => {
               🔄 Loading audio...
             </div>
           ) : audioError ? (
-            <div style={{ textAlign: 'center', color: '#fca5a5', fontSize: '0.875rem', padding: '0.5rem' }}>
-              ⚠️ {audioError}
+            <div {...own} role="alert" style={{ textAlign: 'center', color: '#fca5a5', fontSize: '0.875rem', padding: '0.5rem' }}>
+              <span aria-hidden="true">⚠️</span> {known(audioError)}
             </div>
           ) : (
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
@@ -1636,4 +1379,4 @@ const TrialListeningTest: React.FC = () => {
   );
 };
 
-export default TrialListeningTest;
+export default withIeltsLocale(TrialListeningTest);

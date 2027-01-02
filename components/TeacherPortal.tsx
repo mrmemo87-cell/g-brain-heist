@@ -287,7 +287,7 @@ const TeacherPortal: React.FC<TeacherPortalProps> = ({ profile, onComplete, onLo
   const [classAllocationsLoaded, setClassAllocationsLoaded] = useState(false);
   const classAllocationsMissing = classAllocationsLoaded && !teacherHasClassAllocations;
   const [selectedClassFilter, setSelectedClassFilter] = useState<string>('all');
-  const [avatarUrl, setAvatarUrl] = useState(profile.avatar_url || '/BRAINS.svg');
+  const [avatarUrl, setAvatarUrl] = useState(profile.avatar_url || '/BRAINS-loader.webp');
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showAnnouncementModal, setShowAnnouncementModal] = useState(false);
   const [topNavMenuOpen, setTopNavMenuOpen] = useState(false);
@@ -512,7 +512,7 @@ const TeacherPortal: React.FC<TeacherPortalProps> = ({ profile, onComplete, onLo
   }, [subject, eligibleGradeLevels, manualRegistrySupported, manualAtomicSubskillCode]);
 
   useEffect(() => {
-    setAvatarUrl(profile.avatar_url || '/BRAINS.svg');
+    setAvatarUrl(profile.avatar_url || '/BRAINS-loader.webp');
     setSelectedAvatar(profile.avatar_url || '');
   }, [profile.avatar_url]);
 
@@ -9366,7 +9366,7 @@ const TeacherPortal: React.FC<TeacherPortalProps> = ({ profile, onComplete, onLo
   if (loading) {
     return (
       <div className="teacher-loading" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '100vh' }}>
-        <img src="/BRAINS.svg" alt="Loading..." style={{ width: '200px', height: '200px', filter: 'drop-shadow(0 0 30px rgba(0, 212, 255, 0.6))' }} />
+        <img src="/BRAINS-loader.webp" alt="Loading..." style={{ width: '200px', height: '200px', filter: 'drop-shadow(0 0 30px rgba(0, 212, 255, 0.6))' }} />
       </div>
     );
   }

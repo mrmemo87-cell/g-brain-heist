@@ -4,6 +4,10 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '../../../services/supabaseClient';
 import { getUserTier, isIeltsPrime } from '../../../services/ieltsService';
 import { trackIeltsFunnelEvent } from '../../../services/ieltsFunnelAnalytics';
+import { IeltsNotice } from '../../components/ielts/IeltsUi';
+import { withIeltsLocale } from '../../i18n/ielts/IeltsLocale';
+import { useIeltsLocale } from '../../i18n/ielts/IeltsLocaleContext';
+import '../../styles/ielts-screener-result.css';
 
 type ObjectiveResultRow = {
   id: string;
@@ -21,6 +25,7 @@ const IeltsObjectiveResult: React.FC = () => {
   const navigate = useNavigate();
   const { skill, attemptId } = useParams<{ skill: string; attemptId: string }>();
   const resultTrackedRef = useRef(false);
+  const { t, dir, language } = useIeltsLocale();
 
   const { data: tier = 'free' } = useQuery({
     queryKey: ['ielts-tier-for-result'],
@@ -60,47 +65,52 @@ const IeltsObjectiveResult: React.FC = () => {
       score_percent: data.percent,
     });
   }, [data, skill, attemptId]);
-  return <main className="bh-ielts-page bh-ielts-result" style={{ minHeight: '100vh', background: '#f8fafc', padding: '1.2rem' }}>
-    <section style={{ maxWidth: 760, margin: '0 auto', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '1rem', padding: '1.25rem' }}>
-      <button type="button" onClick={() => navigate('/ielts/journey')} style={{ border: 'none', background: 'none', color: '#2563eb', cursor: 'pointer', marginBottom: '1rem', fontWeight: 700 }}>← Back to My IELTS Journey</button>
-      <h1 style={{ marginTop: 0 }}>{skill === 'reading' ? 'Reading' : 'Listening'} Objective Result</h1>
-      <p style={{ marginTop: '-0.3rem', color: '#64748b' }}>This page shows machine-scored objective performance only.</p>
-      {isLoading ? <p style={{ color: '#64748b' }}>Loading content…</p> : null}
-      {error ? <div style={{ color: '#991b1b', background: '#fee2e2', border: '1px solid #fecaca', borderRadius: '0.75rem', padding: '0.85rem' }}>Unable to load this result: {error instanceof Error ? error.message : 'Unexpected result error.'}</div> : null}
-      {!isLoading && !error && data === null ? (
-        <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '0.85rem', padding: '1rem', color: '#334155' }}>
-          <h2 style={{ margin: '0 0 0.4rem', color: '#0f172a', fontSize: '1rem' }}>Result not available yet.</h2>
-          <p style={{ margin: 0, color: '#64748b' }}>This result may not have been completed, or you may not have permission to view it.</p>
-          <button type="button" onClick={() => navigate('/ielts/journey')} style={{ marginTop: '0.85rem', background: '#2563eb', color: '#ffffff', border: 'none', borderRadius: '0.55rem', padding: '0.55rem 0.85rem', fontWeight: 700, cursor: 'pointer' }}>
-            Back to My IELTS Journey
-          </button>
-        </div>
+  const skillName = skill === 'reading' ? 'Reading' : 'Listening';
+  const upsell = () => {
+    trackIeltsFunnelEvent('prime_upsell_click', { skill: skill === 'reading' || skill === 'listening' ? skill : undefined, content_id: attemptId, score_percent: data?.percent, plan: 'quarterly' });
+    navigate('/ielts/apply-prime?plan=quarterly&autostart=1');
+  };
+  return <main className="ix-workspace isr-page bh-ielts-result" dir={dir} lang={language} data-ielts-language={language}>
+    <button type="button" className="isr-back isr-back--button" onClick={() => navigate('/ielts/journey')}><span aria-hidden="true" className="ielts-go">←</span> {t('Back to My IELTS Journey')}</button>
+    <header className="isr-heading">
+      <p className="ix-eyebrow">{t('IELTS · Practice result')}</p>
+      <h1>{t('{skill} practice result', { skill: skillName })}</h1>
+      <p className="ix-muted">{t('This page shows your marks on the questions the computer checks. It is practice, not a band.')}</p>
+    </header>
+    {isLoading ? <section className="ix-panel" role="status">{t('Opening your result…')}</section> : null}
+    {error ? <section className="ix-panel isr-state"><IeltsNotice error>{t('This result could not open. Check your access and connection, then try again.')}</IeltsNotice></section> : null}
+    {!isLoading && !error && data === null ? (
+      <section className="ix-panel isr-state">
+        <h2>{t('Result not available yet.')}</h2>
+        <p>{t('This result may not have been completed, or you may not have permission to view it.')}</p>
+        <button type="button" className="ix-button ix-button--primary" onClick={() => navigate('/ielts/journey')}>{t('Back to My IELTS Journey')}</button>
+      </section>
+    ) : null}
+    {data ? <>
+      <section className="ix-panel isr-evidence" aria-labelledby="ior-score-heading">
+        <div className="isr-evidence-header"><h2 id="ior-score-heading">{t('Your marks')}</h2><span className="ix-status">{t('Practice · not a band')}</span></div>
+        <dl className="isr-metrics isr-metrics--two">
+          <div className="isr-score"><dt>{t('Correct answers')}</dt><dd><bdi dir="ltr">{correct} <span>/ {total}</span></bdi><small>{t('Practice result: {percent}% correct. This objective attempt is not a verified IELTS readiness band.', { percent: Math.round(data.percent ?? 0) })}</small></dd></div>
+          <div><dt>{t('To look at again')}</dt><dd><bdi dir="ltr">{incorrect}</bdi><small>{t('Questions that were wrong or left without an answer.')}</small></dd></div>
+        </dl>
+      </section>
+      <section className="ix-panel isr-next" aria-labelledby="ior-next-heading">
+        <p className="ix-eyebrow">{t('The next step')}</p><h2 id="ior-next-heading">{t('Practice next steps')}</h2>
+        <ul className="isr-steps">
+          <li>{t(correct >= Math.ceil(total * 0.7) ? 'You answered most items correctly in this practice attempt.' : 'You completed the attempt and now have a clear practice result to review.')}</li>
+          <li>{incorrect > 0 ? t('Review the questions you missed ({n}) before trying a different task of the same skill.', { n: incorrect }) : t('Broaden the evidence with a different question type or section.')}</li>
+          <li>{t('Add varied, timed practice and reviewed Writing/Speaking evidence before drawing broader readiness conclusions.')}</li>
+        </ul>
+      </section>
+      {!primeActive ? (
+        <section className="ix-panel isr-notes">
+          <h2>{t('Build a broader IELTS practice plan')}</h2>
+          <p>{t('IELTS Prime can combine broader practice, reviewed feedback, transcripts, and progress tracking without treating one attempt as a complete readiness judgment.')}</p>
+          <button type="button" className="ix-button" onClick={upsell}>{t('See IELTS Prime')}</button>
+        </section>
       ) : null}
-      {data ? <div style={{ display: 'grid', gap: '0.8rem' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.7rem' }}>
-          <div style={{ background: '#eff6ff', borderRadius: '0.7rem', padding: '0.8rem' }}><div style={{ color: '#475569', fontSize: '0.82rem' }}>Score summary</div><strong style={{ fontSize: '1.5rem', color: '#1d4ed8' }}>{correct}/{total}</strong></div>
-          <div style={{ background: '#f8fafc', borderRadius: '0.7rem', padding: '0.8rem' }}><div style={{ color: '#475569', fontSize: '0.82rem' }}>Answered / Total</div><strong style={{ fontSize: '1.2rem' }}>{correct + incorrect}/{total}</strong></div>
-          <div style={{ background: '#f8fafc', borderRadius: '0.7rem', padding: '0.8rem' }}><div style={{ color: '#475569', fontSize: '0.82rem' }}>Correct / Incorrect</div><strong style={{ fontSize: '1.2rem' }}>{correct} / {incorrect}</strong></div>
-        </div>
-        <p style={{ margin: 0, color: '#334155' }}>Practice result: <strong>{data.percent ?? 0}% correct</strong>. This objective attempt is not a verified IELTS readiness band.</p>
-        <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '0.85rem', padding: '1rem' }}>
-          <h2 style={{ margin: '0 0 0.5rem', fontSize: '1rem', color: '#0f172a' }}>Practice next steps</h2>
-          <ul style={{ margin: 0, paddingLeft: '1.1rem', color: '#334155', lineHeight: 1.7 }}>
-            <li><strong>Observed strength:</strong> {correct >= Math.ceil(total * 0.7) ? 'You answered most items correctly in this practice attempt.' : 'You completed the attempt and now have a clear practice result to review.'}</li>
-            <li><strong>Development area:</strong> {incorrect > 0 ? `Review the ${incorrect} missed item${incorrect === 1 ? '' : 's'} before trying a different task of the same skill.` : 'Broaden the evidence with a different question type or section.'}</li>
-            <li><strong>Next step:</strong> Add varied, timed practice and reviewed Writing/Speaking evidence before drawing broader readiness conclusions.</li>
-          </ul>
-        </div>
-        {!primeActive ? (
-          <div style={{ background: '#eef2ff', border: '1px solid #c7d2fe', borderRadius: '0.85rem', padding: '1rem' }}>
-            <h2 style={{ margin: '0 0 0.35rem', fontSize: '1rem', color: '#3730a3' }}>Build a broader IELTS practice plan</h2>
-            <p style={{ margin: '0 0 0.75rem', color: '#4338ca' }}>IELTS Prime can combine broader practice, reviewed feedback, transcripts, and progress tracking without treating one attempt as a complete readiness judgment.</p>
-            <button type="button" onClick={() => { trackIeltsFunnelEvent('prime_upsell_click', { skill: skill === 'reading' || skill === 'listening' ? skill : undefined, content_id: attemptId, score_percent: data.percent, plan: 'quarterly' }); navigate('/ielts/apply-prime?plan=quarterly&autostart=1'); }} style={{ background: '#4f46e5', color: '#ffffff', border: 'none', borderRadius: '0.55rem', padding: '0.6rem 0.9rem', fontWeight: 700, cursor: 'pointer' }}>Checkout with IELTS Prime</button>
-          </div>
-        ) : null}
-      </div> : null}
-    </section>
+    </> : null}
   </main>;
 };
 
-export default IeltsObjectiveResult;
+export default withIeltsLocale(IeltsObjectiveResult);

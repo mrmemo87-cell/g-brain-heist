@@ -46,3 +46,19 @@ test('the Paper app bundle keeps only the app code and the pages it links to', a
   assert.equal(flavorFrom(['node', 'script'], { BH_APP_FLAVOR: 'paper' }), 'paper');
   assert.equal(flavorFrom(['node', 'script'], {}), 'main');
 });
+
+test('the IELTS app bundle keeps the app code, IELTS files, Blaze and the pages it links to', async () => {
+  const { shipsInIeltsApp, flavorFrom } = await import('../scripts/prepare-native-web.mjs');
+  for (const kept of ['index.html', 'assets/', 'assets/IeltsHome-abc123.js', 'icons/', 'icons/icon-192.png', 'logo.png', 'BRAINS-loader.webp',
+    'ielts/', 'ielts/lessons/', 'ielts/lessons/x.json', 'ielts/mocks/mock-2/listening.mp3', 
+    'sounds/', 'sounds/mascot/', 'sounds/mascot/cheer.mp3', 'retention/', 'retention/heist-companion-v1.webp',
+    'privacy.html', 'terms.html', 'refund.html', 'delete-account.html'])
+    assert.equal(shipsInIeltsApp(kept), true, kept);
+  for (const dropped of ['assets/index-abc123.js.map', 'components/', 'components/Biology/x.json', 'sounds/bg.mp3', 'sounds/arena/', 'mascot/', 'mascot/brains-heist-blaze.glb', 'mascot/brains-heist-neon-cat.glb',
+    'retention/gulla-prototype-v1.glb', 'BRAINS.svg', 'city_map.svg', 'pricing.html', 'ielts-prep.html', 'sw.js', 'admission-tests/', 'arabic-kids/', 'arabic-kids/book/1/index.html',
+    'cambridge-tests/', 'media/', 'media/ads/x.mp4', 'teacher-pack.html'])
+    assert.equal(shipsInIeltsApp(dropped), false, dropped);
+  assert.equal(flavorFrom(['node', 'script', '--flavor', 'ielts'], {}), 'ielts');
+  assert.equal(flavorFrom(['node', 'script'], { BH_APP_FLAVOR: 'IELTS' }), 'ielts');
+  assert.equal(flavorFrom(['node', 'script', '--flavor', 'brainsheist'], {}), 'main');
+});

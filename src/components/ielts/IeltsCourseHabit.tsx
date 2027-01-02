@@ -6,7 +6,6 @@ import {
   cachedIeltsCourseHabit,
   dueHabitCelebration,
   fetchIeltsCourseHabit,
-  habitStatusLine,
   markHabitSeen,
   saveIeltsCourseHabitSettings,
   type HabitCelebration,
@@ -21,11 +20,11 @@ import { isNativeApp } from '../../lib/nativePlatform';
 import { haptic } from '../../native/effects/haptics';
 import { playSfx } from '../../native/effects/sfx';
 import { playBrandSound, playBrandSoundOncePerDay } from '../../native/effects/brandSounds';
+import { useIeltsLocale } from '../../i18n/ielts/IeltsLocaleContext';
+import { ieltsDateLocale } from '../../i18n/ielts/translate';
 import { askNotificationPermission, notificationPermission, syncStreakState } from '../../native/effects/streakReminders';
 
 const readHabitSeenBadges = () => readHabitSeen().badges ?? [];
-const WEEKDAY = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-const dayLetter = (iso: string) => WEEKDAY[new Date(`${iso}T12:00:00`).getDay()] ?? '';
 const reducedMotion = () => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
 /** Loads the habit state (cached first, then fresh). `refresh` returns the new state for before/after comparisons. */
@@ -44,27 +43,45 @@ export function useIeltsCourseHabit() {
   return { habit, setHabit, refresh };
 }
 
-function GoalRing({ xp, goal, size = 46 }: { xp: number; goal: number; size?: number }) {
-  const r = size / 2 - 5;
-  const c = 2 * Math.PI * r;
-  const pct = Math.min(1, goal ? xp / goal : 0);
-  return (
-    <svg className="ih-ring" width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
-      <circle cx={size / 2} cy={size / 2} r={r} className="ih-ring-track" />
-      <circle cx={size / 2} cy={size / 2} r={r} className="ih-ring-value" strokeDasharray={c} strokeDashoffset={c * (1 - pct)} />
-    </svg>
-  );
+const DayTick = () => (
+  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7" /></svg>
+);
+const DayFreeze = () => (
+  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9" /></svg>
+);
+const Flame = ({ size = 16 }: { size?: number }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" aria-hidden="true"><path d="M12 2c1 3.5 5.5 5.600 5.500 11A5.500 5.500 0 0 1 12 18.500 5.500 5.500 0 0 1 6.500 13c0-2 .9-3.400 2-4.500.3 1.600 1 2.400 2 2.700C10 8 10.800 5 12 2z" /></svg>
+);
+
+/** 'No streak yet' rather than a count of nought. */
+function useStreakTitle() {
+  const { t } = useIeltsLocale();
+  return (streak: number) => (streak > 0 ? t('{n} day streak', { n: streak }) : t('No streak yet'));
+}
+
+/** One line under the streak: what today still needs. Never guilt wording. */
+function useStatusLine() {
+  const { t } = useIeltsLocale();
+  return (habit: IeltsCourseHabit) => {
+    if (habit.today_done && habit.goal_done) return t('Daily goal done. See you tomorrow!');
+    if (habit.today_done) return t('{n} XP to your daily goal.', { n: Math.max(habit.daily_goal_xp - habit.today_xp, 0) });
+    if (habit.streak > 0) return t('One step today makes it {n} days in a row.', { n: habit.streak + 1 });
+    return t('Start a streak today. One short step is enough.');
+  };
 }
 
 function WeekStrip({ habit }: { habit: IeltsCourseHabit }) {
+  const { t, language } = useIeltsLocale();
+  const dayName = (iso: string, width: 'short' | 'long') => new Date(`${iso}T12:00:00`).toLocaleDateString(ieltsDateLocale(language), { weekday: width });
   return (
-    <ol className="ih-week" aria-label="This week">
+    <ol className="ih-week" aria-label={t('This week')}>
       {habit.week.map((d) => {
         const state = d.xp > 0 ? 'done' : d.frozen ? 'frozen' : d.today ? 'today' : 'missed';
+        const said = state === 'done' ? `${d.xp} XP` : state === 'frozen' ? t('streak freeze used') : state === 'today' ? t('today, not yet') : t('no practice');
         return (
-          <li key={d.day} className={`ih-day ih-day--${state}`} aria-label={`${d.day}: ${state === 'done' ? `${d.xp} XP` : state === 'frozen' ? 'streak freeze used' : state === 'today' ? 'today, not yet' : 'no practice'}`}>
-            <span className="ih-day-dot" aria-hidden="true">{state === 'done' ? '🔥' : state === 'frozen' ? '🧊' : ''}</span>
-            <span className="ih-day-letter" aria-hidden="true">{dayLetter(d.day)}</span>
+          <li key={d.day} className={`ih-day ih-day--${state}`} aria-label={`${dayName(d.day, 'long')}: ${said}`}>
+            <span className="ih-day-dot" aria-hidden="true">{state === 'done' ? <DayTick /> : state === 'frozen' ? <DayFreeze /> : null}</span>
+            <span className="ih-day-letter" aria-hidden="true">{dayName(d.day, 'short')}</span>
           </li>
         );
       })}
@@ -72,36 +89,58 @@ function WeekStrip({ habit }: { habit: IeltsCourseHabit }) {
   );
 }
 
-/** The streak bar at the top of the Course tab. Tapping it opens goals, streak freezes and reminders. */
-export function IeltsCourseHabitBar({ habit, onChange }: { habit: IeltsCourseHabit | null; onChange: (next: IeltsCourseHabit) => void }) {
-  const [open, setOpen] = useState(false);
+/** Keeps the phone's streak reminder in step and plays the freeze shimmer once. Shared by the chip and the card. */
+function useStreakSideEffects(habit: IeltsCourseHabit | null) {
   useEffect(() => {
     if (habit) void syncStreakState(habit);
   }, [habit?.streak, habit?.today_done, habit?.reminders]); // eslint-disable-line react-hooks/exhaustive-deps
-  // A streak freeze saved yesterday: an icy shimmer, once.
   const frozenDay = habit?.week.find((d) => d.frozen && !d.today && d.xp <= 0)?.day;
   useEffect(() => {
     if (frozenDay) playBrandSoundOncePerDay('streakFreeze', `ielts-freeze-${frozenDay}`);
   }, [frozenDay]);
-  if (!habit) return <div className="ih-bar ih-bar--loading" aria-busy="true" />;
+}
+
+/** The small streak button in the Course header. Tapping it opens goals, streak freezes and reminders. */
+export function IeltsStreakChip({ habit, onChange }: { habit: IeltsCourseHabit | null; onChange: (next: IeltsCourseHabit) => void }) {
+  const [open, setOpen] = useState(false);
+  const { t } = useIeltsLocale();
+  const streakTitle = useStreakTitle();
+  useStreakSideEffects(habit);
+  if (!habit) return <span className="ih-chip ih-chip--loading" aria-busy="true" />;
+  return (
+    <>
+      <button type="button" className={`ih-chip${habit.today_done ? ' is-lit' : ''}`} onClick={() => setOpen(true)}
+        aria-label={`${streakTitle(habit.streak)}. ${t('Open streak details')}`}>
+        <Flame /><b dir="ltr">{habit.streak}</b>
+      </button>
+      {open && <IeltsCourseHabitSheet habit={habit} onClose={() => setOpen(false)} onChange={onChange} />}
+    </>
+  );
+}
+
+/** The streak card at the top of Home: Blaze, the streak, what today needs, and the week. Opens the same sheet. */
+export function IeltsStreakCard({ habit, onChange, greeting }: { habit: IeltsCourseHabit | null; onChange: (next: IeltsCourseHabit) => void; greeting?: string }) {
+  const [open, setOpen] = useState(false);
+  const { t } = useIeltsLocale();
+  const statusLine = useStatusLine();
+  const streakTitle = useStreakTitle();
+  useStreakSideEffects(habit);
+  if (!habit) return <div className="ih-card ih-card--loading" aria-busy="true" />;
   const atRisk = !habit.today_done && habit.streak > 0;
   return (
     <>
-      <button type="button" className={`ih-bar${habit.today_done ? ' is-lit' : ''}${atRisk ? ' is-waiting' : ''}`} onClick={() => setOpen(true)}
-        aria-label={`${habit.streak}-day streak. ${habit.today_xp} of ${habit.daily_goal_xp} XP today. ${habit.freezes} streak freezes. Open streak details.`}>
-        <span className="ih-flame" aria-hidden="true">
-          <BlazeLive mood={habit.today_done ? 'happy' : 'sleepy'} size={58} streak={habit.streak} todayDone={habit.today_done} />
-          <b>{habit.streak}</b>
+      <button type="button" className={`ih-card${habit.today_done ? ' is-lit' : ''}${atRisk ? ' is-waiting' : ''}`} onClick={() => setOpen(true)}
+        aria-label={`${streakTitle(habit.streak)}. ${statusLine(habit)} ${t('Open streak details')}`}>
+        <span className="ih-card-row">
+          <span className="ih-card-blaze" aria-hidden="true"><BlazeLive mood={habit.today_done ? 'happy' : 'sleepy'} size={58} streak={habit.streak} todayDone={habit.today_done} /></span>
+          <span className="ih-card-text">
+            {greeting && <small>{greeting}</small>}
+            <b>{streakTitle(habit.streak)}</b>
+            <small>{statusLine(habit)}</small>
+          </span>
+          <span className="ih-card-goal" dir="ltr">{habit.today_xp}/{habit.daily_goal_xp} XP</span>
         </span>
-        <span className="ih-bar-text">
-          <b>{habit.streak === 1 ? '1 day streak' : `${habit.streak} day streak`}</b>
-          <small>{habitStatusLine(habit)}</small>
-        </span>
-        <span className="ih-goal" aria-hidden="true">
-          <GoalRing xp={habit.today_xp} goal={habit.daily_goal_xp} />
-          <small className={habit.goal_done ? 'is-done' : ''}>{habit.goal_done ? '✓' : `${habit.today_xp}/${habit.daily_goal_xp}`}</small>
-        </span>
-        {habit.freezes > 0 && <span className="ih-freeze" aria-hidden="true">🧊{habit.freezes}</span>}
+        <WeekStrip habit={habit} />
       </button>
       {open && <IeltsCourseHabitSheet habit={habit} onClose={() => setOpen(false)} onChange={onChange} />}
     </>
@@ -111,6 +150,7 @@ export function IeltsCourseHabitBar({ habit, onChange }: { habit: IeltsCourseHab
 function ReminderControl({ habit, onChange }: { habit: IeltsCourseHabit; onChange: (next: IeltsCourseHabit) => void }) {
   const [device, setDevice] = useState<'checking' | 'unavailable' | 'off' | 'on' | 'busy'>('checking');
   const [note, setNote] = useState<string | null>(null);
+  const { t } = useIeltsLocale();
   useEffect(() => {
     let alive = true;
     if (isNativeApp()) {
@@ -125,7 +165,7 @@ function ReminderControl({ habit, onChange }: { habit: IeltsCourseHabit; onChang
   }, []);
   const toggle = async (next: boolean) => {
     setNote(null);
-    try { onChange(await saveIeltsCourseHabitSettings({ reminders: next })); } catch { setNote('Could not save. Please try again.'); }
+    try { onChange(await saveIeltsCourseHabitSettings({ reminders: next })); } catch { setNote(t('Could not save. Please try again.')); }
   };
   const enableDevice = async () => {
     setDevice('busy');
@@ -133,24 +173,24 @@ function ReminderControl({ habit, onChange }: { habit: IeltsCourseHabit; onChang
       ? ((await askNotificationPermission()) ? { ok: true as const } : { ok: false as const, reason: 'denied' as const })
       : await enablePushOnThisDevice();
     setDevice(result.ok ? 'on' : 'off');
-    if (!result.ok) setNote(result.reason === 'denied' ? 'Notifications are blocked in your phone settings.' : 'Could not turn on notifications. Please try again.');
+    if (!result.ok) setNote(t(result.reason === 'denied' ? 'Notifications are blocked in your phone settings.' : 'Could not turn on notifications. Please try again.'));
     else if (!habit.reminders) await toggle(true);
     else if (isNativeApp()) void syncStreakState(habit);
   };
   return (
     <section className="ih-section">
-      <h3>Evening reminder</h3>
-      <p className="ih-muted">One message at about 7 pm, only on days you have not practised. Never at night.</p>
+      <h3>{t('Evening reminder')}</h3>
+      <p className="ih-muted">{t('One message at about 7 pm, only on days you have not practised. Never at night.')}</p>
       {device === 'unavailable' ? (
-        <p className="ih-muted">This browser cannot show notifications. On iPhone, add Brains Heist to your Home Screen first.</p>
+        <p className="ih-muted">{t('This browser cannot show notifications. On iPhone, add Brains Heist to your Home Screen first.')}</p>
       ) : device === 'on' ? (
         <label className="ih-switch">
           <input type="checkbox" role="switch" checked={habit.reminders} onChange={(e) => void toggle(e.target.checked)} />
-          <span>{habit.reminders ? 'Reminder on' : 'Reminder off'}</span>
+          <span>{t(habit.reminders ? 'Reminder on' : 'Reminder off')}</span>
         </label>
       ) : (
         <button type="button" className="ic-btn ic-btn--ghost" disabled={device === 'busy' || device === 'checking'} onClick={() => void enableDevice()}>
-          {device === 'busy' ? 'Turning on…' : 'Turn on reminders'}
+          {t(device === 'busy' ? 'Turning on…' : 'Turn on reminders')}
         </button>
       )}
       {note && <p className="ih-note" role="alert">{note}</p>}
@@ -161,6 +201,9 @@ function ReminderControl({ habit, onChange }: { habit: IeltsCourseHabit; onChang
 export function IeltsCourseHabitSheet({ habit, onClose, onChange }: { habit: IeltsCourseHabit; onClose: () => void; onChange: (next: IeltsCourseHabit) => void }) {
   const [saving, setSaving] = useState<number | null>(null);
   const sheetRef = useSheetDismiss<HTMLDivElement>(onClose);
+  const { t, known } = useIeltsLocale();
+  const streakTitle = useStreakTitle();
+  const toGo = habit.next_milestone ? habit.next_milestone - habit.streak : 0;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
@@ -177,25 +220,25 @@ export function IeltsCourseHabitSheet({ habit, onClose, onChange }: { habit: Iel
         <div className="ih-hero">
           <span className="ih-hero-flame"><BlazeLive mood={habit.today_done ? 'cheer' : 'sleepy'} size={84} streak={habit.streak} todayDone={habit.today_done} interactive /></span>
           <div>
-            <h2 id="ih-sheet-title">{habit.streak} day streak</h2>
-            <p>{habit.next_milestone ? `${habit.next_milestone - habit.streak} more ${habit.next_milestone - habit.streak === 1 ? 'day' : 'days'} to reach ${habit.next_milestone}.` : 'A legendary streak.'} Best: {habit.longest_streak} {habit.longest_streak === 1 ? 'day' : 'days'}.</p>
+            <h2 id="ih-sheet-title">{streakTitle(habit.streak)}</h2>
+            <p>{habit.next_milestone ? (toGo === 1 ? t('1 more day to reach {m}.', { m: habit.next_milestone }) : t('{n} more days to reach {m}.', { n: toGo, m: habit.next_milestone })) : t('A legendary streak.')} {habit.longest_streak === 1 ? t('Best: 1 day.') : t('Best: {n} days.', { n: habit.longest_streak })}</p>
           </div>
         </div>
         <WeekStrip habit={habit} />
         <div className="ih-stats">
-          <span><b>{habit.today_xp}</b> XP today</span>
-          <span><b>{habit.total_xp}</b> XP total</span>
-          <span><b>🧊 {habit.freezes}</b> {habit.freezes === 1 ? 'freeze' : 'freezes'}</span>
+          <span><b>{habit.today_xp}</b> {t('XP today')}</span>
+          <span><b>{habit.total_xp}</b> {t('XP total')}</span>
+          <span><b>{habit.freezes}</b> {t('streak freezes')}</span>
         </div>
-        <p className="ih-muted">Streak freezes protect your streak on a day you miss. You earn one every 7 days in a row and can hold two.</p>
+        <p className="ih-muted">{t('Streak freezes protect your streak on a day you miss. You earn one every 7 days in a row and can hold two.')}</p>
 
         <section className="ih-section">
-          <h3>Daily goal</h3>
-          <div className="ih-goals" role="radiogroup" aria-label="Daily goal">
+          <h3>{t('Daily goal')}</h3>
+          <div className="ih-goals" role="radiogroup" aria-label={t('Daily goal')}>
             {IELTS_DAILY_GOALS.map((g) => (
               <button key={g.xp} type="button" role="radio" aria-checked={habit.daily_goal_xp === g.xp} disabled={saving !== null}
                 className={`ih-goal-option${habit.daily_goal_xp === g.xp ? ' is-on' : ''}`} onClick={() => void chooseGoal(g.xp)}>
-                <b>{g.label}</b><span>{g.xp} XP</span><small>{g.hint}</small>
+                <b>{known(g.label)}</b><span dir="ltr">{g.xp} XP</span><small>{known(g.hint)}</small>
               </button>
             ))}
           </div>
@@ -203,13 +246,13 @@ export function IeltsCourseHabitSheet({ habit, onClose, onChange }: { habit: Iel
 
         {habit.badges && habit.badges.length > 0 && (
           <section className="ih-section">
-            <h3>Badges <small className="ih-count-chip">{habit.badges.filter((b) => b.earned).length}/{habit.badges.length}</small></h3>
+            <h3>{t('Badges')} <small className="ih-count-chip" dir="ltr">{habit.badges.filter((b) => b.earned).length}/{habit.badges.length}</small></h3>
             <ul className="ih-badges">
               {habit.badges.map((b) => (
-                <li key={b.id} className={b.earned ? 'is-earned' : ''} title={b.detail}>
+                <li key={b.id} className={b.earned ? 'is-earned' : ''} title={known(b.detail)}>
                   <BadgeMedal family={b.family} earned={b.earned} progress={b.goal ? b.value / b.goal : 0} size={62} />
-                  <b>{b.title}</b>
-                  <small>{b.earned ? b.detail : `${b.value}/${b.goal}`}</small>
+                  <b>{known(b.title)}</b>
+                  <small>{b.earned ? known(b.detail) : <span dir="ltr">{b.value}/{b.goal}</span>}</small>
                 </li>
               ))}
             </ul>
@@ -220,23 +263,18 @@ export function IeltsCourseHabitSheet({ habit, onClose, onChange }: { habit: Iel
         <EffectsControl />
 
         <details className="ih-section">
-          <summary>How XP works</summary>
+          <summary>{t('How XP works')}</summary>
           <ul className="ih-rules">
-            {IELTS_XP_RULES.map((r) => <li key={r.label}><span>{r.label}</span><b>{r.xp}</b></li>)}
+            {IELTS_XP_RULES.map((r) => <li key={r.label}><span>{known(r.label)}</span><b>{known(r.xp)}</b></li>)}
           </ul>
-          <p className="ih-muted">Each task counts once a day. XP and streaks are for motivation only, never an IELTS score.</p>
+          <p className="ih-muted">{t('Each task counts once a day. XP and streaks are for motivation only, never an IELTS score.')}</p>
         </details>
-        <button type="button" className="ic-btn ic-btn--ghost ic-btn--block" onClick={onClose}>Close</button>
+        <button type="button" className="ic-btn ic-btn--ghost ic-btn--block" onClick={onClose}>{t('Close')}</button>
       </div>
     </div>
   );
 }
 
-const streakLine = (streak: number, milestone: boolean) => {
-  if (streak === 1) return 'Day one. Come back tomorrow to make it two.';
-  if (milestone) return `${streak} days in a row. That is a real habit now.`;
-  return `${streak} days in a row. Keep the fire going tomorrow.`;
-};
 
 /**
  * Full-screen celebration, once per day per device: first when today's practice extends the streak, then when the
@@ -245,6 +283,12 @@ const streakLine = (streak: number, milestone: boolean) => {
 export function IeltsHabitCelebration({ habit }: { habit: IeltsCourseHabit | null }) {
   const [shown, setShown] = useState<HabitCelebration | null>(null);
   const [count, setCount] = useState(0);
+  const { t, known } = useIeltsLocale();
+  const streakLine = (streak: number, milestone: boolean) => {
+    if (streak === 1) return t('Day one. Come back tomorrow to make it two.');
+    if (milestone) return t('{n} days in a row. That is a real habit now.', { n: streak });
+    return t('{n} days in a row. Keep the fire going tomorrow.', { n: streak });
+  };
   useEffect(() => {
     if (shown) return;
     const due = dueHabitCelebration(habit);
@@ -276,24 +320,24 @@ export function IeltsHabitCelebration({ habit }: { habit: IeltsCourseHabit | nul
           <>
             <span className="ih-big-flame" aria-hidden="true"><BlazeLive mood="cheer" size={132} streak={shown.streak} todayDone /></span>
             <span className="ih-count" aria-live="polite">{count}</span>
-            <h2 id="ih-celebrate-title">{shown.streak === 1 ? 'Streak started!' : shown.milestone ? `${shown.streak}-day milestone!` : 'Streak extended!'}</h2>
+            <h2 id="ih-celebrate-title">{shown.streak === 1 ? t('Streak started!') : shown.milestone ? t('{n}-day milestone!', { n: shown.streak }) : t('Streak extended!')}</h2>
             <p>{streakLine(shown.streak, shown.milestone)}</p>
           </>
         ) : shown.kind === 'goal' ? (
           <>
             <span className="ih-big-flame" aria-hidden="true"><BlazeLive mood="cheer" size={120} hue={110} streak={habit?.streak ?? 1} todayDone /></span>
-            <h2 id="ih-celebrate-title">Daily goal reached!</h2>
-            <p>{shown.xp} XP today, goal {shown.goal}. Anything more is a bonus.</p>
+            <h2 id="ih-celebrate-title">{t('Daily goal reached!')}</h2>
+            <p>{t('{xp} XP today, goal {goal}. Anything more is a bonus.', { xp: shown.xp, goal: shown.goal })}</p>
           </>
         ) : (
           <>
             <span className="ih-medal-pop" aria-hidden="true"><BadgeMedal family={shown.badge.family} earned size={140} /></span>
-            <p className="ih-celebrate-kicker">New badge</p>
-            <h2 id="ih-celebrate-title">{shown.badge.title}</h2>
-            <p>{shown.badge.detail}</p>
+            <p className="ih-celebrate-kicker">{t('New badge')}</p>
+            <h2 id="ih-celebrate-title">{known(shown.badge.title)}</h2>
+            <p>{known(shown.badge.detail)}</p>
           </>
         )}
-        <button type="button" className="ic-btn ic-btn--primary ic-btn--block ic-btn--glow" onClick={close} autoFocus>Continue</button>
+        <button type="button" className="ic-btn ic-btn--primary ic-btn--block ic-btn--glow" onClick={close} autoFocus>{t('Continue')}</button>
       </div>
     </div>
   );

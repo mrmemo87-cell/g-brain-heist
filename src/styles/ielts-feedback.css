@@ -7,7 +7,7 @@
 .pf-panel *, .pf-panel *::before, .pf-panel *::after { box-sizing: border-box; }
 .pf-panel :is(h2, h3, p, ul, blockquote) { margin: 0; }
 .pf-head { display: flex; gap: .85rem; align-items: center; }
-.pf-spark { flex: 0 0 auto; display: grid; place-items: center; width: 2.9rem; height: 2.9rem; border-radius: 16px; font-size: 1.35rem; background: linear-gradient(135deg, #1e1b4b, #4f46e5); box-shadow: 0 8px 22px rgba(79, 70, 229, .35); }
+.pf-spark { flex: 0 0 auto; display: grid; place-items: center; width: 2.9rem; height: 2.9rem; border-radius: 16px; color: #fff; background: linear-gradient(135deg, #1e1b4b, #4f46e5); box-shadow: 0 8px 22px rgba(79, 70, 229, .35); }
 .pf-eyebrow { font-size: .74rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #4f46e5; }
 .pf-head h2 { font-size: clamp(1.02rem, 3.6vw, 1.22rem); line-height: 1.3; font-weight: 800; letter-spacing: -.01em; color: #0f172a; }
 .pf-intro { margin-top: 1rem; display: grid; gap: .9rem; }
@@ -44,7 +44,7 @@
 .pf-action { margin-top: .65rem !important; padding: .65rem .8rem; border-radius: 12px; background: #f0fdfa; border: 1px solid #99f6e4; color: #134e4a; }
 .pf-action strong { display: inline-block; margin-right: .4rem; padding: .05rem .5rem; border-radius: 999px; background: #0e7490; color: #fff; font-size: .74rem; letter-spacing: .04em; text-transform: uppercase; vertical-align: 1px; }
 .pf-next { display: flex; gap: .7rem; align-items: flex-start; margin-top: 1rem; padding: .9rem 1rem; border-radius: 16px; color: #fff; background: linear-gradient(135deg, #0f172a, #1e3a8a); }
-.pf-next span { font-size: 1.2rem; }
+.pf-next-icon { flex: 0 0 auto; display: grid; place-items: center; color: #fcd34d; }
 .pf-next p { color: #e0e7ff; }
 .pf-next strong { color: #fff; }
 .pf-note { margin-top: .8rem !important; }
@@ -81,3 +81,11 @@
 .pf-band-chip--quiet { background: transparent; color: #c7d2fe; }
 @media (prefers-reduced-motion: reduce) { .pf-band { animation: none; } }
 @media print { .pf-band { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+
+/* Arabic (IELTS Visual & UX Bible 1.39.0): the card follows the page; the feedback text, quotes, criterion names,
+   transcript and essay are English and keep reading left to right. */
+[data-ielts-language="ar"] .pf-arrow { display: inline-block; transform: scaleX(-1); }
+[data-ielts-language="ar"] .pf-eyebrow, [data-ielts-language="ar"] .pf-band-label, [data-ielts-language="ar"] .pf-estimate small { letter-spacing: 0; }
+.pf-panel [lang="en"] { text-align: left; }
+[data-ielts-language="ar"] .pf-action strong { display: inline-block; margin-bottom: .4rem; }
+[data-ielts-language="ar"] .pf-action [lang="en"], [data-ielts-language="ar"] .pf-next [lang="en"] { display: block; }

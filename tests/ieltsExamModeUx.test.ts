@@ -114,10 +114,10 @@ test('IELTS Exam Mode UI surfaces safe start errors instead of silently resettin
   const source = readFileSync('src/pages/ielts/IeltsExamMode.tsx', 'utf8');
   assert.match(source, /Your assessment could not open\. Check your connection and try again\./, 'start failure must provide a useful recovery action');
   assert.doesNotMatch(source, /setError\(`Start exam failed: \$\{backendReason\}/, 'raw backend errors must stay out of student copy');
-  assert.match(source, /alert=\{error\}/, 'start card must render the captured failure message');
+  assert.match(source, /alert=\{error \? known\(error\) : null\}/, 'start card must render the captured failure message');
   assert.match(source, /if \(isStarting \|\| !whoami\?\.assignment_id\) return;/, 'start action must be retry-safe against double clicks');
   assert.match(source, /canStartIeltsExamAttempt\(\{[\s\S]*allowed: whoami\?\.allowed,[\s\S]*eventStatus,/, 'student start UI must consume live-state eligibility');
-  assert.match(source, /Your invigilator must also launch the exam before you can begin\./, 'scheduled countdown must not promise that time alone opens the exam');
+  assert.match(source, /Your teacher also has to open the test before you can begin\./, 'scheduled countdown must not promise that time alone opens the exam');
 });
 
 
@@ -129,10 +129,10 @@ test('IELTS Exam Mode student page polls live status, ticks countdown, and locks
   assert.match(source, /syncStateRef\.current === 'paused'\) return;/, 'countdown display must pause while teacher has paused the event');
   assert.match(source, /shouldIeltsAutosaveRun\(syncStateRef\.current\)/, 'autosave must be gated by live sync state');
   assert.match(source, /attempt_not_in_progress\|assignment_void\|exam_paused/, 'teacher state changes must suppress scary autosave errors');
-  assert.match(source, /Your answers have been received and locked for review\./, 'submitted state must not invent a submitting actor');
+  assert.match(source, /They are saved and locked\. There is nothing more to do here\./, 'submitted state must not invent a submitting actor');
   assert.doesNotMatch(source, /Your exam has been submitted by your teacher/, 'attempt status alone does not identify the submitter');
-  assert.match(source, /This attempt was voided by the teacher\./, 'void must show teacher-voided state');
-  assert.match(source, /This exam is paused by the teacher\./, 'pause must show teacher-paused state');
+  assert.match(source, /Your teacher cancelled this attempt, so you cannot answer or submit here\./, 'void must show teacher-voided state');
+  assert.match(source, /Your teacher paused the test/, 'pause must show teacher-paused state');
 });
 
 test('IELTS whoami RPC exposes event status for pause without exposing protected answers', () => {

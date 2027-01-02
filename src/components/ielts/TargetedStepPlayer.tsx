@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { LearningDetail, LearningQuestion } from "../../../services/ieltsLearningService";
+import { ENGLISH_CONTENT, useIeltsLocale } from "../../i18n/ielts/IeltsLocaleContext";
+import type { IeltsMessageKey } from "../../i18n/ielts/messages";
 
 /**
  * Student view of a targeted task, one step at a time: start, learn first (when the task has a lesson), the passage or
@@ -76,7 +78,7 @@ function Lines({ block }: { block: string }) {
 export function LearnCard({ title, body }: { title?: string; body: string }) {
   const blocks = body.split(/\n\s*\n/).filter((b) => b.trim());
   return (
-    <div className="il-step-learn">
+    <div className="il-step-learn" {...ENGLISH_CONTENT}>
       <p className="il-step-kicker">Learn first</p>
       {title && <h3>{title.charAt(0).toUpperCase() + title.slice(1)}</h3>}
       {blocks.map((b, i) => {
@@ -98,7 +100,7 @@ export function LearnCard({ title, body }: { title?: string; body: string }) {
 export function ArticleView({ title, text }: { title?: string; text: string }) {
   const paras = text.split(/\n\s*\n/).filter((p) => p.trim());
   return (
-    <article className="il-step-article">
+    <article className="il-step-article" {...ENGLISH_CONTENT}>
       {title && <h3>{title}</h3>}
       {paras.map((p, i) => {
         const m = /^([A-H])\.\s+([\s\S]*)$/.exec(p.trim());
@@ -111,7 +113,7 @@ export function ArticleView({ title, text }: { title?: string; text: string }) {
 }
 
 /** Each kind of step has its own colour and icon so students always know what they are doing. */
-const KIND: Record<string, { icon: string; label: string }> = {
+const KIND: Record<string, { icon: string; label: IeltsMessageKey }> = {
   start: { icon: "🎯", label: "Your mission" },
   learn: { icon: "💡", label: "Learn first" },
   listen: { icon: "🎧", label: "Listen" },
@@ -167,6 +169,11 @@ const optionsFor = (skill: string, q: LearningQuestion) =>
   q.options ?? (skill === "reading" && q.answer_format !== "text" ? TFNG : undefined);
 
 /** Split "A an account" into a letter badge and its text; options without a leading letter show their label only. */
+/** A task Brains Heist chose has no source page and carries the server's plain reason (Diagnostic Bible 15H). */
+function chosenByBrainsHeist(detail: LearningDetail) {
+  return !detail.source_attempt_id && /^(Chosen from your|A fresh check after your) /.test(detail.reason ?? "");
+}
+
 function optionParts(value: string, label: string, chosen = false) {
   const lead = value.length <= 2 && label.startsWith(value + " ") ? label.slice(value.length + 1).trimStart() : null;
   const tick = <span className={"il-step-tick" + (chosen ? " is-on" : "")} aria-hidden="true">✓</span>;
@@ -175,6 +182,7 @@ function optionParts(value: string, label: string, chosen = false) {
 
 export default function TargetedStepPlayer(p: TargetedStepPlayerProps) {
   const { detail, answers } = p;
+  const { t, known } = useIeltsLocale();
   const skill = detail.skill ?? "listening";
   const split = useMemo(() => splitPassage(detail.content?.passage), [detail.content?.passage]);
   const objective = skill === "listening" || skill === "reading";
@@ -213,63 +221,63 @@ export default function TargetedStepPlayer(p: TargetedStepPlayerProps) {
   let body: React.ReactNode = null;
   switch (step.kind) {
     case "start":
-      title = detail.purpose === "guided_practice" ? "Guided practice" : "Fresh check";
+      title = t(detail.purpose === "guided_practice" ? "Guided practice" : "Fresh check");
       body = (
         <>
           <div className="il-step-goal">
-            <p className="il-step-kicker">Your goal</p>
-            <p>{detail.success_description}</p>
+            <p className="il-step-kicker">{t("Your goal")}</p>
+            <p {...ENGLISH_CONTENT}>{detail.success_description}</p>
           </div>
-          <p>{detail.instructions}</p>
-          {detail.reason && <p className="il-step-note"><strong>From your teacher:</strong> {detail.reason}</p>}
+          <p {...ENGLISH_CONTENT}>{detail.instructions}</p>
+          {detail.reason && <p className="il-step-note"><strong>{t(chosenByBrainsHeist(detail) ? 'Why this task:' : 'From your teacher:')}</strong> <span {...ENGLISH_CONTENT}>{detail.reason}</span></p>}
           <ul className="il-step-plan">
-            {split.learn && <li>Learn the method with a worked example</li>}
-            {skill === "listening" && <li>Listen to the recording</li>}
-            {split.article && <li>Read the passage</li>}
-            {objective ? <li>Answer {detail.questions.length} questions, one at a time</li> : <li>Write or record your response</li>}
-            <li>Check your answers and submit</li>
+            {split.learn && <li>{t("Learn the method with a worked example")}</li>}
+            {skill === "listening" && <li>{t("Listen to the recording")}</li>}
+            {split.article && <li>{t("Read the passage")}</li>}
+            {objective ? <li>{t("Answer the questions one at a time ({n})", { n: detail.questions.length })}</li> : <li>{t("Write or record your response")}</li>}
+            <li>{t("Check your answers and submit")}</li>
           </ul>
-          {detail.content?.suggested_minutes ? <p className="il-muted">About {detail.content.suggested_minutes} minutes. Your work saves as you go.</p> : <p className="il-muted">Your work saves as you go.</p>}
+          {detail.content?.suggested_minutes ? <p className="il-muted">{t("About {n} minutes. Your work saves as you go.", { n: detail.content.suggested_minutes })}</p> : <p className="il-muted">{t("Your work saves as you go.")}</p>}
         </>
       );
       break;
     case "learn":
-      title = "Learn first";
+      title = t("Learn first");
       body = <LearnCard title={split.learnTitle} body={split.learn!} />;
       break;
     case "listen":
-      title = "Listen";
-      body = <p>Play the recording when you are ready. It includes time to read the questions first. You can keep it playing while you answer.</p>;
+      title = t("Listen");
+      body = <p>{t("Play the recording when you are ready. It includes time to read the questions first. You can keep it playing while you answer.")}</p>;
       break;
     case "passage":
-      title = "Read the passage";
+      title = t("Read the passage");
       body = (
         <>
-          <p className="il-muted">Read it once now. You can open it again on every question.</p>
+          <p className="il-muted">{t("Read it once now. You can open it again on every question.")}</p>
           {split.article && <ArticleView title={split.articleTitle} text={split.article} />}
-          {detail.content?.summary && <div className="il-summary"><h3>Summary</h3><p className="il-passage">{detail.content.summary}</p></div>}
+          {detail.content?.summary && <div className="il-summary"><h3>{t("Summary")}</h3><p className="il-passage" {...ENGLISH_CONTENT}>{detail.content.summary}</p></div>}
         </>
       );
       break;
     case "task":
-      title = "Your task";
+      title = t("Your task");
       body = (
         <>
           {split.article && <ArticleView title={split.articleTitle} text={split.article} />}
-          {detail.content?.prompt && <h3>{detail.content.prompt}</h3>}
-          {detail.content?.scaffold && <p className="il-support">Guided support: {detail.content.scaffold}</p>}
+          {detail.content?.prompt && <h3 {...ENGLISH_CONTENT}>{detail.content.prompt}</h3>}
+          {detail.content?.scaffold && <p className="il-support">{t("Guided support:")} <span {...ENGLISH_CONTENT}>{detail.content.scaffold}</span></p>}
         </>
       );
       break;
     case "question": {
       const { q, i } = step;
       const options = optionsFor(skill, q);
-      title = `Question ${i + 1} of ${questionSteps}`;
+      title = t("Question {n} of {total}", { n: i + 1, total: questionSteps });
       body = (
         <>
-          <p className="il-step-prompt">{highlightQuotes(q.prompt)}</p>
+          <p className="il-step-prompt" {...ENGLISH_CONTENT}>{highlightQuotes(q.prompt)}</p>
           {options ? (
-            <div className="il-step-options" role="radiogroup" aria-label={`Answer for question ${i + 1}`}>
+            <div className="il-step-options" {...ENGLISH_CONTENT} role="radiogroup" aria-label={`Answer for question ${i + 1}`}>
               {options.map((o, oi) => {
                 const chosen = answers[q.id] === o.value;
                 return (
@@ -282,25 +290,25 @@ export default function TargetedStepPlayer(p: TargetedStepPlayerProps) {
             </div>
           ) : (
             <label className="il-answer">
-              <span>{skill === "reading" ? "Type the words from the passage" : "Type your answer"}</span>
-              <input maxLength={120} value={answers[q.id] ?? ""} disabled={p.disabled} onChange={(e) => set(q.id, e.target.value)} autoComplete="off" />
+              <span>{t(skill === "reading" ? "Type the words from the passage" : "Type your answer")}</span>
+              <input {...ENGLISH_CONTENT} maxLength={120} value={answers[q.id] ?? ""} disabled={p.disabled} onChange={(e) => set(q.id, e.target.value)} autoComplete="off" />
             </label>
           )}
           {skill === "reading" && !q.options && q.answer_format !== "text" && (
             <label className="il-answer">
-              Your evidence or the missing fact
-              <textarea maxLength={1000} value={answers["e" + (i + 1)] ?? ""} disabled={p.disabled} onChange={(e) => set("e" + (i + 1), e.target.value)} />
+              {t("Your evidence or the missing fact")}
+              <textarea {...ENGLISH_CONTENT} maxLength={1000} value={answers["e" + (i + 1)] ?? ""} disabled={p.disabled} onChange={(e) => set("e" + (i + 1), e.target.value)} />
             </label>
           )}
           {split.article && (
             <details className="il-preview il-step-peek">
-              <summary>Show the passage</summary>
+              <summary>{t("Show the passage")}</summary>
               <ArticleView title={split.articleTitle} text={split.article} />
             </details>
           )}
           {split.learn && (
             <details className="il-preview il-step-peek">
-              <summary>Show the method again</summary>
+              <summary>{t("Show the method again")}</summary>
               <LearnCard title={split.learnTitle} body={split.learn} />
             </details>
           )}
@@ -309,27 +317,27 @@ export default function TargetedStepPlayer(p: TargetedStepPlayerProps) {
       break;
     }
     case "response":
-      title = skill === "writing" ? "Write your response" : "Record your response";
+      title = t(skill === "writing" ? "Write your response" : "Record your response");
       body = (
         <>
-          {detail.content?.prompt && <p className="il-step-prompt">{detail.content.prompt}</p>}
+          {detail.content?.prompt && <p className="il-step-prompt" {...ENGLISH_CONTENT}>{detail.content.prompt}</p>}
           <label className="il-answer">
-            {skill === "writing" ? "Your paragraph" : "Preparation notes (optional)"}
-            <textarea className="il-response" maxLength={12000} value={answers.response ?? ""} disabled={p.disabled} onChange={(e) => set("response", e.target.value)} />
-            {skill === "writing" && <span>{(answers.response ?? "").trim().split(/\s+/).filter(Boolean).length} words · Aim for 80–120 words. This is a practice guide.</span>}
+            {t(skill === "writing" ? "Your paragraph" : "Preparation notes (optional)")}
+            <textarea {...ENGLISH_CONTENT} className="il-response" maxLength={12000} value={answers.response ?? ""} disabled={p.disabled} onChange={(e) => set("response", e.target.value)} />
+            {skill === "writing" && <span>{t("Words: {n}", { n: (answers.response ?? "").trim().split(/\s+/).filter(Boolean).length })} · {t("Aim for 80–120 words. This is a practice guide.")}</span>}
           </label>
           {p.recorder}
         </>
       );
       break;
     case "review":
-      title = "Check your answers";
+      title = t("Check your answers");
       body = (
         <>
           {objective && (
             <div className="il-step-tally">
-              <span className="il-step-ring" style={{ ["--p" as string]: Math.round((answered / Math.max(1, detail.questions.length)) * 100) } as React.CSSProperties} aria-hidden="true"><b>{answered}/{detail.questions.length}</b></span>
-              <p>{answered} of {detail.questions.length} answered. {answered === detail.questions.length ? "All done — check them once, then submit." : "Tap a question to change it."}</p>
+              <span className="il-step-ring" style={{ ["--p" as string]: Math.round((answered / Math.max(1, detail.questions.length)) * 100) } as React.CSSProperties} aria-hidden="true"><b dir="ltr">{answered}/{detail.questions.length}</b></span>
+              <p>{t("Answered: {done} of {total}", { done: answered, total: detail.questions.length })}. {t(answered === detail.questions.length ? "All done — check them once, then submit." : "Tap a question to change it.")}</p>
             </div>
           )}
           {objective && (
@@ -341,24 +349,24 @@ export default function TargetedStepPlayer(p: TargetedStepPlayerProps) {
                   <li key={q.id} style={{ ["--i" as string]: i } as React.CSSProperties}>
                     <button type="button" className={"il-step-jump" + (v ? " is-done" : " is-missing")} onClick={() => go(at)}>
                       <span className="il-step-qn">{i + 1}</span>
-                      <span className="il-step-qtext">{q.prompt}</span>
-                      <strong className={v ? "" : "il-step-missing"}>{v ? labelOf(q, v) : "No answer yet"}</strong>
+                      <span className="il-step-qtext" {...ENGLISH_CONTENT}>{q.prompt}</span>
+                      {v ? <strong {...ENGLISH_CONTENT}>{labelOf(q, v)}</strong> : <strong className="il-step-missing">{t("No answer yet")}</strong>}
                     </button>
                   </li>
                 );
               })}
             </ol>
           )}
-          {!objective && <p>{(answers.response ?? "").trim() ? "Your response is ready." : skill === "writing" ? "Write your response before you submit." : "Save your recording before you submit."}</p>}
+          {!objective && <p>{t((answers.response ?? "").trim() ? "Your response is ready." : skill === "writing" ? "Write your response before you submit." : "Save your recording before you submit.")}</p>}
           {skill !== "listening" && (
             <label className="il-answer">
-              Any help or interruption? (optional)
+              {t("Any help or interruption? (optional)")}
               <textarea maxLength={1200} value={answers.assistance ?? ""} disabled={p.disabled} onChange={(e) => set("assistance", e.target.value)} />
             </label>
           )}
           <div className="il-actions">
-            <button className="il-step-submit" disabled={!p.canSubmit} onClick={p.onSubmit}>{p.working ? "Submitting…" : "Submit for review"}</button>
-            <button className="il-step-secondary" disabled={p.working || p.blocked} onClick={p.onSave}>Save now</button>
+            <button className="il-step-submit" disabled={!p.canSubmit} onClick={p.onSubmit}>{t(p.working ? "Submitting…" : "Submit for review")}</button>
+            <button className="il-step-secondary" disabled={p.working || p.blocked} onClick={p.onSave}>{t("Save now")}</button>
           </div>
         </>
       );
@@ -368,13 +376,13 @@ export default function TargetedStepPlayer(p: TargetedStepPlayerProps) {
   const kind = KIND[step.kind];
   const ready = step.kind === "question" ? Boolean((answers[step.q.id] ?? "").trim()) : step.kind !== "start";
   return (
-    <section className="il-card il-step" data-kind={step.kind} aria-label="Task steps">
-      <div className="il-step-progress" role="progressbar" aria-label="Progress through this task" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
+    <section className="il-card il-step" data-kind={step.kind} aria-label={t("Task steps")}>
+      <div className="il-step-progress" role="progressbar" aria-label={t("Progress through this task")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
         <span style={{ width: Math.max(progress, 4) + "%" }} />
       </div>
       <div className="il-step-top">
-        <span className="il-step-chip"><span aria-hidden="true">{kind.icon}</span> {kind.label}</span>
-        <p className="il-step-count">Step {index + 1} of {steps.length}</p>
+        <span className="il-step-chip"><span aria-hidden="true">{kind.icon}</span> {t(kind.label)}</span>
+        <p className="il-step-count">{t("Step {n} of {total}", { n: index + 1, total: steps.length })}</p>
       </div>
       {p.pendingNotice}
       {skill === "listening" && index > 0 && <div className="il-step-audio">{p.audioBar}</div>}
@@ -382,39 +390,40 @@ export default function TargetedStepPlayer(p: TargetedStepPlayerProps) {
         <h2 ref={heading} tabIndex={-1}>{title}</h2>
         <div className="il-step-body">{body}</div>
       </div>
-      <nav className="il-step-nav" aria-label="Move between steps">
-        <button type="button" className="il-step-secondary" disabled={index === 0} onClick={() => go(index - 1)}>← Back</button>
+      <nav className="il-step-nav" aria-label={t("Move between steps")}>
+        <button type="button" className="il-step-secondary" disabled={index === 0} onClick={() => go(index - 1)}><span aria-hidden="true" className="ielts-go">←</span> {t("Back")}</button>
         {step.kind !== "review" && (
           <button type="button" className={"il-step-next" + (ready && step.kind === "question" ? " is-ready" : "")} onClick={() => go(index + 1)}>
-            {step.kind === "start" ? "Let’s go →" : step.kind === "learn" ? "I've got it →" : steps[index + 1]?.kind === "review" ? "Check answers →" : "Next →"}
+            {t(step.kind === "start" ? "Let’s go" : step.kind === "learn" ? "I’ve got it" : steps[index + 1]?.kind === "review" ? "Check answers" : "Next")} <span aria-hidden="true" className="ielts-go">→</span>
           </button>
         )}
       </nav>
-      <p role="status" className="il-muted">{p.message}</p>
+      <p role="status" className="il-muted">{known(p.message)}</p>
     </section>
   );
 }
 
 /** After submission: the score, then every question with the student's answer, the key and its explanation. */
 export function TargetedResultSteps({ detail }: { detail: LearningDetail }) {
+  const { t } = useIeltsLocale();
   const skill = detail.skill ?? "listening";
   const split = splitPassage(detail.content?.passage);
   const result = detail.result!;
   const notes = detail.content?.teacher_notes;
   const perQuestion = detail.questions.some((_, i) => explanationFor(notes, i));
   return (
-    <section className="il-card il-step" aria-label="Your result">
-      <p className="il-step-kicker">Submitted</p>
-      <h2>{result.total === null ? "Your response is saved" : `Task result: ${result.score} / ${result.total}`}</h2>
+    <section className="il-card il-step" aria-label={t("Your result")}>
+      <p className="il-step-kicker">{t("Submitted")}</p>
+      <h2>{result.total === null ? t("Your response is saved") : <>{t("Task result:")} <bdi dir="ltr">{result.score} / {result.total}</bdi></>}</h2>
       {result.total !== null && result.score !== null && (
         <div className={"il-step-score" + (result.score === result.total ? " is-perfect" : result.score / Math.max(1, result.total) >= 0.66 ? " is-strong" : " is-start")}>
-          <span className="il-step-ring is-big" style={{ ["--p" as string]: Math.round((result.score / Math.max(1, result.total)) * 100) } as React.CSSProperties} aria-hidden="true"><b>{result.score}/{result.total}</b></span>
-          <p className="il-step-cheer">{result.score === result.total ? "🏆 Perfect — you avoided every trap!" : result.score / Math.max(1, result.total) >= 0.66 ? "💪 Strong work — now read why the others went wrong." : "🔍 Good start — each explanation below shows the trap."}</p>
+          <span className="il-step-ring is-big" style={{ ["--p" as string]: Math.round((result.score / Math.max(1, result.total)) * 100) } as React.CSSProperties} aria-hidden="true"><b dir="ltr">{result.score}/{result.total}</b></span>
+          <p className="il-step-cheer">{t(result.score === result.total ? "Perfect — you avoided every trap!" : result.score / Math.max(1, result.total) >= 0.66 ? "Strong work — now read why the others went wrong." : "Good start — each explanation below shows the trap.")}</p>
           {result.score === result.total && <div className="il-step-confetti" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ ["--i" as string]: i } as React.CSSProperties} />)}</div>}
         </div>
       )}
-      <p>{detail.review ? "Your teacher’s feedback is ready below." : "Read each explanation, then find the proof in the passage yourself. Your teacher will choose the next step."}</p>
-      {detail.conditions_need_review && <p className="il-muted">Delivery conditions need teacher review. This is not a judgement about your ability.</p>}
+      <p>{t(detail.review ? "Your teacher’s feedback is ready below." : "Read each explanation, then find the proof in the passage yourself. Your teacher will choose the next step.")}</p>
+      {detail.conditions_need_review && <p className="il-muted">{t("Delivery conditions need teacher review. This is not a judgement about your ability.")}</p>}
       {(skill === "listening" || skill === "reading") && (
         <ol className="il-step-results">
           {detail.questions.map((q, i) => {
@@ -425,23 +434,23 @@ export function TargetedResultSteps({ detail }: { detail: LearningDetail }) {
             const why = explanationFor(notes, i);
             return (
               <li key={q.id} className={o?.correct ? "is-correct" : "is-wrong"} style={{ ["--i" as string]: i } as React.CSSProperties}>
-                <p className="il-step-qline"><span className="il-step-qn">{i + 1}</span> <span>{highlightQuotes(q.prompt)}</span></p>
-                <p><span className={"il-step-badge" + (o?.correct ? " ok" : " no")}>{o?.correct ? "✓ Correct" : "↺ Review this answer"}</span> Your answer: <strong>{raw ? shown(raw) : "No answer"}</strong></p>
-                {!o?.correct && <p>Accepted: <strong>{(o?.accepted_answers ?? []).map(shown).join(" / ")}</strong></p>}
-                {why && <p className="il-step-why"><span>Why</span> {why}</p>}
+                <p className="il-step-qline"><span className="il-step-qn">{i + 1}</span> <span {...ENGLISH_CONTENT}>{highlightQuotes(q.prompt)}</span></p>
+                <p><span className={"il-step-badge" + (o?.correct ? " ok" : " no")}><span aria-hidden="true">{o?.correct ? "✓ " : "↺ "}</span>{t(o?.correct ? "Correct" : "Review this answer")}</span> {t("Your answer:")} {raw ? <strong {...ENGLISH_CONTENT}>{shown(raw)}</strong> : <strong>{t("No answer")}</strong>}</p>
+                {!o?.correct && <p>{t("Accepted:")} <strong {...ENGLISH_CONTENT}>{(o?.accepted_answers ?? []).map(shown).join(" / ")}</strong></p>}
+                {why && <p className="il-step-why"><span>{t("Why")}</span> <bdi {...ENGLISH_CONTENT}>{why}</bdi></p>}
               </li>
             );
           })}
         </ol>
       )}
       {!perQuestion && notes && (
-        <details className="il-preview il-step-peek"><summary>Review the task explanation</summary><p className="il-passage">{notes}</p></details>
+        <details className="il-preview il-step-peek"><summary>{t("Review the task explanation")}</summary><p className="il-passage" {...ENGLISH_CONTENT}>{notes}</p></details>
       )}
       {split.learn && (
-        <details className="il-preview il-step-peek"><summary>Review the method</summary><LearnCard title={split.learnTitle} body={split.learn} /></details>
+        <details className="il-preview il-step-peek"><summary>{t("Review the method")}</summary><LearnCard title={split.learnTitle} body={split.learn} /></details>
       )}
       {split.article && (
-        <details className="il-preview il-step-peek"><summary>Read the passage again</summary><ArticleView title={split.articleTitle} text={split.article} /></details>
+        <details className="il-preview il-step-peek"><summary>{t("Read the passage again")}</summary><ArticleView title={split.articleTitle} text={split.article} /></details>
       )}
     </section>
   );

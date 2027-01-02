@@ -18,6 +18,7 @@ on:
       - 'scripts/prepare-native-web.mjs'
       - 'src/lib/appFlavor.ts'
       - 'src/pages/paper/**'
+      - 'src/pages/ielts/IeltsAppElsewhere.tsx'
       - 'services/paperQuiz*.ts'
       - '.github/workflows/android-apk.yml'
   # The app bundles the whole web app, so every change on main can change the APK. Only docs-only pushes skip.
@@ -43,6 +44,7 @@ jobs:
       fail-fast: false
       matrix:
         # brainsheist: the full Brains Heist app. paper: the Brains Heist Paper app for teachers.
+        # ielts: the Brains Heist IELTS app for learners.
         include:
           - app: brainsheist
             task: assembleBrainsheistDebug
@@ -52,6 +54,10 @@ jobs:
             task: assemblePaperDebug
             apk: android/app/build/outputs/apk/paper/debug/app-paper-debug.apk
             file: brains-heist-paper-test.apk
+          - app: ielts
+            task: assembleIeltsDebug
+            apk: android/app/build/outputs/apk/ielts/debug/app-ielts-debug.apk
+            file: brains-heist-ielts-test.apk
 
     steps:
       - uses: actions/checkout@v4
@@ -89,6 +95,8 @@ jobs:
             export VITE_PAPER_WEB_BUILD="$(git log -1 --format=%ct)"
             export VITE_PAPER_UPDATE_CHANNEL="${{ inputs.update_channel || 'paper-live' }}"
           fi
+          # The IELTS app is the same code started at /ielts, with only the files IELTS needs.
+          if [ "${{ matrix.app }}" = "ielts" ]; then export VITE_APP_FLAVOR=ielts; fi
           npm run build
           node scripts/prepare-native-web.mjs --flavor "${{ matrix.app }}"
 
@@ -104,7 +112,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.app == 'paper' && 'brains-heist-paper' || 'brains-heist' }}-android-debug-${{ github.sha }}
+          name: ${{ matrix.app == 'paper' && 'brains-heist-paper' || matrix.app == 'ielts' && 'brains-heist-ielts' || 'brains-heist' }}-android-debug-${{ github.sha }}
           path: ${{ matrix.apk }}
           retention-days: 14
 
@@ -141,13 +149,14 @@ jobs:
         # Gives a fixed phone-friendly link:
         # https://github.com/${{ github.repository }}/releases/download/android-test/brains-heist-test.apk
         # https://github.com/${{ github.repository }}/releases/download/android-test/brains-heist-paper-test.apk
+        # https://github.com/${{ github.repository }}/releases/download/android-test/brains-heist-ielts-test.apk
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp "${{ matrix.apk }}" "${{ matrix.file }}"
-          NOTES="Test builds of the Brains Heist and Brains Heist Paper Android apps from ${GITHUB_SHA::7}. Not for the Play Store."
-          # The two apps publish side by side: whichever job gets here second finds the release already made.
+          NOTES="Test builds of the Brains Heist, Brains Heist Paper and Brains Heist IELTS Android apps from ${GITHUB_SHA::7}. Not for the Play Store."
+          # The apps publish side by side: whichever job gets here second finds the release already made.
           if gh release view android-test >/dev/null 2>&1 || ! gh release create android-test "${{ matrix.file }}" --prerelease --title "Android test apps" --notes "$NOTES" --target "$GITHUB_SHA"; then
             gh release upload android-test "${{ matrix.file }}" --clobber
             gh release edit android-test --notes "$NOTES"

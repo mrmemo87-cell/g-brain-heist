@@ -23,7 +23,7 @@
 .mk-intro-card { width: min(720px, 100%); background: #fff; border: 1px solid var(--mk-line); border-radius: 10px; padding: 2rem; }
 .mk-intro-card h1 { margin: .2rem 0 .3rem; font-size: 1.8rem; }
 .mk-intro-card h2 { margin: 1.3rem 0 .4rem; font-size: 1.02rem; text-transform: uppercase; letter-spacing: .04em; color: var(--mk-muted); }
-.mk-intro-card ul { margin: 0; padding-left: 1.2rem; line-height: 1.6; }
+.mk-intro-card ul { margin: 0; padding-inline-start: 1.2rem; line-height: 1.6; }
 .mk-intro-time { font-weight: 700; margin: 0; }
 .mk-eyebrow { margin: 0; color: var(--mk-muted); font-size: .85rem; font-weight: 700; letter-spacing: .03em; }
 .mk-soundcheck { margin-top: 1rem; padding: 1rem; border: 1px solid var(--mk-line); border-radius: 8px; background: var(--mk-wash); }
@@ -171,7 +171,7 @@ button.mk-nav-part--closed { min-height: 40px; }
 .mk-ind-meta { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem .8rem; font-size: .85rem; color: var(--mk-muted); }
 .mk-chip { padding: 0 .5rem; border: 1px solid var(--mk-line); border-radius: 999px; color: var(--mk-ink); }
 .mk-crit { width: 100%; border-collapse: collapse; margin-top: .6rem; }
-.mk-crit th, .mk-crit td { border-bottom: 1px solid var(--mk-line); padding: .35rem .3rem; text-align: left; }
+.mk-crit th, .mk-crit td { border-bottom: 1px solid var(--mk-line); padding: .35rem .3rem; text-align: start; }
 .mk-crit td { text-align: center; font-weight: 700; }
 .mk-comment { white-space: pre-line; border-left: 3px solid var(--mk-blue); padding-left: .8rem; }
 .mk-tabs { display: flex; gap: .4rem; margin: .4rem 0 1rem; flex-wrap: wrap; }
@@ -179,8 +179,8 @@ button.mk-nav-part--closed { min-height: 40px; }
 .mk-tabs button.is-on { background: var(--mk-bar); border-color: var(--mk-bar); color: #fff; }
 .mk-review-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
 .mk-review-list li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .7rem; padding: .6rem .7rem; border-radius: 8px; border: 1px solid var(--mk-line); }
-.mk-review-list li.is-right { border-left: 4px solid var(--mk-ok); }
-.mk-review-list li.is-wrong { border-left: 4px solid var(--mk-bad); }
+.mk-review-list li.is-right { border-inline-start: 4px solid var(--mk-ok); }
+.mk-review-list li.is-wrong { border-inline-start: 4px solid var(--mk-bad); }
 .mk-review-list p { margin: 0 0 .2rem; }
 .mk-review-q { color: var(--mk-muted); }
 .mk-review-tag { font-weight: 700; }
@@ -201,8 +201,8 @@ button.mk-nav-part--closed { min-height: 40px; }
 .mk-mark-comment { margin: .5rem 0 1rem; }
 
 /* Course map card */
-.mk-course-card { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .7rem; width: 100%; padding: .65rem .9rem; border-radius: 20px; border: 1px solid #c7d2fe; background: linear-gradient(120deg, #eef2ff, #fff 70%); font: inherit; text-align: left; cursor: pointer; color: #0f172a; box-shadow: 0 6px 16px rgba(15, 23, 42, .06); }
-.mk-course-icon { font-size: 1.7rem; }
+.mk-course-card { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .7rem; width: 100%; padding: .65rem .9rem; border-radius: 20px; border: 1px solid #c7d2fe; background: linear-gradient(120deg, #eef2ff, #fff 70%); font: inherit; text-align: start; cursor: pointer; color: #0f172a; box-shadow: 0 6px 16px rgba(15, 23, 42, .06); }
+.mk-course-icon { display: grid; color: #4338ca; }
 .mk-course-text { display: grid; }
 .mk-course-text b { font-size: .98rem; font-weight: 900; }
 .mk-course-text small { color: #475569; }
@@ -222,16 +222,32 @@ button.mk-nav-part--closed { min-height: 40px; }
   .mk-review { grid-column: 1; grid-row: 1; min-height: 36px; }
   .mk-nav-count { grid-column: 2; grid-row: 1; }
   .mk-nav-arrows { grid-column: 3; grid-row: 1; }
-  .mk-nav-arrows button { min-width: 40px; min-height: 40px; }
+  .mk-nav-arrows button { min-width: 44px; min-height: 44px; }
   .mk-nav-parts { grid-column: 1 / -1; grid-row: 2; flex-wrap: nowrap; overflow-x: auto; padding-bottom: .2rem; }
   .mk-nav-part, .mk-nav-nums { flex: none; flex-wrap: nowrap; }
-  .mk-num { min-width: 36px; height: 36px; }
+  /* A finger needs 44 px; the row of numbers scrolls sideways, so the wider buttons cost no height elsewhere. */
+  .mk-num { min-width: 44px; height: 44px; }
   .mk-top { gap: .35rem .5rem; }
   .mk-top-id span { display: none; }
   .mk-top-tools { width: 100%; flex-wrap: nowrap; justify-content: flex-end; }
-  .mk-size button { min-width: 34px; min-height: 36px; }
-  .mk-btn--finish { min-height: 38px; padding: .35rem .7rem; font-size: .9em; }
+  .mk-size button { min-width: 44px; min-height: 44px; }
+  .mk-btn--finish { min-height: 44px; padding: .35rem .7rem; font-size: .9em; }
   .mk-intro-card { padding: 1.2rem; }
   .mk-textarea { min-height: 50dvh; }
   .mk-mark-fields { grid-template-columns: 1fr; }
 }
+
+/* ---------- languages (Visual & UX Bible 14.68): the pages around the test follow the page language */
+.mk-play { display: inline-block; }
+.mk-intro-failed { margin-top: 1rem; border-color: #f3b4ae; background: #fef3f2; color: #a4261c; font-weight: 700; }
+.mk-banner[data-ielts-language="ar"], .mk-modal[data-ielts-language="ar"] .mk-modal-card { text-align: right; }
+.mk-modal[data-ielts-language="ar"] .mk-modal-actions { justify-content: flex-start; }
+[data-ielts-language="ar"] .mk-intro-card h2, [data-ielts-language="ar"] .mk-eyebrow { letter-spacing: 0; }
+[data-ielts-language="ar"] .mk-play, [data-ielts-language="ar"] .mk-result .ielts-go { transform: scaleX(-1); display: inline-block; }
+[data-ielts-language="ar"] .mk-essay[lang="en"], [data-ielts-language="ar"] .mk-comment[lang="en"], [data-ielts-language="ar"] .mk-review-q[lang="en"], [data-ielts-language="ar"] .mk-small[lang="en"] { text-align: left; }
+.mk-raw--pairs { display: flex; flex-wrap: wrap; gap: .1rem 1.4rem; }
+.mk-raw--pairs > span { white-space: nowrap; }
+.mk-crit thead th { white-space: nowrap; }
+.mk-trial-page { min-height: 100dvh; background: #f5f7fa; }
+.mk-trial-page h3 { margin: 1rem 0 .4rem; font-size: 1em; }
+.mk-trial-actions { margin-top: 1rem; flex-wrap: wrap; }

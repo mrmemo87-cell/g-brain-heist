@@ -111,10 +111,9 @@ const learnerTemplate = (row: Claimed): BrandedEmail => {
   const step = cleanText(p.step, 4);
   const cleared = p.cleared_unit1 === true;
   const started = p.started === true;
-  const local = p.local_payment === true;
-  const bank = cleanText(p.local_bank, 30) || "MBank";
-  const price = local ? `от ${som(p.price_monthly_som)} в месяц` : "около 1 270 сом ($14.50) в месяц";
-  const pay = local ? `Оплатить можно картой или переводом ${bank}.` : "Оплатить можно банковской картой.";
+  // One price everywhere, in US dollars, paid by card (owner decision, 2026-12-30): no local transfer, no som prices.
+  const price = "$14.50 в месяц";
+  const pay = "Оплатить можно банковской картой.";
   if (step === "d1" && !cleared) {
     return {
       subject: "Блэйз ждёт тебя 🔥 Первый юнит — 15 минут",
@@ -154,7 +153,7 @@ const learnerTemplate = (row: Claimed): BrandedEmail => {
     preview: "Все 4 части экзамена в телефоне, в удобное время.",
     kicker: "IELTS Prime",
     headline: "Подготовка к IELTS дешевле, чем кажется",
-    intro: `${hi}курсы IELTS обычно стоят несколько тысяч сом в месяц и требуют ездить на занятия. IELTS Prime — ${price}: 20 юнитов, все четыре части экзамена и разбор Speaking и Writing, в любое время с телефона.`,
+    intro: `${hi}курсы IELTS обычно стоят намного дороже и требуют ездить на занятия. IELTS Prime — ${price}: 20 юнитов, все четыре части экзамена и разбор Speaking и Writing, в любое время с телефона.`,
     details: [
       { label: "Что внутри", value: "20 юнитов · Reading · Listening · Writing · Speaking" },
       { label: "Сколько времени", value: "15 минут в день" },

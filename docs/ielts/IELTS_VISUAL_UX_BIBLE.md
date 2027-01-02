@@ -1,8 +1,8 @@
 # Brains Heist IELTS Visual & UX Bible
 
 **Status:** CANONICAL DESIGN CONTRACT — repository acceptance policy
-**Version:** 1.29.0
-**Effective date:** 2026-12-21\
+**Version:** 1.43.0
+**Effective date:** 2026-12-29\
 **Scope:** All Brains Heist IELTS routes, embedded IELTS views, student experiences, teacher workspaces, school and platform administration, screeners, practice tasks, exam interfaces, results, feedback, billing and responsive states.  
 **Audience:** Designers, frontend developers, maintainers, Codex/AI coding agents, QA, product reviewers.
 
@@ -264,7 +264,7 @@ This section adds the presentation rules for Diagnostic Bible 2.0.0. The Diagnos
 - The mock capture screen is keyboard-first: one row per student, one column per item, Tab moves to the next item, and the save state is visible per row.
 
 ### 13.6 Self-paced course (Diagnostic Bible section 10.6)
-- The course map is a single winding path of units; milestones group units; the current unit is always identifiable by text ("You are here"), not only by colour or motion.
+- The course is a list of chapters that fold, each holding its units in order (1.40.0, record 14.58; before that, a single winding path); the current unit is always identifiable by text ("You are here"), not only by colour or motion.
 - A lesson is shown one section per card with visible step progress and Previous/Next buttons (44 px), swipe optional; every card remains readable with reduced motion.
 - Celebration motion (confetti) is decorative, short, never blocks input and is skipped under reduced motion.
 - Criterion estimate ranges may be drawn on a 0–9 scale bar; the bar always carries the text range and never an overall band.
@@ -341,7 +341,7 @@ Owner request (2026-11-22): teacher pages "are in several areas and not clearly 
 - A Speaking practice mock a teacher gave is work like any other, so the student sees it where they look for work, not only on Journey:
   - **Home:** a not-started mock is in **New for you** and counts as new work; a started one is in **Pick up where you left off**. Home never says "All caught up" while a mock is waiting.
   - **Assignments and Targeted (1.23.1):** one "Speaking practice mock" group at the top, **folded closed by default**, counting what is still to do ("1 to do", or "N finished" when none is open); inside, open mocks first, then finished ones.
-  - **Journey** keeps its card.
+  - **Journey (1.30.0):** the mock is in the “All your work” list; the separate card is shown only to learners without a school.
 - The card uses the student work card: chip New / In progress / Finished / Checked, kicker "Speaking · practice mock", the mock's title, "About 15 minutes · recorded examiner · not an official IELTS test", and one action: **Start the mock →** or **Continue the mock →**.
 - If the mock check fails, Home and Assignments still show all other work.
 - **All groups folded (1.23.2).** On Assignments and Targeted every group (Speaking practice mock, To do, Feedback ready, Waiting for your teacher, Finished, Closed) starts folded closed with its count in the heading, so the student sees the whole page at a glance. A set opened from Home ("?assignment=") opens the group that holds it. Home is unchanged.
@@ -383,7 +383,7 @@ Every rule below applies to both kinds unless it names one. A first sitting read
 
 - **Home.** Under the greeting, one card: "Your next step · …", the title of that piece of work, one line of detail and one action. It is chosen from the student's real work in this order: a started Speaking practice mock, a started task or assignment (soonest due first), teacher feedback not opened yet, new work (soonest due date first, then the mock, an assignment, a targeted task), a starting check the student can open alone, the next unlocked course unit, then "Your teacher is checking N pieces of work" or "You are up to date". When other work is also waiting it adds "Then N more things below". It shows no card while work is loading or when the targeted read failed.
 - **Course card.** The "Your route to IELTS" card sits under the next step and reuses the same course read. It is left out when the course is itself the next step.
-- **Journey.** "Your next step" names the same piece of work as Home when the student has started work, unopened feedback or new work. A starting check that is open or timed out still comes first. Learners without a school keep their own next step.
+- **Journey.** "Your next step" names the same piece of work as Home when the student has started work, unopened feedback or new work. A starting check that is open or timed out still comes first. Learners without a school (1.30.0) see the course as the next step on both pages; their optional checks stay below it.
 - **All your work.** Under Journey's next step: one row per kind of work the student has (Course, Assignments from your teacher, Targeted tasks, Tasks waiting for your starting checks, Speaking practice mock, and from 1.28.1 Mock tests: open to start, started, finished), each with counts by true state and one action to its tab. A kind the student does not have is not listed. Sent work reads "sent, waiting for your teacher", never done or complete. No marks, bands or judgments appear in this list.
 - **Unchanged.** Groups on Assignments and Targeted stay folded closed (13.14, 1.23.2). The rest of Home and Journey is unchanged.
 - **Words.** Never band, score, level, improving or ready in the next step or the list.
@@ -391,7 +391,7 @@ Every rule below applies to both kinds unless it names one. A first sitting read
 
 ### 13.19 Tasks Brains Heist chose (Diagnostic Bible section 15H) — v1.28.2
 
-- **Student.** A targeted task chosen by the platform uses the ordinary work card. Its kicker reads "Reading · chosen for you" (the skill, then "chosen for you") in place of "guided practice" or "targeted", and its folded note is titled **Why this task** in place of "Teacher's note". The note is the plain reason from the server, for example "Chosen from your Reading starting check: match headings to paragraphs." Nothing else on the card changes, and it sits in the same groups as other targeted work.
+- **Student.** A targeted task chosen by the platform uses the ordinary work card (on Home since 1.41.0: a short row reading "Chosen for you", and, when it is the next step, the folded **Why this task** note in the next-step card; record 14.59). Its kicker reads "Reading · chosen for you" (the skill, then "chosen for you") in place of "guided practice" or "targeted", and its folded note is titled **Why this task** in place of "Teacher's note". The note is the plain reason from the server, for example "Chosen from your Reading starting check: match headings to paragraphs." Nothing else on the card changes, and it sits in the same groups as other targeted work.
 - **Fresh check (1.28.3).** A check the platform gives after practice reads "Reading · fresh check" and its note, still titled **Why this task**, reads for example "A fresh check after your Reading practice: locate specific detail."
 - **Words.** Never weak, weakness, failing, behind, level, band, a percentage, a taxonomy code or a policy name.
 - **Inside the task.** A chosen task has no single source page, so "View the source evidence" and "Why was this set for me? See the evidence" are not shown; the reason is shown instead. A link to a page that does not exist is never drawn.
@@ -408,10 +408,10 @@ This section applies **only inside the installed iPhone and Android apps** (`isN
 The 3D Blaze, lighting, sound and haptics may appear on: the course map (`/ielts/course`), the IELTS home, course unit pages, vocabulary steps, the streak bar and streak sheet, the habit and unit-complete celebrations, league, growth and journey screens, and the Android home-screen widget. Continuous animation (Blaze idling, flickering, embers) is allowed on these surfaces.
 
 ### 14.1a Website: animated Blaze only
-On the website, the animated 3D Blaze (14.2) may appear on the same 14.1 surfaces, and only there. It is silent (no sound, no vibration, no motion-permission prompt) and adds no other effect from this layer; 12.4 and 13.6 still govern everything else on the website. The model is loaded after the page, from a compressed file of about 1.4 MB that the browser keeps, and only while Blaze is visible; the still Blaze shows until the 3D one is ready. "Auto" keeps him still on low-end devices (browser reports ≤2 GB memory, or, when memory is unknown, ≤2 CPU cores, because browsers report cores unreliably); reduce motion and Effects Off keep him still everywhere; the Effects control (14.5) is shown with Blaze on the website too, without the sounds switch. 14.3 applies unchanged.
+On the website, the animated 3D Blaze (14.2) may appear on the same 14.1 surfaces, and only there. It is silent (no sound, no vibration, no motion-permission prompt) and adds no other effect from this layer; 12.4 and 13.6 still govern everything else on the website. He is drawn after the page and only while Blaze is visible; the still Blaze shows until the 3D one is ready. Since 14.73 there is no model file to download, and the short effects that belong to his moves (14.2) show on the website too, thinned out on Light. "Auto" keeps him still on low-end devices (browser reports ≤2 GB memory, or, when memory is unknown, ≤2 CPU cores, because browsers report cores unreliably); reduce motion and Effects Off keep him still everywhere; the Effects control (14.5) is shown with Blaze on the website too, without the sounds switch. 14.3 applies unchanged.
 
 ### 14.2 Interaction
-In the app, the live Blaze is the animated 3D Blaze character (public/mascot/brains-heist-blaze.glb, made from the owner's Blaze artwork) with eight moves: idle, greet, jump, cheer, dance, clap, laugh and a sad droop (laugh is kept in the file but not used in the app). He greets once when he appears, idles, cheers in celebrations and droops when weak. Blaze reacts to taps (a short move such as jump, cheer, wave or clap with flare, sound and vibration; the sad droop and a yawn when weak) and to tilting the phone. It grows with the streak: spark (0 days), flame (1+), bigger blaze (7+), blue fire (30+), crowned legend (100+). In the evening (from 18:00) when a streak exists and today is not done, Blaze is visibly weak and flickering. A local evening reminder (about 19:00, never at night) may say so.
+In the app, the live Blaze is the 3D Blaze character built in code (`src/components/ielts/blazeModel.js`) from the outline of the owner's Blaze artwork: a smooth body with the glow in the face, a painted face that blinks, and hand-timed moves (idle, greet, jump with a spin, cheer, dance, clap, laugh, a sigh, and a sad droop). Each move has wind-up, overshoot, squash and a held beat, and is answered by short effects (dust, a ring of light, sparks, speed lines, a fire trail in a spin, smoke when he is cold); never four-point sparkle stars. There is no model file to download. He greets once when he appears, idles, cheers in celebrations and droops when weak. Blaze reacts to taps (a short move such as jump, cheer, wave or clap with flare, sound and vibration; the sad droop and a yawn when weak) and to tilting the phone. It grows with the streak: spark (0 days), flame (1+), bigger blaze (7+), blue fire (30+), crowned legend (100+). In the evening (from 18:00) when a streak exists and today is not done, Blaze is visibly weak and flickering. A local evening reminder (about 19:00, never at night) may say so.
 
 ### 14.3 Quiet surfaces — never
 No motivation animation, sound or haptic from this layer during IELTS screeners, diagnostics, mocks, Exam Mode, timed tests, practice tasks, recordings, results or reviews (anything under `/ielts/` other than the 14.1 list, plus `/exam`). Assessment screens keep section 6.5.
@@ -439,6 +439,364 @@ Owner request after a worst-behaviour test of the Speaking practice mock (2026-1
 ### 14.40 Revision record — 1.27.2 (2026-12-10)
 
 Owner question about one student's progress page (2026-12-09), findings confirmed the same day. Section 13.17 student view: mock sections join the Listening and Reading cards, one paper sitting is one column, and the two counters are reworded (Diagnostic Bible 2.8.4 section 15.1A). No new component, colour or layout. Rendered checks at 375, 768 and 1440 px remain to be recorded.
+
+### 14.73 Revision record — 1.43.0 (2027-01-02)
+
+A new 3D Blaze. The owner judged the old one "a very cheap looking 3D": it was a machine-made model with a lumpy surface and its lighting painted into the skin, and that cannot be polished. Blaze is now built in code from the outline of the owner's original artwork (`design/blaze/blaze-source.png`), and moves the way the owner asked: fast, exact and "crazy" like Duolingo's character, with effects that deepen each beat. The owner approved the look, the moves and the effects from stills and films on 2 January 2027.
+
+- **Look.** A smooth flame body (one tall tongue and two small ones at the shoulders), cream glow in the face turning orange towards the edges and tips, a soft shine, painted eyes, blush and mouth that stay sharp at any size, mitten hands with three fingers, short legs. Blue fire from a 30-day streak, as before. He blinks.
+- **Moves.** Poses with exact timings instead of motion capture: wind-up, a snap past the pose and a settle, squash on landing and stretch on take-off, and the top of the flame trailing behind fast moves. Greet, jump (with a full spin), cheer, dance (side-steps, a double spin, a wink), clap (his hands really meet), laugh, and a sigh when he is tired or cold. A tap cycles jump, cheer, greet, dance, clap and laugh.
+- **Effects, on the beat.** Dust and a ring of light on take-off and landing, speed lines under a leap, a fire trail while he spins, ember fountains and a burst on the cheer, sparks at each clap, short strokes beside a waving hand and a laughing head, thin smoke when he is cold, a beat of white heat and a held instant on the biggest impact, and a small camera punch. No four-point sparkle stars.
+- **Room to move.** In the streak sheet and the celebrations he is drawn on a canvas 1.9 times his box, centred on it, so a leap and its sparks spill out around him instead of being cut at the edge; the extra area never takes a tap. In the small Home tile he stays inside the tile, fills it at every streak level and is drawn at the screen's full sharpness.
+- **Settings and rules unchanged.** Effects Off and reduce-motion keep the still Blaze; Light draws him at the lower frame rate with the effects thinned out; quiet surfaces (14.3) are untouched. The website stays silent. In the app the landing and each clap give a short vibration; no new sounds were added.
+- **Weight.** Nothing is downloaded for him any more (the 1.4 MB model file is no longer requested and no longer ships in the IELTS app; it stays on the website for pages already open).
+- **Checked** on the dev site at 390 px, as the app and as the website: the Home tile done, not done and blue; the streak sheet tapped through his moves in the same three states; Effects Off, Light and Full; reduce motion. No page errors.
+- **Not tested:** real phones (frame rate on a low-end phone is unknown), the two celebration screens (same component, not opened here), and the still 2D Blaze, which is unchanged and now looks different from the 3D one.
+
+### 14.72 Revision record — 1.42.11 (2027-01-02)
+
+Stage 4, first step: the Brains Heist IELTS Android app exists as a build (`com.brainsheist.ielts`, launcher name "BH IELTS", owner-confirmed store name "Brains Heist IELTS"). It is the same code as the website, built with `VITE_APP_FLAVOR=ielts`. Nothing changes on the website or in the other two apps.
+
+- **What the app is.** IELTS and nothing else: it opens on the IELTS home (signed out: the warm-up at `/ielts/start`), and an address outside IELTS is never drawn. Section 14 (native app motivation layer) applies in it unchanged.
+- **No way out, and no circle.** The "Brains Heist" back button of school learners is not shown. Anything that still leads out (a school admin being sent to the school workspace, an old link) ends at `/ielts/website`: one quiet page, in the learner's language, that says this part is on brainsheist.com, with Back to IELTS, Open brainsheist.com and Sign out. It never redirects. A teacher's IELTS workspace stays inside `/ielts` and works; its back link leads to the same page.
+- **What ships in it.** The app code, the IELTS lesson and mock-test files, Blaze and his sounds, and four static pages: about 52 MB instead of the main app's 181 MB. No game art folders, school question banks, other courses or marketing pages.
+- **Icon.** A close-up of Blaze from the owner's original artwork, on the IELTS blue with a warm glow (owner's choice, 2 January 2027; a render of the 3D model was rejected as rough). No wording in the icon.
+- **Permissions.** Microphone (Speaking), notifications (streak reminder), billing (Prime). No camera.
+- **Checked in a browser made to behave as the Android app, on the app's own files, at 390 px:** cold starts as an independent learner, a school learner, a teacher, a school admin, signed out, from an old school link and from a finished sign-in; the ways out tapped as a teacher and as an admin; the new page in English, Russian and Arabic. Learner screens on the app build: Home and Course (41 states, English and Arabic), Journey (16, Russian), Assignments (19, Arabic), Targeted (27), exam room (44), mock test (42), Prime, starting checks (52, Arabic), practice (20), feedback (10), interview (12, Russian), old pages (14, Arabic). All clean, and no file was asked for that the app does not ship.
+- **Not tested, and cannot be from here:** the app on a real phone (install, microphone, reminders, widget, back button, Google sign-in return); a Google Play purchase. Whether the Android project compiles is checked by the test-build action.
+- **Still to do before the store:** the Supabase redirect address `brainsheistielts://**` (Google sign-in); the Play Console app, the `ielts_prime` subscription and the billing function's package name (Prime in the app); store listing, screenshots and data-safety form; a test with real students.
+
+### 14.71 Revision record — 1.42.10 (2026-12-31)
+
+Stage 3, moving between IELTS pages. Measured on the built site: every move between two learner pages (Home, Course, Assignments, Targeted, Journey, Account) showed the start-up screen ("Blaze is getting ready…"), then the dark full-screen loader for about 300 ms, and on some pages a white card ("Checking programme access…", "Opening the authorised workspace…"). The pages now replace each other directly, in about 60 to 90 ms.
+
+- **Page code arrives ahead.** Once a learner is inside IELTS, the code of the eleven main pages and of the school route is fetched in idle time, one file at a time. A page whose code is already there is drawn at once, without a loading step. Not on a data-saving or 2G connection. Other IELTS pages (tasks, tests, results) load as before, on demand.
+- **Waiting looks like IELTS.** When a page's code does have to be waited for, the learner sees the light IELTS canvas (`.ielts-page-wait`) and, only after a third of a second, a thin line at the top. The dark game loader no longer appears on learner pages. The same canvas replaces the two white cards on IELTS.
+- **Answers already known are not asked for on a blank screen.** Three checks ran again on every page, each behind its own waiting screen: is someone signed in, may this account use the programme, is this account a school admin. Each still runs on every page, but the page starts from the last answer and the check runs behind it.
+- **What is remembered, and its limits.** Signed in or not (kept true to every sign-in event); "allowed into this programme" (applies to the Cambridge and Writing programme guards too); "this is a learner, not a school admin". A lock or an admin answer from the new check replaces the page at once. An admin is never remembered: an admin always waits for the check. Signing out or signing in as someone else forgets everything. A check that fails behind an open page leaves that page alone; the first check of a visit still shows its error. The server decides what data anyone receives, as before; this changes only what is drawn while the question is being answered again.
+- **Checked on the built site:** moves between the six pages, before and after; signed out at a protected page (the sign-in page, never the course); a school that takes IELTS away while the tab is open (the next guarded page shows for about 60 ms, then the lock; a reload shows only the lock); an account that becomes a school admin while the tab is open (redirected within 0.2 s; after a reload never sees a learner page); a check that fails behind an open page. Eleven school and sign-in visits compared with the old build, all the same. Screen checks at 390 and 1366 px in English, Russian and Arabic: Home and Course (41 states), Journey (16), Assignments (19), Targeted (27); once each: exam room (44), mock test (42), language switch (11), starting checks (52). All clean. One Russian Targeted run stopped waiting for a page while a second check was running on the same machine by mistake; alone it passed twice.
+- **Known and unchanged:** two guarded pages opened one after the other share one programme check (it does not repeat until a page outside the group is opened); this was so before. A short fade for arriving content was tried and removed: the light theme switches all animation off, so it would never have been seen.
+- **Not tested:** real phones and real accounts.
+
+### 14.70 Revision record — 1.42.9 (2026-12-31)
+
+Stage 3, a lighter first visit. Measured on the built site, an IELTS learner opening a Reading task downloaded about 6.8 MB before the page was usable; the same visit is now about 0.6 MB. Nothing a learner sees has changed.
+
+- **The loading picture.** The logo on every loading screen was a 5.2 MB file (`/BRAINS.svg`, six large pictures wrapped in one vector file). Every loader in the site now uses `/BRAINS-loader.webp`: the same picture at 640 px, 69 kB. This helps every visitor, not only IELTS.
+- **The game sounds.** Thirteen sound files (about 880 kB) were downloaded while the first page loaded, for every visitor, including IELTS learners, who never hear them. They are now fetched after the first tap outside IELTS, or the first time a sound is asked for; background music only when it is switched on; none at all when sounds are switched off.
+- **The game and school shell.** It was part of the first script every visitor downloaded. It is now its own file. Outside IELTS its download starts at once, alongside the first script, so school users wait no longer than before; an IELTS learner does not download it. The first script fell from 1,579 kB to 703 kB (434 kB to 208 kB as sent).
+- **Checked:** what each of four IELTS visits and two school visits downloads, before and after; sixteen visits compared between the old and the new build (signed out at the front door, at /login and at IELTS; a student, a teacher, a school admin and an account still in set-up at the front door; a student in IELTS, at an old address and at an unknown address; the dashboard behind the introduction), each showing the same page and the same words.
+- **Left for later:** the first style sheet (650 kB, 105 kB as sent) and the animation library inside the sign-in screen (230 kB) are still downloaded by everyone; the three languages of IELTS wording travel together (218 kB); the teacher portal still fetches its own sounds at once.
+
+### 14.69 Revision record — 1.42.8 (2026-12-31)
+
+Languages, step 5: the language choice is open to every learner (`IELTS_LANGUAGE_CHOICE_OPEN = true`). The owner decided this on 31 December 2026, after the last learner page was translated (14.68).
+
+- **What a learner sees:** a "Language" card on the Account page with English, Русский and العربية. The choice is the same one the main app uses, so it is remembered on the device and applies to both.
+- **What does not change:** test questions, texts, recordings, the learner's own words and the teacher's words stay English; teachers' and the owner's pages stay English.
+- **Known and accepted when it was opened:** nobody who reads Russian has read the Russian wording; the landing and sign-in pages have no Arabic, so Arabic appears only after signing in and choosing it.
+- **To close it again:** set the switch back to `false`. Learners who already chose a language keep it; only the card disappears.
+- **Checked before it was opened:** the Account page with the card in each language at 390 px and 1366 px, and choosing each language from each other one.
+
+### 14.68 Revision record — 1.42.7 (2026-12-31)
+
+Languages, step 4i: the full mock test (`/ielts/mocks/:id`). The screens before each section and the result follow the page language (English, Russian, Arabic). The test screen stays English, by the same rule as the exam room (14.67).
+
+- **Translated:** loading, could not open, the instructions before Listening, Reading and Writing (with the sound check), the notes for a practice attempt, a Writing rewrite and a first Writing sitting, and the whole result: raw scores, indicative band range, Writing waiting, checked by the teacher or marked by the team, the answer review and its messages.
+- **Stays English, marked as English:** the test title, skill names, "Task 1" and "Task 2", criteria, every question, passage and prompt, the learner's answers and essays, the marker's comment, and the whole test screen (timer, saving status, part bar, question numbers, Finish button).
+- **Inside the test, in the page language:** the notice when the recording stops or must be continued, "Offline: answers kept on this device", the notice when a paste is refused, and the question before a section is handed in.
+- **Errors.** A message the service knows is shown in the page language; anything else from the server becomes "Something went wrong. Check your connection and try again." A section that fails to start keeps its instructions on screen with the reason above the Start button, where it used to replace the page.
+- **Three faults fixed on the way.** "Play sound" in the sound check could stay switched off: the recording was made after the first paint and nothing redrew the screen. On a phone, the Finish button, the text-size buttons, the arrows and the question numbers were smaller than a finger (now 44 px). On the marking desk, with Arabic chosen, the page word layer changed words inside the learner's essay; the essays and prompts there are now marked as English.
+- **Checked before approval was asked:** 42 states (5 opening and error states, 8 instruction screens, 16 test-screen states including a recording that fails, review time, low time, a failed save, a refused paste, the three hand-in questions, moving to the next section and a hand-in that fails, 13 result states) in three languages at 390 px and 1366 px, with no findings, and the marking desk with Arabic chosen. On a computer the question numbers stay 30 px wide, as in the real computer test.
+- **This replaces one line of 14.60,** which left the whole mock test, its instructions and its result in English. Only the test screen stays English now.
+- **The last three learner pages, in the same change.**
+  - *The old Listening practice test* (`/ielts/trial-test`, opened from a school's Extra Practice list). Its start and result screens are rebuilt with the current cards and follow the page language; its test screen stays English. The old start screen promised "real IELTS listening audio" and a list of Prime benefits nobody had checked; both are gone. The result keeps one plain link, "See Prime plans", for a learner without Prime.
+  - *The Extra Practice guard*: its three short messages follow the page language.
+  - *The old practice packs* (`/ielts/session/:id`). The table behind them no longer exists, so an old link can only fail. It now shows "This practice pack is no longer available" with a way to the course. The pack screens behind it cannot be reached and are left as they were.
+- **A fault in the app's own query helper, found on that old address and fixed** (`src/lib/simple-react-query.tsx`, used by nine IELTS pages: the four practice players, the two result pages, the review queue, the teacher's review page and the old packs). A page whose first request failed asked again on every redraw, without end: about 2,800 requests in eight seconds on the teacher-checked result page. The helper now asks once for each key, gives a failure two quiet second chances (after 1.5 and 4 seconds), then stops and leaves the error on screen until the page asks again. A page that loads asks once where it asked up to three times.
+- **Checked for these:** 14 more states (the guard's four, the practice test's start, three test screens and three results, the old address loading and failing) in three languages at both widths, with no findings; the four practice players, the saved result pages (19 and 52 states re-run) and their request counts before and after the helper change; a new test file for the helper, which today's helper cannot finish. Not opened in a browser: the review queue and the teacher's review page, which sit behind the school portal.
+- **Nothing learner-facing is left untranslated.** The language choice stays closed until the owner opens it.
+
+### 14.67 Revision record — 1.42.6 (2026-12-30)
+
+Languages, step 4h: the exam room (`/ielts/exam/:id`), where learners take the starting checks and teacher-run exams. Everything around the test follows the page language (English, Russian, Arabic). The test itself stays English.
+
+- **The door.** Every screen before the test opens and after it closes is one card, `IeltsExamDoor`, with one action: opening, could not open, opens in (a countdown) or opens on (a date in words when it is a day or more away), cancelled, paused, closed, not on your list, not open right now, not found, not ready yet, cannot open (with the server's reason code small and in English), ready to start, continue where you stopped, open again, answers are in. The old cards said "Resume token required", "Attempt voided" and showed the server's raw error text; a refused learner could read "You are allowed to start this IELTS exam".
+- **Before you begin.** The start card lists only rules this page really applies: leaving the page, copying and pasting are recorded with the attempt; the recording pauses when the learner leaves, the timer does not; every passage must be opened before submitting; the minimum word count; answers save by themselves. It shows the number of questions (or "One essay"), and the time remaining when the learner returns to a started test.
+- **After submitting.** A short Reading or Listening check now shows the same result body as the saved-result page (`IeltsScreenerEvidence`), not a second, older panel.
+- **The test screen stays English**, marked as English and left to right, like the real test: header, timer, section buttons, saving status, instructions, passages, questions, the recording notes and the submit bar.
+- **Three kinds of message follow the page language even inside the test**, because they are about the learner's device and work, not about the test: connection and saving trouble, trouble with the recording, and the question before submitting with unanswered questions (buttons "Keep answering" and "Submit incomplete work").
+- **Two faults fixed on the way.** Submit was switched off while a save was running. Leaving the last answer starts a save, so a tap on Submit within a few seconds of answering was lost; the button now stays on, and submitting sends every answer itself. The header went on saying "Exam is live" after an exam had closed or an attempt was locked; it now says "Answers locked".
+- **Layout.** The 72 px kept at the top of the exam room for the floating language button is removed: that button is not shown on IELTS pages.
+- **Checked before approval was asked:** 44 states (12 door states, 6 after submitting, 8 start and reopen states, 18 test-screen states including offline, a failed save, a failed recording, a failed submit, the last minutes, a pause, a close, a lock, a cancellation and a removal in the middle of a test) in three languages at 390 px and 1366 px, with no findings.
+- **Not translated yet:** the full mock test (`/ielts/mocks/:id`), the old Prime Listening trial test inside the school's Extra Practice list, and the old guided practice pack (`/ielts/session/:id`), which no page links to. The language choice stays closed.
+
+### 14.66 Revision record — 1.42.5 (2026-12-30)
+
+Languages, step 4g: the learner's view of the Speaking interview page follows the page language (English, Russian, Arabic). The teacher's studio on the same address (choosing a student, recording, the three review steps, bands, sharing) is untouched and stays English, left to right.
+
+- **Translated for a learner:** the page header, the starting screen with its three-part overview, the screen shown while the teacher records, the saved interview while it waits for review, the result (Speaking band, band for each part, band for each criterion), the recordings list, the answer map of a practice mock, the teacher-feedback headings and every message.
+- **Stays English, marked as English:** part names, criterion names and codes, the topic card, the interview questions, transcripts and their notes, the learner's name and everything the teacher wrote. The floating audio player is marked as English as a whole.
+- **Wording for a learner:** the header says "Speaking interview" where the teacher sees "Speaking studio"; the recordings heading says "Listen to your recordings"; the practice-mock note says "you took this practice mock alone" where it used to speak about "the student". The star before teacher headings is removed. The footer no longer says "development snapshot" to a learner.
+- **A fault fixed on the way:** in the result chips, "Checked by" and the teacher's name ran together without a space.
+- **Checked before approval was asked:** 12 states (the starting screen, the same before the questions are approved, Speaking not available, the page failing; a result with every band and with every section open, a result with part bands only, waiting for review with an interruption and a repeat, the screen during recording with the topic card, a practice mock still open, a checked practice mock with its answer map, an interview failing to open) in three languages at 390 px and 1366 px, with no findings; a teacher with Arabic chosen sees the studio in English.
+- **Not translated yet:** the exam room. The language choice stays closed.
+
+### 14.65 Revision record — 1.42.4 (2026-12-30)
+
+Languages, step 4f: the Speaking practice mock follows the page language (English, Russian, Arabic). No layout was redesigned and nothing about how the mock runs was changed.
+
+- **Translated:** the list of mocks, "Before you start", the headings and buttons around the recording agreement, the sound, room and microphone checks, and the test screens (listening, preparing, recording, waiting for connection, saving, done, the last step not finished) with every message.
+- **Stays English, marked as English:** the examiner's recorded voice, the cue card, the part name, the mock title, the sentence to say in the microphone check, and the two agreement texts about the recording and the voice. Those two texts come from the server with a version number and are recorded with the learner's answer, so they are not reworded here; translating them is a separate decision.
+- **Arabic:** the clock keeps its digits left to right and sits on the reading side; arrows that mean "go" are mirrored.
+- **Stays English by decision:** the monthly report view, which is a document shared from the teacher's desk.
+- **Checked before approval was asked:** 16 states (the list with each status, no mocks, before you start, the recording agreement, the extra question, sound check, room check before and after listening, microphone check passed, preparing with the cue card, listening, answering a question, the long turn, done, saving, failing to open) in three languages at 390 px and 1366 px, with no findings. The microphone and the examiner's audio were stood in for by generated sound; a real microphone was not used.
+- **Not translated yet:** the Speaking interview page and the exam room. The language choice stays closed.
+
+### 14.64 Revision record — 1.42.3 (2026-12-30)
+
+Languages, step 4e: Targeted follows the page language (English, Russian, Arabic) for a learner. The teacher's view of the same task (answer key, source evidence, the feedback form) is untouched and stays English, left to right.
+
+- **The list.** Groups, status chips, task kind, due dates by whole calendar days in the page language (the same rule as Home), actions, the locked-tasks card and the empty state. Task titles, material codes, the "Variant of" label and the reason on a card stay English and are marked as English.
+- **A task, step by step.** Step names, step count, titles, the plan list, buttons, hints, the check screen and every saving message. The goal, instructions, reason, lesson, passage, questions, options, answers and explanations stay English, marked as English; on an Arabic page English paragraphs align to the left.
+- **The result.** Score, the three encouragement lines (their emoji removed), "Correct" / "Review this answer", accepted answers and the fold-outs. Teacher feedback: the six criterion names and four section names are translated, the teacher's words are not.
+- **The practice recorder.** The recorder on a Speaking task follows the page language, including every microphone and interruption message. The same recorder on the teacher-led interview page stays English.
+- **Two faults fixed on the way.** On a Speaking task the "Check microphone" button was dark blue text on a blue button and could not be read; it is now an outlined button. Explanations under "Why" keep their small label and show the text as plain lines.
+- **Checked before approval was asked:** 27 states (the list folded and open, no tasks, locked tasks, the list failing; a Reading task at start, lesson, passage, question, a picked answer with both fold-outs open, and the check screen; a Listening task at start, listen and question; a task chosen by Brains Heist; a Writing task at task, response and check; a Speaking task before recording, with a saved interrupted clip, and at check; results for Reading, Listening, with teacher feedback, a perfect score with feedback; a closed task; a task failing to load) in three languages at 390 px and 1366 px, with no findings; a teacher with Arabic chosen sees the task in English.
+- **Not translated yet:** the Speaking interview page, the Speaking practice mock, the monthly report view and the exam room. The language choice stays closed.
+
+### 14.63 Revision record — 1.42.2 (2026-12-30)
+
+Languages, step 4d: Assignments and the teacher-checked result page follow the page language (English, Russian, Arabic). No layout was redesigned.
+
+- **Assignments.** Header, groups, set status, due date in the page language, counts as "label: number", task status, every action and every message. The set title, the teacher's description, task titles and material codes stay English and are marked as English. A set that is open shows the teacher's description in full; it is shortened to two lines only while the set is folded.
+- **Teacher-checked result (Writing and Speaking).** Band labels, chips, section titles and the four feedback headings are translated; criterion names and their short codes, the essay, the transcript, quotes, corrections, notes and everything the teacher wrote stay English and are marked as English. The page frame is full width on phones. A result that fails to open says so in the page language instead of showing a server message. The fine print about AI highlights is shown once, not twice.
+- **Transcript and essay highlight panels.** Their labels follow the page language for a learner and stay English for a teacher (the panel is told its audience). Inside the practice feedback card the panels were wrapped as English as a whole; that wrapper is removed so the labels follow the language and only the material is marked as English.
+- **Work cards.** A label ending in an arrow gets a drawn arrow that is mirrored on an Arabic page. A teacher's note inside a card is marked as English.
+- **Speaking practice mock group** on Assignments: translated.
+- **Checked before approval was asked:** 19 states (Assignments folded, every group open, a set with all four skills in mixed states, a closed set, a new set, an empty set, a finished set, the mock group, a set opened from Home, details failing to load, no sets, the list failing to load; results for Writing with highlights and an open note, Writing without AI feedback, Speaking with transcript and a pronunciation word, Speaking without, a review still in progress, a result failing to load) in three languages at 390 px and 1366 px, with no findings; the practice feedback card was swept again in Russian and Arabic.
+- **Not translated yet:** Targeted, the Speaking interview page, the Speaking practice mock, the monthly report view and the exam room. The language choice stays closed.
+
+### 14.62 Revision record — 1.42.1 (2026-12-30)
+
+Languages, step 4c: the pages around the starting checks follow the page language (English, Russian, Arabic). Wording about evidence, bands and repeats is unchanged in English and carried over sentence by sentence; "screener" stays the English word.
+
+- **Start page of a check** (Reading, Listening, Writing; every status: ready, in progress, done, time ended, scheduled, paused, not available, failed to load). The page background is the light IELTS canvas instead of a dark frame, and "Return to IELTS home" is a quiet outlined button so the page has one main action.
+- **Saved check result.** A learner reads it in the page language; a teacher, school admin or the owner always reads it in English. The page waits until it knows who is looking before it shows text. The sentences the server sends (next step, cautions) are translated from a fixed list.
+- **Essay feedback page (learner's view).** Header, status, starting band card, criteria labels, the rewrite panel. The teacher's comments, the criteria names, quotes from the essay, the task and the essay stay English and are marked as English. The star before teacher notes is removed. The teacher's review desk on the same address is untouched and stays English; the learner's view switches the word-by-word page layer off for itself. An essay that fails to open shows a neutral header, because the page cannot know yet whose view it is.
+- **Practice result (Reading and Listening marks).** Rebuilt in the layout of the saved check result. The tile "Answered / Total", which always repeated the total, is gone; the page shows correct answers and the number to look at again. The percentage is a whole number.
+- **Guest start page.** Arabic added beside Russian and English. Arabic shows only where it was chosen (the landing choice or the app language), never from the browser language alone, because the landing page and sign-in are not in Arabic yet. Inside the English lesson the labels "Example" and "Tips" stay English on an Arabic page.
+- **Stays English by rule:** the growth report (owner only) and every staff view.
+- **Checked before approval was asked:** 52 states (24 start-page states, 6 saved results including no answers with conditions to review, unknown coverage, missing and failed, 7 essay-feedback states including waiting, no essay, a repeat with a saved rewrite, failed and not found, 5 practice results, 10 guest states from the first question to "save your progress" including a wrong answer and a lesson that fails to load) in three languages at 390 px and 1366 px, with no findings; a teacher with Arabic chosen sees the saved result in English, left to right.
+- **Not translated yet:** the Speaking interview page, Assignments, Targeted, review results, the Speaking practice mock, the monthly report view and the exam room. The language choice stays closed.
+
+### 14.61 Revision record — 1.42.0 (2026-12-30)
+
+Languages, step 4b: Journey follows the page language (English, Russian, Arabic), and its layout is brought in line with the Home approved in 14.58 and 14.59 (owner: "Go ahead accurately and creatively", 2026-12-30). What Journey says about evidence, bands and repeats (Diagnostic Bible) is unchanged; the governed words "screener", "Screener result saved" and "This screener covers one Task 2 essay." are kept in English and carried into both translations sentence by sentence.
+
+- **Header.** The dark hero that repeated the page title is replaced by a light card: the sentence about the starting point, then one line with the count of checks done, a bar per check and the count of teacher reviews shared. The learner's name is no longer put in front of the sentence.
+- **Next step.** The same card as Home: blue outline, one title, one sentence, one full-width button. The step itself is still chosen by the rule in Diagnostic Bible 15B.1; each step now carries its sentence as a catalogue key, so Journey, Home and Assignments cannot drift apart in wording.
+- **All your work.** One card of rows. The whole row opens the work; on phones the row shows a chevron and the action name is kept for screen readers, on wide screens the action name is shown next to the chevron. Counts read as "label: number" ("Not started: 2").
+- **Folding sections** (teacher feedback, learning trail, the band explanation): one header line with the count on the far side and a drawn chevron; the eyebrow shows only when the section is open. The star mark before the teacher's name is removed.
+- **Learning trail.** Each record is one row that opens it, with the same chevron rule as "All your work".
+- **Starting checks.** Card notes are no longer cut after two lines: a sentence about the learner's record is never shortened with an ellipsis.
+- **Target score.** For self-paced Prime learners the small typed-number dialog is replaced by the sheet already used for the test plan: nine score buttons from 5.0 to 9.0, Save, Close. A score cannot be typed wrongly, so the validation messages are gone; a failed save says "Could not save. Please try again."
+- **What stays English:** skill names, the teacher's name and every word the teacher wrote (comments, next practice step, observations, conditions note, learning plan, report), task and mock titles, and the monthly report view. They are marked as English and read left to right; on an Arabic page English headings align to the right edge and English paragraphs to the left.
+- **Arabic.** Counts written as "4 / 4" are held left to right. The dates of reports follow the page language.
+- **Checked before approval was asked:** 16 states (school learner: every check done with reviews, the same with every section open, the learning plan open, nothing done, nothing done with no plan, a mix of in progress / time ended / no answers saved, waiting for review with paused and scheduled checks, the page failing to load, the starting-point summary failing; self-paced: no check, one check, all checks; Prime: all checks, the target sheet, the target sheet with a score picked) in English, Russian and Arabic at 390 px and 1366 px: no sideways scroll, nothing off-screen, no target under 40 px, no cut text, direction and language attributes right, nothing left in English but what is listed above.
+- **Not translated yet:** the start page for guests, the pages of the starting checks and their results, the growth page, Assignments, Targeted, review results, the Speaking practice mock, the monthly report view and the exam room. The language choice stays closed.
+
+### 14.60 Revision record — 1.41.1 (2026-12-30)
+
+Languages, step 4a: four more learner pages follow the page language (English, Russian, Arabic). No layout was redesigned.
+
+- **Pages:** the course unit (lesson cards, practice list, the cleared screen, the locked screen, the Prime offer after the free unit), the vocabulary step (before and after marking), the weekly league (with last week's result) and the list of mock tests.
+- **What stays English:** everything that is course or test material, marked as English: lesson text, examples, tips, task and step titles, instructions, passages, questions, options, accepted answers and explanations. Skill names stay English. The mock test itself (the timed screens and its result) is not translated: it copies the computer-delivered test, which is in English.
+- **Small changes made on the way:** the league shows places 1 to 3 as numbers, not medal emoji; arrows that mean "go" are mirrored in Arabic; the back links under a unit are 44 px targets; "stop" and "route" wording on the unit page now says "unit" and "course", matching the Course page since 1.40.0; service error text is replaced by a translated sentence.
+- **Checked before approval was asked:** 20 states of the four pages (each kind of lesson card, practice, cleared, cleared free with the Prime offer, locked by order, locked by plan, a vocabulary lesson in progress and cleared, a step before answering, with an answer picked and after marking, the league board, last week's result and the not-yet-joined league, a full and an empty mock list) in three languages at 390 px and 1366 px, with the automatic screen checks of 14.58. The check now ignores items inside a strip that is meant to scroll sideways (the league ladder).
+- **Not translated yet:** Journey, the start page for guests, the starting checks and their results, the growth page, Assignments, Targeted, review results, the Speaking practice mock and the exam room. The language choice stays closed.
+
+### 14.59 Revision record — 1.41.0 (2026-12-30)
+
+The school learner's Home, rebuilt and translated to match the Home approved in 14.58 (owner: "Go ahead", 2026-12-30). The way the next step is chosen (Diagnostic Bible 15B.1) is unchanged.
+
+- **Order.** The same streak card as the other Home (Blaze, greeting, the streak, what today still needs, today's XP and the week; it opens the streak sheet; the owner asked for the full card in place of a one-line row, 2026-12-30), then one next-step card, then up to three short lists (Feedback to read, Pick up where you left off, New from your teacher), then the note about tasks that wait for the starting checks, the starting checks, the learner's own course, the test date if set, and the count of work the teacher is checking.
+- **The next-step card** names the step in words after "Your next step", shows a due chip when the work has a date (red when it is late), and has one button. The step shown in the card is not repeated in the lists; "More below: N" says how much else there is. When the step is a targeted task, its reason stays under "Why this task" (a task Brains Heist chose, or a fresh check) or "Teacher's note".
+- **Lists are rows, not cards.** Each row is one tap: a skill mark, the title, and one line with the kind of work and the due date. The three counters (New, Feedback, In progress), the summary sentence, the date line, the large course card and the separate "All caught up" block are gone: the next-step card says "You are up to date" or "Work your teacher is checking: N" itself.
+- **Due dates count whole calendar days** on the learner's device: work due yesterday evening reads "Was due" this morning, not "Due today".
+- **Language.** The page follows the page language (English, Russian, Arabic). Task, assignment and unit titles and the reason for a task are material or a teacher's words and stay English, marked as English. Other student pages that show the next step (Journey, Assignments) are not translated yet and keep the English step.
+- **Checked before approval was asked:** eleven states (the pilot account's own data; many pieces of work with dates, one late; a brand-new learner; tasks waiting for the checks; course as the next step; everything done; only work being checked; only feedback; a new assignment; a Speaking practice mock; the work list failing to load), plus the streak sheet and the plan sheet, in English, Russian and Arabic at 390 px and 1366 px, with the same automatic screen checks as 14.58.
+- **Not checked:** a real phone and a real school account; Russian and Arabic wording has been read by nobody but the author.
+
+### 14.58 Revision record — 1.40.0 (2026-12-30)
+
+Stage 3 start: Home and Course rebuilt and translated together. The owner saw five phone screens on a design canvas and approved the Home direction and, for Course, the route list ("Ok as recommended C", 2026-12-30).
+
+- **Home for learners without a school IELTS teacher is one page for free, Prime and ended plans.** In order: the streak card (Blaze, the streak, what today still needs, the week), a mock test or Speaking practice mock that is already started or newly given (Diagnostic Bible 15B.1: continue your work), one "next step" card with one button (the current course unit; the way to Prime when the next unit is locked; the course when all units are done), three doors (results and feedback, starting checks, mock test), the test date, skill practice for Prime learners, and one IELTS Prime row. The course map is no longer repeated on Home. The four older Home layouts for these learners (before the first check, after it, Prime, ended plan) are retired; the school learner's Home is unchanged in this version and is next.
+- **Course is a route list (amends 13.6).** A short header (title, streak chip, progress bar with "Units done: N of M", the test date, the two paths), then four chapters that fold. The chapter holding the current unit opens by itself with that unit unfolded: its steps as chips and one button. Any unit can be unfolded in place; a locked unit says what opens it. The winding map, the hero that repeated the course title, the unit sheet and the "You are here" badge that covered the "Free" chip are gone. The page is about two screens instead of five.
+- **The streak** is a chip in the Course header and a card on Home; both open the same sheet. A streak of nought reads "No streak yet". The week strip shows short weekday names in the page language.
+- **No emoji** on Home, Course, the streak sheet's week strip, the test-date strip, the league card and the mock card: icons are drawn. Arrows that mean "go" are mirrored in Arabic.
+- **Language.** Home, Course, the streak sheet, the celebration, the test plan sheet, the seat request, the league card, the mock card and the Speaking practice mock card follow the page language (English, Russian, Arabic). Unit and task titles, lesson subtitles and skill names are course material and stay English, marked as English and right-aligned on Arabic pages. Badge names and details, chapter names, daily goals and XP rules arrive in English and are translated from the catalogue. Counts are written as "label: number".
+- **Checked before approval was asked:** 27 states of Home and Course (new learner, free, at the Prime wall, Prime at unit 1, Prime mid-course, all done, test in the past; vocabulary path; a locked unit of each kind; folded and unfolded chapters; the streak sheet with and without a streak; the plan sheet; the first-visit welcome; the celebration) in English, Russian and Arabic at 390 px and 1366 px: no sideways scroll, nothing off-screen, no cut text, no overlap, no touch target under 40 px, right direction, nothing left untranslated.
+- **Not checked:** a real phone, real accounts and real course data; Russian and Arabic wording has been read by nobody but the author.
+
+### 14.57 Revision record — 1.39.1 (2026-12-30)
+
+A fault reported by the owner with two phone screenshots (05:48 and 05:49 Asia/Bishkek), with Arabic chosen: on the English Home and Assignments pages the tab marker sat on the wrong tab (Journey while on Home), the "Brains Heist" arrow pointed right, and the date was written in Arabic.
+
+- **Cause.** The Arabic layout rules of 1.37.0 to 1.39.0 were written as `[dir="rtl"] …`. The app's outer layer is `dir="rtl"` whenever Arabic is chosen, also around IELTS pages that are still English, so those rules mirrored parts of English pages. The checks of 1.37.0 looked at the page direction and for Arabic words, not at the picture.
+- **Fix.** Every such rule is tied to a translated page (`[data-ielts-language="ar"] …`); a test refuses `[dir="rtl"]` in IELTS style files. Dates written with the shared date helper are English on IELTS learner pages; translated pages format their own dates.
+- **New check, from now on:** untranslated learner pages are compared pixel by pixel between English, Arabic and Russian. Home, Assignments, Targeted, Course, a unit, Mocks, Journey and League were identical in all three after the fix.
+
+### 14.56 Revision record — 1.39.0 (2026-12-30)
+
+Stage 2, the feedback card, under the owner's approval of the order ("امشي بالمقترح", 2026-12-30): the feedback card first, then Home and Course rebuilt and translated together, then the remaining learner pages, and only then the language choice opens.
+
+- **The learner's feedback card follows the page language** (English, Russian, Arabic): its title and labels, the working and "get feedback" states, the estimated band, the criterion estimates, the small print and the messages of the feedback service. The governed labels are translated under Diagnostic Bible 2.11.1.
+- **The feedback itself stays English and reads left to right**: comments, quotes from the learner's work, actions, the next step, the transcript, the essay with highlights and corrections, and the names of the IELTS criteria.
+- **The teacher's card stays English** on every page.
+- **No emoji** on the card: the microphone, pen and compass are drawn icons.
+- **Checked** in three languages at 390 and 1366 px for Writing and Speaking: no feedback yet, feedback that could not be prepared, feedback ready for a self-paced learner, ready and waiting for the teacher, and ready and checked by the teacher.
+- **Not tested**: feedback on a real essay or recording; a real phone.
+
+### 14.55 Revision record — 1.38.0 (2026-12-30)
+
+Interface languages, step 2 of 3, under the owner's go-ahead ("اوك", 2026-12-30) and the rules of 1.37.0.
+
+- **Translated in this step**: Reading (task and result), Listening (task and result), Writing (task and the page after hand-in), Speaking (task and the page after hand-in), their loading, "not available" and Prime-only screens, the skills summary of a set and the school-assignment status block.
+- **Test material stays English and reads left to right inside an Arabic page** (`ENGLISH_CONTENT`): the passage, questions, answer options, typed answers, cue card, task prompts and scope lines, charts, sample answers, the learner's own essay, skill names and tips. "True · False · Not given" and "You should say:" are the words of the test and stay English.
+- **Counts need no plural forms.** Sentences with a number are written as a label and a number ("Верно: 3. Нужно разобрать: 3.", "أخطاؤك: 3"), so they are right for every number in Russian and Arabic. In English "You have 2 unanswered question(s)." became "Unanswered questions: 2."
+- **Clocks, scores and word counts keep Western digits and left-to-right order** in every language.
+- **The feedback card stays English in this step**, marked as English content: the feedback is about the learner's English, and the card is rebuilt and translated as the next stage 2 item.
+- `IeltsLocaleContext` is the light module components read the language from; pages are wrapped with `withIeltsLocale` from `IeltsLocale`.
+- The language choice stays closed (1.37.0) until Home and Course are translated (step 3).
+- **Checked** in English, Russian and Arabic, at 390 and 1366 px, on every task learners can reach: 11 Reading, 6 Listening, 11 Writing (through hand-in), 13 Speaking (with a test microphone through recording and hand-in), with automatic checks for sideways scroll, cut text, small targets, page direction and any sentence left in English outside test material.
+- **Not tested**: a real phone, real audio, a real microphone; the wording has not been read by a second person.
+
+### 14.54 Revision record — 1.37.0 (2026-12-30)
+
+Stage 2, interface languages, step 1 of 3, under the owner's instructions ("Russian / English switch", then "Can we add Arabic too?" and "Go ahead and be very careful", 2026-12-30).
+
+- **Three interface languages: English, Russian, Arabic.** IELTS pages are translated sentence by sentence from one catalogue (`src/i18n/ielts/messages.ts`), keyed by the English sentence, which is also the fallback. A page is translated only when it is wrapped in `withIeltsLocale`; it then carries `lang` and `dir` itself. Arabic pages run right to left.
+- **Test material is never translated**: passages, questions, prompts, audio, and feedback on the learner's English stay in English.
+- **No word-by-word translation on learner pages.** Before this, a learner who had chosen Russian or Arabic in the main app saw IELTS pages with single words swapped inside English sentences, laid out right to left in Arabic, with no way to switch back inside IELTS. Every learner route under `/ielts` is now marked English, left to right, and closed to the general page layer; only a translated page changes that. Staff routes (programme, admin, reviews, exam management, marking, studios) keep the school portal's translation.
+- **Translated in this step**: the student shell, Account, the page shown after deleting an account, the effects setting, and Prime in all its states.
+- **Values inside Arabic text stay in one piece.** Prices, numbers, e-mail addresses and names are wrapped in direction isolates, so "$34.50" is not shown as "34.50$" and "IELTS Prime · 3 months" is not split. Dates and numbers use Western digits in every language.
+- **One price everywhere: US dollars, by card (owner decision, 2026-12-30: "cancel treating Kyrgyzstan separately; everything in dollars").** Payment by local transfer (MBank, O!Dengi, Elsom) is removed from the Prime page; it had been shown to every learner in every country and had never been used. The landing page shows the same dollar prices in Russian and English, with no som prices, no transfer wording and no struck-through price. The reminder e-mails quote $14.50 a month and card payment only. The owner's transfer tools and the database tables stay in place, unused.
+- **The language choice is closed** (`IELTS_LANGUAGE_CHOICE_OPEN = false`) until the practice pages (step 2) and Home and Course (step 3) are translated. Until then translated pages follow the language already chosen in the main app, and the owner can open the choice on one device with `/ielts/account?languages=1`.
+- **After deleting an account** the learner now lands on `/ielts/account/deleted`, a page that needs no sign-in. Before, deleting signed the learner out and the sign-in screen replaced the confirmation before it could be read.
+- **Checked** in English, Russian and Arabic, at 390 and 1366 px: 13 Prime states and 11 Account states each, with automatic checks for sideways scroll, cut text, small targets, the page direction, and any sentence left in English on a translated page. Other learner pages (Home, Course, a unit, Reading, Listening, Writing, Speaking, Mocks) were opened with Arabic chosen: English, left to right, no Arabic words.
+- **Not tested**: a real phone; Arabic and Russian wording has not been read by a second person.
+
+### 14.53 Revision record — 1.36.0 (2026-12-29)
+
+Stage 2, the Prime page, under the owner's go-ahead ("Go ahead", 2026-12-29), the owner's earlier decisions (plain prices, no discount; exact unlock list) and the every-case rule of 1.34.1.
+
+- **The Prime page is rebuilt in the student shell** (`IeltsPrime.tsx`, `ielts-prime.css`, prefix `ipr-`; the local-transfer block uses `ipl-`). No inline styles and no emoji remain on the page or in the local-transfer block. Payment logic (card checkout, Google Play, restore, local transfer, the iPhone rule) is unchanged.
+- **One choice, one button.** The three plans are one radio group; the 3-month plan is chosen at the start (or the plan in the link). One button carries the action and the price of the chosen plan ("Pay by card · $34.50"). On a phone it stays at the bottom of the screen; while the local-transfer form is open it returns to the page, so it never covers the form.
+- **Plain prices.** Each plan shows what is charged and how often. Plans longer than a month also show the same price as one month's worth ($34.50 over 3 months is $11.50 a month; $99.50 over 12 is $8.29), which is arithmetic, not a discount. Google Play prices come from the store and show no per-month figure.
+- **The pass.** What Prime opens is one dark card with a gold edge, with the exact four items of 1.31.0 and nothing more.
+- **Honest states.** The page waits for the account before showing prices. A learner with a school seat is told the school gives full access and there is nothing to pay (before, they were told their checkout was successful). After a payment the page says it is activating and checks by itself; once active it says what is open, with the way to manage or cancel. The line under the button says what is charged, how often, and how to cancel.
+- **Checked in every state** at 390 and 1366 px: signed out; free; free without local transfer; transfer form open; transfer being checked; transfer not found; yearly chosen; card checkout failing; payment received; Prime by card; Prime without a subscription record; school seat; Android app free and Prime; iPhone app free and Prime.
+- The local-transfer example name is now "Имя и фамилия".
+- **Not tested**: a real card payment, a real Google Play purchase, a real phone.
+
+### 14.52 Revision record — 1.35.0 (2026-12-29)
+
+Stage 2, fourth page, under the owner's go-ahead ("Ok", 2026-12-29) and the every-task rule of 1.34.1.
+
+- **Speaking practice is rebuilt in the Reading look** (`IeltsSpeakingTask`, `ielts-speaking.css`). No inline styles and no emoji remain on the page.
+- **Cue card and dock.** The task is a paper card that scrolls: the prompt, "You should say", then the questions (for Part 2 only after the long turn, as before). One navy dock at the bottom carries the whole recording: a gold microphone button; the preparation countdown; the live recording (the dock turns dark red, with a blinking dot, a large timer, a line with a marker at the minimum, and Stop); then listen back, Re-record and Submit.
+- **No one-tap loss.** Re-record needs a second tap within four seconds.
+- **The microphone.** A refused or missing microphone shows a message in the dock with how to allow it, in place of a browser alert that froze the page. A second tap on Start while the permission question is open does nothing.
+- **One length rule for every task (owner instruction, 2026-12-29: "evaluate what's best for the app and the students and make it generalized for all tasks").** `speakingPracticeLimits(part)` is the only source, for reviewed and unreviewed tasks alike:
+
+  | Part | At least | Stops at | Why |
+  |---|---|---|---|
+  | 1 | 1:00 | 3:00 | A main question and follow-ups, 2 or 3 sentences each |
+  | 2 | 1:00 | 2:00 | The long turn: IELTS asks for one to two minutes and stops the candidate at two |
+  | 3 | 2:00 | 5:00 | A discussion with longer answers to several questions |
+
+  Before this, four reviewed tasks accepted a one-second recording (too short for the feedback service, which needs 15 seconds, so the learner handed in and got nothing back), Part 2 demanded 2:00 (the exam's maximum, so a good 1:30 answer could not be handed in), and every task recorded for up to 10:00. The hand-in button names the task's real minimum (it always said 2:00) and says "to hand in" outside assignments.
+- **The limit really stops the recording.** The stop at the limit was called from an older render in which the page did not yet know it was recording, so nothing happened: the clock froze at the limit while the microphone kept recording. The stop now asks the recorder itself. The preparation countdown and the recording clock no longer start or stop anything from inside a state update, so the recording starts exactly once when preparation ends (in development it started twice and the clock ran at double speed).
+- **After hand-in**: the shared tick header with one next step, teacher feedback notice, the practice feedback card, and the recording's length.
+- **Unchanged**: how recording, preparation, upload, assignment completion and feedback work.
+- **Class names.** The new pages' classes no longer share any name with older style files: result `rdr-`, Writing `wrp-`, Speaking `spk-` (they were `rr-`, `wr-`, `sp-`, which the teacher review result, the Writing review and the Speaking pilot already used, so each could restyle the other inside one visit). `tests/ieltsPracticeClassNames.test.mjs` keeps it so.
+- **Acceptance.** `tests/ieltsSpeakingRedesignDom.test.mjs`. All 13 reachable Speaking tasks opened at 390 and 1366 px with a test microphone: start, preparation (one full 60-second countdown to automatic recording), record, stop, listen back, the two-tap Re-record, one hand-in, and a refused microphone. All Reading (11), Listening (6) and Writing (11) tasks re-run after the rename. Not checked: a real microphone on a phone, and feedback on a real recording.
+
+### 14.51 Revision record — 1.34.1 (2026-12-29)
+
+Owner instruction (2026-12-29): do not leave variants unchecked. Every Reading set, Listening set and Writing task a learner can reach (11, 6 and 11) was opened on the new pages at 390 and 1366 px, each question answered and each result opened, with an automatic check of every screen for sideways scrolling, off-screen parts, cut text and small touch targets. Three small corrections came out of it:
+
+- The Reading sheet handle is 44 px tall (was 34).
+- A long Writing task fades out at the bottom of its card, so it visibly continues, and the card may take half the screen.
+- The proof finder reads explanations that quote two places joined by "..." and uses the first part it finds.
+
+**Rule from now on:** a rebuilt page is checked against every reachable task of its skill, at both widths, before it is offered for approval.
+
+### 14.50 Revision record — 1.34.0 (2026-12-29)
+
+Stage 2, third page, under the owner's go-ahead ("OK go ahead", 2026-12-29).
+
+- **Writing practice is rebuilt in the Reading look** (`IeltsWritingTask`, `IeltsWritingDone`, `ielts-writing.css`). No inline styles and no emoji remain on the page.
+- **The task folds; the page is the paper.** On a phone the task sits in a blue card that folds to one line so the essay has the screen; it stays in the page for the exam guard. "Before you write" holds the four tips. From 900 px the task and the paper sit side by side and nothing folds.
+- **Words, time and hand-in stay in view.** The top bar shows the time spent. The bottom bar shows the word count against the task minimum with a line that turns from orange to green when the minimum is reached, and the Hand in button. Under 50 words the button is off and says why.
+- **No one-tap delete.** "Clear" is replaced by "Start again", which needs a second tap within four seconds.
+- **After hand-in**: a navy header with a tick, what happened, and one gold next step; then teacher feedback (when it exists), the practice feedback card, the word and time figures, the learner's own response (folded) and the sample answer.
+- **Task 1 figures.** A drawn chart (with its table of exact values) sits in the task card, which is taller when there is a figure and says "Show the chart" when folded. Older prompts that carry their table and bars as typed characters keep fixed-width type and scroll sideways, so the columns stay aligned.
+- **Every Task 1 is Task 1.** "Task 1 Academic" and "Task 1 General" were shown as Task 2 with a 250-word minimum; they now show Task 1, 150 words (or the reviewed task's own minimum), "report" or "letter", and tips that fit a letter.
+- **Unchanged**: the exam guard, the 50-word floor, the assignment completion rules, when feedback starts, and every governed sentence.
+- **Acceptance.** `tests/ieltsWritingRedesignDom.test.mjs`. Rendered checks: sample data at 390 and 1366 px. Not yet checked with a phone keyboard open.
+
+### 14.49 Revision record — 1.33.0 (2026-12-29)
+
+Stage 2, second page, under the owner's approval of 1.32.0's look ("ok", 2026-12-29).
+
+- **Listening practice is rebuilt in the Reading look** (`IeltsListeningTask`, `ielts-listening.css`, on top of `ielts-reading.css`). No inline styles and no emoji remain on the page.
+- **The player is pinned.** A navy bar under the top bar holds one round gold button, the time, a progress line and the status line. Its words, and whether the button can be pressed, still come only from the single-play rules (`listeningPlayerPresentation`): heard once, no seeking, resume only after an interruption. Before play the button pulses gently; while playing it shows four moving bars; at the end a tick.
+- **Questions scroll under it** as cards with a numbered badge that turns blue once answered. The top bar shows the count of answers; sections are pills.
+- **Hand in stays at the bottom** and says how many are answered. Blanks are named before hand-in for every learner. Loading shows the page's shape.
+- **Result** is the Reading result without a passage: score ring, one next step, each mistake with the right answer and the explanation when there is one. "Show me why" appears only when there is something to show.
+- **Acceptance.** `tests/ieltsListeningRedesignDom.test.mjs`. Rendered checks: sample data at 390 and 1366 px. Not yet checked with real audio on a phone.
+
+### 14.48 Revision record — 1.32.0 (2026-12-29)
+
+Owner approval (2026-12-29) of three design directions for Reading on a phone ("all are necessary"): evidence hunt, question lens, result that teaches. Stage 2, first page.
+
+- **Reading practice is rebuilt in one shared look** (`IeltsReadingTask`, `IeltsReadingResult`, `ielts-reading.css`): warm paper ground, navy ink, serif passage, the product's sans for everything else. No inline styles and no emoji remain on the page.
+- **The passage stays; the question rides on a sheet.** On a phone the question, its answers and the Back / Next buttons sit on a sheet at the bottom. A handle folds it to one line so the whole passage can be read, and it opens again on the next question. From 900 px the passage and the question sit side by side and nothing folds.
+- **Prove it.** Every sentence of the passage can be tapped (or chosen with Enter or Space) to mark it as the proof for the current question; it turns highlighter yellow. Marking is optional, never blocks Next or Hand in, is kept on the page only, and is never sent or scored.
+- **Progress** is a row of segments, one per question: blue when answered, orange and taller for the current one; each is a button to that question. An "Aa" button cycles three passage text sizes and remembers the choice on the device.
+- **Hand in.** Blanks are named before hand-in for every learner, with "There is no penalty for a guess in IELTS" for unassigned practice. While answers are marked the button shows a moving band and "Marking your answers…". Loading shows the page's own shape in grey, not a logo.
+- **Result.** A navy header holds a gold ring with the raw score, a one-line headline ("4 right. 2 to look at."), the governed line that it is not a readiness band, and one gold button to the next step. Below: a strip of green and orange segments, then one card per mistake with the learner's answer, the right answer, the proving sentence from the passage in highlighter yellow, whether the learner had marked that sentence, and where it is. The first mistake is open; the others open with "Show me why". Right answers are folded. Assigned work still shows no answers here. The canned "Personalized Improvement Plan" and the three notices are removed.
+- **Proof sentences are found, not authored.** They are matched from the explanation the database returns after hand-in. Where an explanation quotes nothing from the passage (Not Given, main-idea questions), no sentence is claimed.
+- **Motion** is limited to what the learner touches (option, proof highlight, segment, sheet, ring) and is off under "reduce motion".
+- **Acceptance.** `tests/ieltsReadingRedesignDom.test.mjs`, `tests/ieltsReadingEvidence.test.ts`. Rendered checks: sample data at 390 and 1366 px.
+
+### 14.47 Revision record — 1.31.0 (2026-12-29)
+
+Owner approval (2026-12-29) after the full product review (stage 1: trust and basics).
+
+- **Account page (`/ielts/account`).** Reached from a person button in the top bar of every tabbed student page. It shows the plan (school, Prime with its renewal date and a manage link, or Free with one button to the Prime plans), the Effects and sound control, help by email, Sign out, and Delete my account. Deleting asks the learner to type DELETE. A school account and a running subscription are refused with a plain reason; an account that cannot be removed at once becomes a recorded request and the learner is told "within 7 days".
+- **Unfinished answers are kept.** Reading, Listening and Writing practice save the learner's answers on the device as they work and give them back after a refresh, with one green line saying so. The saved copy is removed on hand-in, on sign-out and after seven days. Exam mode and the starting checks keep their own server-side saving.
+- **Prime page.** No crossed-out prices and no "launch discount". Buttons say "Pay by card" (web) or "Subscribe with Google Play" (Android app); the word Paddle is not shown to learners. "What you get with Prime" lists exactly: all 20 units, all 6 vocabulary lessons, instant feedback on Writing and Speaking, a full mock test. After payment the two buttons go to the course and to the Account page.
+- **Result page (Reading, Listening).** When the task belongs to a unit or an assignment, the first thing under the title is one button back to it. The task name is readable grey, not pale. The Prime advert states only what Prime gives; "unlimited" is never used.
+- **One front door.** A signed-out visitor who opens `/ielts` with no query is sent to `/ielts-prep` (in the app: `/ielts/start`).
+- **Learners without a school** who open a practice page directly are pointed to their course map, never told their school disabled it.
+- **Acceptance.** `tests/ieltsStageOneDom.test.mjs`, `tests/ieltsDraft.test.mjs` and `tests/ieltsDeleteAccountDatabase.test.mjs`.
+
+### 14.46 Revision record — 1.30.0 (2026-12-29)
+
+Owner approval (2026-12-29) after a click-through as a student.
+
+- **Home** never says “all caught up” while its next step asks the student to start a check or a course unit. “Explore other practice tools” appears only when the school has extra practice switched on.
+- **Journey.** “Teacher feedback” is folded with a count once there is feedback, and opens when the next step points to it.
+- **Assignments.** A task title keeps at least 14rem or takes its own line; it is never squeezed beside its button.
+- **Targeted.** The page lead reads “Short tasks chosen from your own results.” Inside a task Brains Heist chose, the reason is titled “Why this task”.
+- **Writing check feedback.** A student sees “Your essay and feedback” and goes back to My journey. The teacher bar, “All essays” and the review desk wording are for reviewers only.
+- **Mock tests.** When the open section's time has ended the course card says “Your mock test time is over” and leads to the mock list, whose button reads “Hand in what you saved”, with one line saying only saved answers count.
+- **Starting checks.** A check with blanks reads “Some questions unanswered” (Diagnostic Bible 2.11.0).
+- **Speaking mock.** “← IELTS home” on every screen before the sound and microphone checks; never during the test.
 
 ### 14.45 Revision record — 1.29.0 (2026-12-21)
 

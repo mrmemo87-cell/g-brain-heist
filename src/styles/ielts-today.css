@@ -1,0 +1,46 @@
+/* IELTS Home for self-paced learners (IELTS Visual & UX Bible 14.58). Mobile-first. Class prefix: ity-. */
+.ity-page { display: grid; gap: .9rem; max-width: 720px; width: 100%; margin: 0 auto; }
+.ity-next { display: grid; gap: .65rem; padding: 1.1rem; border: 2px solid #1746b0; border-radius: 22px; background: #fff; }
+.ity-eyebrow { font-size: .78rem; font-weight: 700; color: #1746b0; }
+.ity-next h1 { font-size: 1.3rem; line-height: 1.25; overflow-wrap: anywhere; }
+.ity-detail { font-size: .9rem; line-height: 1.5; color: #475569; }
+.ity-go { display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 54px; padding: .6rem 1rem; border: 0; border-radius: 16px; background: #1746b0; color: #fff; font: 700 1.05rem/1.2 var(--bh-ielts-font-body); cursor: pointer; }
+.ity-go:active { transform: translateY(1px); }
+.ity-go--prime { background: #f5b82e; color: #2b1d00; }
+.ity-progress { display: grid; gap: .4rem; }
+.ity-bar { height: 8px; border-radius: 4px; background: #e2e8f0; overflow: hidden; }
+.ity-bar span { display: block; height: 100%; border-radius: 4px; background: #1f8a5b; }
+.ity-progress p { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .75rem; font-size: .82rem; color: #475569; }
+.ity-progress a { display: inline-flex; align-items: center; min-height: 44px; color: #1746b0; font-weight: 700; }
+.ity-next-loading { display: grid; gap: .6rem; }
+.ity-next-loading span { height: 18px; border-radius: 9px; background: #e2e8f0; }
+.ity-next-loading span:nth-child(2) { height: 28px; width: 80%; }
+.ity-next-loading span:nth-child(3) { height: 54px; border-radius: 16px; }
+
+.ity-doors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
+.ity-door { display: grid; align-content: start; gap: .35rem; min-height: 96px; padding: .75rem; border: 1px solid #dbe3f0; border-radius: 18px; background: #fff; color: #0f172a; font: inherit; text-align: start; cursor: pointer; }
+.ity-door-icon { color: #1746b0; }
+.ity-door b { font-size: .88rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.ity-door small { font-size: .76rem; line-height: 1.35; color: #475569; }
+
+.ity-skills { display: grid; gap: .6rem; padding: 1rem; border: 1px solid #dbe3f0; border-radius: 20px; background: #fff; }
+.ity-skills h2 { font-size: 1rem; }
+.ity-skills ul { list-style: none; padding: 0; display: grid; }
+.ity-skills li + li { border-top: 1px solid #eef2f9; }
+.ity-skills button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 .75rem; width: 100%; min-height: 56px; padding: .45rem 0; border: 0; background: transparent; color: #0f172a; font: inherit; text-align: start; cursor: pointer; }
+.ity-skills button:disabled { cursor: default; color: #475569; }
+.ity-skills b { font-size: .95rem; font-weight: 700; }
+.ity-skills small { grid-column: 1; font-size: .78rem; color: #475569; }
+.ity-skill-go { grid-column: 2; grid-row: 1 / span 2; font-size: .85rem; font-weight: 700; color: #1746b0; }
+.ity-skills button:disabled .ity-skill-go { color: #475569; }
+
+.ity-prime { display: flex; align-items: center; justify-content: space-between; gap: .75rem; width: 100%; min-height: 60px; padding: .8rem 1rem; border: 0; border-radius: 18px; background: #101a3a; color: #fff; font: inherit; text-align: start; cursor: pointer; }
+.ity-prime > span:first-child { display: grid; gap: .15rem; min-width: 0; }
+.ity-prime b { font-size: .98rem; font-weight: 700; }
+.ity-prime small { font-size: .82rem; line-height: 1.4; color: #c7d2ee; }
+.ity-prime-go { flex: none; padding: .45rem .75rem; border-radius: 10px; background: #f5b82e; color: #2b1d00; font-size: .82rem; font-weight: 700; }
+.ity-prime.is-active .ity-prime-go { background: #1b2a5c; color: #fff; }
+
+[data-ielts-language="ar"] .ity-arrow { transform: scaleX(-1); }
+@media (max-width: 360px) { .ity-doors { grid-template-columns: 1fr; } .ity-door { min-height: 0; } }
+[data-ielts-language="ar"] .ity-next :is(h1, p)[lang="en"] { text-align: right; }

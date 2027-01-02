@@ -1,0 +1,90 @@
+/* IELTS Prime page (IELTS Visual & UX Bible 1.36.0). Own prefix `ipr-`. */
+.ipr-page { --ipr-ink: #0f172a; --ipr-soft: #475569; --ipr-line: #dbe3f0; --ipr-blue: #1746B0; --ipr-navy: #101a3a; --ipr-gold: #f5b82e; max-width: 62rem; margin: 0 auto; padding-bottom: 2rem; color: var(--ipr-ink); }
+.ipr-cols { display: grid; gap: 1rem; align-items: start; }
+.ipr-cols--single { max-width: 36rem; margin: 0 auto; }
+.ipr-side { display: grid; gap: .9rem; min-width: 0; }
+
+/* The pass: what Prime opens, as one dark ticket with a gold edge. */
+.ipr-pass { position: relative; overflow: hidden; padding: 1.25rem 1.15rem 1.1rem; border-radius: 1.35rem; color: #fff; background: radial-gradient(120% 90% at 100% 0%, rgba(245,184,46,.22), transparent 55%), linear-gradient(160deg, #16245a 0%, var(--ipr-navy) 70%); box-shadow: 0 18px 40px rgba(16,26,58,.28); }
+.ipr-pass::before { content: ''; position: absolute; inset-block: 0; inset-inline-start: 0; width: 5px; background: linear-gradient(180deg, #ffe08a, var(--ipr-gold) 55%, #d98a00); }
+.ipr-pass-kicker { margin: 0; font-size: .72rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--ipr-gold); }
+.ipr-pass h2 { margin: .25rem 0 .9rem; font-size: 1.3rem; line-height: 1.2; color: #fff; }
+.ipr-benefits { list-style: none; margin: 0; padding: 0; display: grid; gap: .15rem; }
+.ipr-benefits li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: .8rem; align-items: center; padding: .7rem 0; border-top: 1px solid rgba(255,255,255,.1); }
+.ipr-benefits li:first-child { border-top: 0; }
+.ipr-benefit-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: rgba(245,184,46,.14); color: var(--ipr-gold); }
+.ipr-benefit-text { display: grid; gap: .1rem; min-width: 0; }
+.ipr-benefit-text b { font-size: 1rem; line-height: 1.3; }
+.ipr-benefit-text span { color: #c7d2ee; font-size: .9rem; line-height: 1.45; }
+
+/* Plans: one choice, one button. */
+.ipr-plans { margin: 0; padding: 0; border: 0; display: grid; gap: .6rem; min-width: 0; }
+.ipr-plans legend { padding: 0; margin-bottom: .55rem; font-size: .78rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ipr-blue); }
+.ipr-plan { position: relative; display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: .75rem; align-items: center; min-height: 72px; padding: .8rem .95rem; background: #fff; border: 2px solid var(--ipr-line); border-radius: 1.05rem; cursor: pointer; transition: border-color .18s, box-shadow .18s, transform .18s; }
+.ipr-plan input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.ipr-plan.is-on { border-color: var(--ipr-blue); box-shadow: 0 8px 22px rgba(23,70,176,.16); }
+.ipr-plan:has(input:focus-visible) { outline: 3px solid rgba(23,70,176,.4); outline-offset: 2px; }
+.ipr-radio { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #94a3b8; background: #fff; transition: border-color .18s, box-shadow .18s; }
+.ipr-plan.is-on .ipr-radio { border-color: var(--ipr-blue); box-shadow: inset 0 0 0 5px var(--ipr-blue); }
+.ipr-plan-main { display: grid; gap: .15rem; min-width: 0; }
+.ipr-plan-name { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; font-weight: 800; font-size: 1.02rem; }
+.ipr-plan-name em { font-style: normal; font-size: .68rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; padding: .18rem .5rem; border-radius: 999px; background: #fff4d1; color: #7a4b00; }
+.ipr-plan-note { color: var(--ipr-soft); font-size: .86rem; line-height: 1.35; }
+.ipr-plan-price { display: grid; justify-items: end; text-align: end; gap: .05rem; }
+.ipr-plan-price b { font-size: 1.3rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.ipr-plan-price span { color: var(--ipr-soft); font-size: .78rem; }
+.ipr-plan-price .ipr-plan-month { color: #166534; font-weight: 700; }
+
+.ipr-dock { display: grid; gap: .5rem; }
+.ipr-pay { min-height: 56px; font-size: 1.05rem; }
+.ipr-terms { margin: 0; text-align: center; color: var(--ipr-soft); font-size: .82rem; line-height: 1.45; }
+.ipr-status { margin: 0; padding: .6rem .8rem; border-radius: .8rem; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; font-size: .9rem; font-weight: 700; line-height: 1.4; }
+.ipr-error { margin: 0; padding: .6rem .8rem; border-radius: .8rem; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; font-size: .9rem; line-height: 1.45; }
+.ipr-link { justify-self: center; min-height: 44px; display: inline-flex; align-items: center; padding: 0 .4rem; border: 0; background: transparent; color: var(--ipr-blue); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.ipr-link:disabled { opacity: .6; cursor: wait; }
+
+/* Active, waiting and school states. */
+.ipr-active { display: grid; justify-items: center; gap: .6rem; text-align: center; padding: 1.6rem 1.2rem 1.3rem; background: #fff; border: 1px solid var(--ipr-line); border-radius: 1.35rem; box-shadow: 0 10px 30px rgba(15,23,42,.07); }
+.ipr-seal { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; color: #fff; background: linear-gradient(135deg, #22a565, #15803d); box-shadow: 0 0 0 8px #dcfce7; animation: ipr-pop .45s cubic-bezier(.2,1.4,.4,1) both; }
+.ipr-active.is-waiting .ipr-seal { background: #e8eefc; box-shadow: 0 0 0 8px #f1f5ff; animation: none; }
+.ipr-spinner { width: 28px; height: 28px; border-radius: 50%; border: 3px solid #b8c8f0; border-top-color: var(--ipr-blue); animation: ipr-spin .9s linear infinite; }
+.ipr-chip { margin: .5rem 0 0; font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #166534; }
+.ipr-active.is-waiting .ipr-chip { color: var(--ipr-blue); }
+.ipr-active h2 { margin: 0; font-size: 1.5rem; line-height: 1.2; }
+.ipr-active p { margin: 0; max-width: 30rem; color: var(--ipr-soft); line-height: 1.55; }
+.ipr-row { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; width: 100%; margin-top: .5rem; }
+.ipr-row > * { flex: 1 1 10rem; max-width: 16rem; }
+.ic-btn.ipr-btn-quiet { background: #fff; color: #1e3a8a; border-color: #c7d5f2; }
+
+.ipr-skeleton { height: 76px; border-radius: 1.05rem; background: linear-gradient(90deg, #e2e8f0, #f1f5f9, #e2e8f0); background-size: 200% 100%; animation: ipr-shimmer 1.2s linear infinite; }
+.ipr-skeleton--tall { height: 330px; border-radius: 1.35rem; }
+@keyframes ipr-shimmer { to { background-position: -200% 0; } }
+@keyframes ipr-spin { to { transform: rotate(360deg); } }
+@keyframes ipr-pop { from { transform: scale(.6); opacity: 0; } }
+
+/* Phone: the pay button stays in reach at the bottom of the screen. */
+@media (max-width: 859px) {
+  /* Tighter rows, so the plans start on the first screen. */
+  .ipr-pass { padding-block: .95rem .55rem; padding-inline: 1.15rem 1rem; }
+  .ipr-pass h2 { margin-bottom: .35rem; font-size: 1.15rem; }
+  .ipr-benefits li { grid-template-columns: 36px minmax(0, 1fr); gap: .7rem; padding: .5rem 0; }
+  .ipr-benefit-icon { width: 36px; height: 36px; border-radius: 11px; }
+  .ipr-benefit-icon svg { width: 19px; height: 19px; }
+  .ipr-benefit-text b { font-size: .95rem; }
+  .ipr-benefit-text span { font-size: .82rem; line-height: 1.38; }
+  .ipr-page.has-dock { padding-bottom: calc(10.5rem + env(safe-area-inset-bottom, 0px)); }
+  .ipr-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; padding: .7rem 1rem calc(.7rem + env(safe-area-inset-bottom, 0px)); background: rgba(255,255,255,.96); border-top: 1px solid var(--ipr-line); box-shadow: 0 -10px 30px rgba(15,23,42,.1); backdrop-filter: blur(8px); }
+}
+@media (min-width: 860px) {
+  .ipr-cols:not(.ipr-cols--single) { grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); gap: 1.5rem; }
+  .ipr-pass { padding: 1.6rem 1.5rem 1.3rem; }
+  .ipr-pass h2 { font-size: 1.5rem; }
+}
+@media (prefers-reduced-motion: reduce) { .ipr-seal, .ipr-spinner, .ipr-skeleton { animation: none; } .ipr-plan { transition: none; } }
+
+/* Arabic: prices, phone numbers and e-mail addresses keep reading left to right inside right-to-left text. */
+.ipr-plan-price b { unicode-bidi: isolate; }
+[data-ielts-language="ar"] .ipr-pass-kicker, [data-ielts-language="ar"] .ipr-plans legend, [data-ielts-language="ar"] .ipr-chip, [data-ielts-language="ar"] .ipr-plan-name em { letter-spacing: 0; }
+
+[data-ielts-language="ar"] .ipr-pass-kicker, [data-ielts-language="ar"] .ipr-plans legend, [data-ielts-language="ar"] .ipr-chip { font-size: .84rem; }
+[data-ielts-language="ar"] .ipr-plan-name em { font-size: .74rem; }

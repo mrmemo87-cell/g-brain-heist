@@ -12,6 +12,7 @@ import { createIeltsViewCache } from '../../lib/ieltsViewCache';
 import { useIeltsAudience } from '../../lib/ieltsAudience';
 import type { StartingPointSkill } from '../../../services/ieltsStartingPointService';
 import { IeltsScreenerCard } from './IeltsScreenerCard';
+import { useIeltsLocale } from '../../i18n/ielts/IeltsLocaleContext';
 /** Last summary read in this tab, so returning to Home does not flash a loading panel. */
 const startingPointCache = createIeltsViewCache<IeltsStartingPoint>();
 
@@ -19,9 +20,10 @@ const IeltsScreenerHub: React.FC<{ data?: IeltsStartingPoint }> = ({
   data,
 }) => {
   const navigate = useNavigate();
+  const { t } = useIeltsLocale();
   const [loaded, setLoaded] = useState<IeltsStartingPoint | null>(() => startingPointCache.get());
   const [loading, setLoading] = useState(!data && !startingPointCache.get()),
-    [error, setError] = useState(''),
+    [error, setError] = useState(false),
     [retry, setRetry] = useState(0);
   useEffect(() => {
     if (data) return;
@@ -31,7 +33,7 @@ const IeltsScreenerHub: React.FC<{ data?: IeltsStartingPoint }> = ({
       setLoading(true);
       setLoaded(null);
     }
-    setError('');
+    setError(false);
     fetchIeltsStartingPoint()
       .then((value) => {
         startingPointCache.set(value);
@@ -39,9 +41,7 @@ const IeltsScreenerHub: React.FC<{ data?: IeltsStartingPoint }> = ({
       })
       .catch(() => {
         if (active && !quiet)
-          setError(
-            'We could not check your screeners. Your saved work is safe. Check your connection and try again.',
-          );
+          setError(true);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -62,32 +62,30 @@ const IeltsScreenerHub: React.FC<{ data?: IeltsStartingPoint }> = ({
     ? skills.filter((s) => startingPointCompleted(record, s)).length
     : 0;
   const total = skills.length;
-  const numberWord = ['', 'One', 'Two', 'Three', 'Four'][total] ?? String(total);
   return (
     <section aria-labelledby="ielts-screeners-heading" className="ij-checks">
       <div className="ij-section-heading">
         <div>
-          <p className="ij-eyebrow">{numberWord} {total === 1 ? 'skill' : 'skills'}. One starting point.</p>
-          <h2 id="ielts-screeners-heading">Your starting-point checks</h2>
-          <p>Start a check, continue saved work or review a result.</p>
+          <h2 id="ielts-screeners-heading">{t('Your starting-point checks')}</h2>
+          <p>{t('Start a check, continue saved work or review a result.')}</p>
         </div>
         {record && (
-          <span className="ij-status">{completed} of {total} completed</span>
+          <span className="ij-status">{t('Done: {done} of {total}', { done: completed, total })}</span>
         )}
       </div>
       {!data && loading ? (
         <div role="status" className="ij-panel">
-          Checking your saved screeners…
+          {t('Checking your saved screeners…')}
         </div>
       ) : error ? (
         <div role="alert" className="ij-panel ij-warning">
-          <p>{error}</p>
+          <p>{t('We could not check your screeners. Your saved work is safe. Check your connection and try again.')}</p>
           <button
             type="button"
             onClick={() => setRetry((value) => value + 1)}
             className="ij-link"
           >
-            Try again
+            {t('Try again')}
           </button>
         </div>
       ) : record ? (
@@ -106,8 +104,7 @@ const IeltsScreenerHub: React.FC<{ data?: IeltsStartingPoint }> = ({
             ))}
           </div>
           <p className="ij-caption">
-            These checks show your starting point. Completing them does not
-            give an IELTS band.
+            {t('These checks show your starting point. Completing them does not give an IELTS band.')}
           </p>
         </>
       ) : null}

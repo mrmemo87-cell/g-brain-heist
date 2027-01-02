@@ -20,18 +20,27 @@ interface SchoolAdminIeltsRouteProps {
 
 type AdminAccessState = 'loading' | 'school_admin' | 'not_school_admin' | 'error';
 
+// A learner's answer from an earlier page ("not a school admin, show the page"). Every page still asks again, but a
+// learner moving between pages starts from it and does not see "Opening the authorised workspace…" each time. Only
+// that answer is kept: an admin is always checked afresh, and a change of account clears it.
+let learnerBefore = false;
+// Signing out, or signing in as someone else, forgets it even when no IELTS page is open at that moment.
+try { subscribeToAccountChanges(() => { learnerBefore = false; }); } catch { /* no sign-in events here */ }
+
 const SchoolAdminIeltsRoute: React.FC<SchoolAdminIeltsRouteProps> = ({ children, ieltsTab, reviewFromRoute = false, monitorFromRoute = false }) => {
-  const [adminAccess, setAdminAccess] = useState<AdminAccessState>('loading');
+  const [adminAccess, setAccess] = useState<AdminAccessState>(() => (learnerBefore ? 'not_school_admin' : 'loading'));
+  const setAdminAccess = useCallback((next: AdminAccessState) => { learnerBefore = next === 'not_school_admin'; setAccess(next); }, []);
   const requestIdRef = useRef(0);
   const params = useParams<{ skill?: string; attemptId?: string; examEventId?: string }>();
 
-  const checkAccess = useCallback(async () => {
+  const checkAccess = useCallback(async (quiet = false) => {
     const requestId = ++requestIdRef.current;
-    setAdminAccess('loading');
+    if (!quiet) setAdminAccess('loading');
     const resolution = await resolveMySchoolCapabilities();
     if (requestId !== requestIdRef.current) return;
     if (resolution.status === 'error') {
-      setAdminAccess('error');
+      // A check that fails behind a page the learner is already using leaves that page alone.
+      if (!quiet) setAdminAccess('error');
       return;
     }
     if (!resolution.capabilities?.can_administer) {
@@ -45,10 +54,10 @@ const SchoolAdminIeltsRoute: React.FC<SchoolAdminIeltsRouteProps> = ({ children,
       .catch(() => true);
     if (requestId !== requestIdRef.current) return;
     setAdminAccess(schoolHasIelts ? 'school_admin' : 'not_school_admin');
-  }, []);
+  }, [setAdminAccess]);
 
   useEffect(() => {
-    void checkAccess();
+    void checkAccess(learnerBefore);
     // Only a different account re-checks access; token refreshes on tab return keep the workspace mounted.
     const unsubscribe = subscribeToAccountChanges(() => { void checkAccess(); });
     return () => {
@@ -58,7 +67,7 @@ const SchoolAdminIeltsRoute: React.FC<SchoolAdminIeltsRouteProps> = ({ children,
   }, [checkAccess]);
 
   if (adminAccess === 'loading') {
-    return <div role="status" className="min-h-screen bg-white p-6 text-center text-sm font-semibold text-slate-600">Opening the authorised workspace…</div>;
+    return <div className="ielts-page-wait" role="status" aria-label="Opening the authorised workspace…"><span aria-hidden="true" /></div>;
   }
 
   if (adminAccess === 'error') {

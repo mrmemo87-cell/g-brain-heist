@@ -10,7 +10,7 @@ test('writing result shows safe submitted-not-completed copy for short responses
 
   assert.match(writingPractice, /Writing submitted/, 'short submission state must use neutral header');
   assert.match(writingPractice, /too short to complete this assignment/i, 'short submission state must explain non-completion clearly');
-  assert.match(writingPractice, /Minimum for assignment completion:\s*\{MIN_MEANINGFUL_WORDS\}\s*words\./, 'short submission state must show assignment completion minimum');
+  assert.match(writingPractice, /t\('Minimum for assignment completion: \{n\} words\.', \{ n: MIN_MEANINGFUL_WORDS \}\)/, 'short submission state must show assignment completion minimum');
 });
 
 test('writing result removes fake examiner, email promise, and sms/notification preference claims', () => {
@@ -27,8 +27,8 @@ test('writing result hides review link until finalized and distinguishes assignm
 
   assert.match(writingPractice, /lastAttemptId && hasFinalizedReview/, 'review button must be gated by finalized review availability');
   assert.match(writingPractice, /Teacher feedback will appear here after finalization\./, 'non-finalized state must show waiting message');
-  assert.match(writingPractice, /Assignment completion minimum:\s*\{MIN_MEANINGFUL_WORDS\}/, 'summary must show assignment completion minimum explicitly');
+  assert.match(writingPractice, /t\('Assignment completion minimum: \{n\}', \{ n: MIN_MEANINGFUL_WORDS \}\)/, 'summary must show assignment completion minimum explicitly');
   assert.match(writingPractice, /Recommended target words/, 'summary must show the selected task target separately');
-  assert.match(writingPractice, /task\.minimum_words\?\?/, 'reviewed guided tasks use their approved word target rather than assuming every task is Task 2');
+  assert.match(writingPractice, /task\.minimum_words\s*\?\?/, 'reviewed guided tasks use their approved word target rather than assuming every task is Task 2');
   assert.doesNotMatch(writingPractice, /Minimum:\s*250/i, '250 must not be labeled as minimum completion threshold');
 });

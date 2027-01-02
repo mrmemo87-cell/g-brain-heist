@@ -38,22 +38,25 @@ async function mount(path){
 
 test('the Course tab offers a separate vocabulary path that unlocks in its own order',async()=>{
  const m=await mount('/ielts/course');try{
-  await m.wait(()=>m.w.document.querySelector('[role="tablist"][aria-label="Course paths"]')&&m.w.document.body.textContent.includes('0/6 lessons'));
+  await m.wait(()=>m.w.document.querySelector('[role="tablist"][aria-label="Course paths"]')&&m.w.document.body.textContent.includes('0/6'));
   const tabs=[...m.w.document.querySelectorAll('[role="tab"]')];
   assert.deepEqual(tabs.map(t=>t.querySelector('b').textContent),['Skills route','Vocabulary']);
-  assert.match(tabs[1].textContent,/0\/6 lessons/);
+  assert.match(tabs[1].textContent,/0\/6/);
   tabs[1].click();
-  await m.wait(()=>m.w.document.body.textContent.includes('Word power')&&m.w.location.search==='?path=vocabulary');
-  const stops=[...m.w.document.querySelectorAll('.ic-stop')];
+  await m.wait(()=>m.w.document.body.textContent.includes('Word power')&&m.w.location.search==='?path=vocabulary'&&m.w.document.querySelectorAll('.icr-unit').length===6);
+  const stops=[...m.w.document.querySelectorAll('.icr-unit')];
   assert.equal(stops.length,6,'six vocabulary lessons on the path');
-  assert.equal(stops[0].querySelector('.ic-medallion-num').textContent,'V1');
-  assert.ok(stops[0].classList.contains('ic-stop--current'),'V1 is the current, open lesson');
-  assert.ok(stops[1].classList.contains('ic-stop--locked'),'V2 waits for V1');
+  assert.equal(stops[0].dataset.unit,'V1');
+  assert.ok(stops[0].classList.contains('icr-unit--current'),'V1 is the current lesson');
+  assert.ok(stops[0].classList.contains('is-open'),'the current lesson is unfolded with its steps and one button');
+  assert.match(stops[0].querySelector('.icr-go').textContent,/Start lesson/);
+  assert.ok(stops[1].classList.contains('icr-unit--locked'),'V2 waits for V1');
   assert.match(m.w.document.body.textContent,/V1 is free\. V2 to V6 are part of IELTS Prime\./);
   assert.doesNotMatch(m.w.document.body.textContent,/Welcome: how IELTS works/,'the skills route is not mixed into the vocabulary path');
-  stops[1].querySelector('.ic-medallion').click();
-  await m.wait(()=>m.w.document.querySelector('.ic-sheet'));
-  assert.match(m.w.document.querySelector('.ic-sheet').textContent,/Finish V1 to open this lesson/);
+  stops[1].querySelector('.icr-unit-head').click();
+  await m.wait(()=>m.w.document.querySelector('.icr-lock'));
+  assert.match(m.w.document.querySelector('.icr-lock').textContent,/Finish V1 to open this one/);
+  assert.doesNotMatch(m.w.document.querySelector('.icr-page').textContent,/\p{Extended_Pictographic}/u,'no emoji on the course list');
   assert.deepEqual(m.errors,[]);
  }finally{m.dom.window.close();}
 });
@@ -65,7 +68,7 @@ test('a vocabulary step teaches first, marks instantly, explains every answer an
   assert.match(text(),/paraphrase decides the answer/);
   assert.match(text(),/The passage: Repair cafés/);
   assert.doesNotMatch(text(),/teacher/i,'self-paced learners are never told to contact a teacher');
-  assert.match(text(),/step 6 of 6 · mixed check/);
+  assert.match(text(),/Step 6 of 6 · mixed check/);
   const submit=()=>[...m.w.document.querySelectorAll('button')].find(b=>/Check my answers/.test(b.textContent));
   assert.ok(submit().disabled,'nothing to check before answering');
   [...m.w.document.querySelectorAll('.iv-option')].find(b=>b.textContent==='FALSE').click();

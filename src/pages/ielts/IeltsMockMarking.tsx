@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+// The learner's essays and the task prompts are marked as English: the page word layer must never change a word the
+// marker is judging (Visual & UX Bible 14.68).
 import '../../styles/ielts-mock-cbt.css';
 import { WritingResult } from '../../components/ielts/mock/MockResultView';
 import {
@@ -90,15 +92,15 @@ const IeltsMockMarking: React.FC = () => {
           <div className="mk-mark-grid">
             <div>
               <h3>Task 1 · {open.skills.writing.t1_words} words</h3>
-              <p className="mk-small">{open.payload.writing?.task1.prompt}</p>
+              <p className="mk-small" lang="en" dir="ltr" translate="no" data-no-interface-translation="true">{open.payload.writing?.task1.prompt}</p>
               {open.payload.writing?.task1.figure && <img className="mk-mark-fig" src={open.payload.writing.task1.figure.src} alt={open.payload.writing.task1.figure.alt} />}
-              <div className="mk-essay">{open.skills.writing.t1 || '(no answer)'}</div>
+              <div className="mk-essay" lang="en" dir="ltr" translate="no" data-no-interface-translation="true">{open.skills.writing.t1 || '(no answer)'}</div>
               <div className="mk-mark-fields">{T1.map(([k, l]) => select('t1', k, l))}</div>
             </div>
             <div>
               <h3>Task 2 · {open.skills.writing.t2_words} words</h3>
-              <p className="mk-small">{open.payload.writing?.task2.prompt}</p>
-              <div className="mk-essay">{open.skills.writing.t2 || '(no answer)'}</div>
+              <p className="mk-small" lang="en" dir="ltr" translate="no" data-no-interface-translation="true">{open.payload.writing?.task2.prompt}</p>
+              <div className="mk-essay" lang="en" dir="ltr" translate="no" data-no-interface-translation="true">{open.skills.writing.t2 || '(no answer)'}</div>
               <div className="mk-mark-fields">{T2.map(([k, l]) => select('t2', k, l))}</div>
             </div>
           </div>

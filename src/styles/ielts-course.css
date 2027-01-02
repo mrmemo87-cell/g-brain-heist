@@ -368,7 +368,7 @@
 .ih-section h3 { font-size: 1rem; }
 .ih-section summary { cursor: pointer; font-weight: 800; color: #1e3a8a; }
 .ih-goals { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; }
-.ih-goal-option { display: grid; gap: .1rem; padding: .65rem .75rem; border-radius: 16px; border: 1.5px solid #e2e8f0; background: #fff; font: inherit; text-align: left; cursor: pointer; }
+.ih-goal-option { display: grid; gap: .1rem; padding: .65rem .75rem; border-radius: 16px; border: 1.5px solid #e2e8f0; background: #fff; font: inherit; text-align: start; cursor: pointer; }
 .ih-goal-option b { font-size: .95rem; }
 .ih-goal-option span { font-weight: 900; color: #c2410c; font-size: .85rem; }
 .ih-goal-option small { color: #64748b; font-size: .74rem; }
@@ -419,7 +419,7 @@
 @media (prefers-reduced-motion: reduce) { .ih-medal-pop { animation: none; } }
 
 /* Weekly league */
-.lg-card { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .7rem; width: 100%; padding: .55rem .9rem; border-radius: 20px; border: 1px solid color-mix(in srgb, var(--tier-b) 35%, #fff); background: linear-gradient(120deg, color-mix(in srgb, var(--tier-a) 70%, #fff), #fff 70%); font: inherit; text-align: left; cursor: pointer; color: #0f172a; box-shadow: 0 6px 16px rgba(15, 23, 42, .06); }
+.lg-card { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .7rem; width: 100%; padding: .55rem .9rem; border-radius: 20px; border: 1px solid color-mix(in srgb, var(--tier-b) 35%, #fff); background: linear-gradient(120deg, color-mix(in srgb, var(--tier-a) 70%, #fff), #fff 70%); font: inherit; text-align: start; cursor: pointer; color: #0f172a; box-shadow: 0 6px 16px rgba(15, 23, 42, .06); }
 .lg-card-text { display: grid; }
 .lg-card-text b { font-size: .98rem; font-weight: 900; }
 .lg-card-text small { font-size: .8rem; color: #475569; font-weight: 600; }
@@ -469,7 +469,7 @@
 .ep-group { border: 0; margin: 0; padding: 0; display: grid; gap: .45rem; }
 .ep-group legend { font-weight: 900; margin-bottom: .35rem; color: #0f172a; }
 .ep-options { display: grid; gap: .4rem; }
-.ep-option { display: grid; gap: .05rem; padding: .7rem .85rem; border-radius: 16px; border: 1.5px solid #e2e8f0; background: #fff; text-align: left; font: inherit; cursor: pointer; }
+.ep-option { display: grid; gap: .05rem; padding: .7rem .85rem; border-radius: 16px; border: 1.5px solid #e2e8f0; background: #fff; text-align: start; font: inherit; cursor: pointer; }
 .ep-option small { color: #64748b; }
 .ep-option.is-on, .ep-target.is-on { border-color: #1746B0; background: #eef3fa; box-shadow: inset 0 0 0 1px #1746B0; }
 .ep-date { min-height: 48px; padding: .5rem .8rem; border-radius: 14px; border: 1.5px solid #cbd5e1; font: 600 1rem/1.2 inherit; }
@@ -547,6 +547,8 @@
 .blaze3d { pointer-events: none; }
 .blaze3d--tap { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .blaze3d canvas { width: 100% !important; height: 100% !important; }
+/* The big Blazes draw beyond their box (Visual & UX Bible 14.2): the canvas is centred on it and never takes a tap. */
+.blaze3d[data-bleed] canvas { position: absolute; left: 50%; top: 50%; width: calc(100% * var(--blaze-bleed, 1)) !important; height: calc(100% * var(--blaze-bleed, 1)) !important; max-width: none; transform: translate(-50%, -50%); pointer-events: none; }
 .ih-effects { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 /* ── App-only unit-complete medal (Bible §14.3) ── */
@@ -577,3 +579,35 @@
 .lp-field{display:grid;gap:.25rem;color:#0f172a;font-weight:600}
 .lp-check{display:flex;gap:.5rem;align-items:center;font-weight:700;color:#0f172a}
 .lp-prices{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.6rem}
+
+/* Streak chip (Course header), streak card (Home) and the test-date strip (IELTS Visual & UX Bible 14.58). */
+.ih-chip { flex: none; display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; padding: .3rem .8rem; border: 0; border-radius: 14px; background: #101a3a; color: #c7d2ee; font: 700 .95rem/1 var(--bh-ielts-font-body); cursor: pointer; }
+.ih-chip b { color: #fff; font-variant-numeric: tabular-nums; }
+.ih-chip svg { color: #8a96b8; }
+.ih-chip.is-lit svg { color: #f5b82e; }
+.ih-chip--loading { width: 64px; background: #e2e8f0; }
+.ih-card { display: grid; gap: .85rem; width: 100%; padding: 1.1rem; border: 0; border-radius: 22px; background: #101a3a; color: #fff; font: inherit; text-align: start; cursor: pointer; }
+.ih-card--loading { min-height: 150px; background: #e2e8f0; cursor: default; }
+.ih-card-row { display: flex; align-items: center; gap: .85rem; }
+.ih-card-blaze { flex: none; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 20px; background: #1b2a5c; }
+.ih-card-text { flex: 1; min-width: 0; display: grid; gap: .1rem; }
+.ih-card-text b { font-size: 1.45rem; font-weight: 700; line-height: 1.2; }
+.ih-card-text small { font-size: .82rem; line-height: 1.4; color: #c7d2ee; }
+.ih-card-goal { flex: none; align-self: start; padding: .35rem .55rem; border-radius: 10px; background: #1b2a5c; color: #ffe08a; font-size: .75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ih-card .ih-day-dot { width: 30px; height: 30px; border: 0; background: #1b2a5c; color: #101a3a; }
+.ih-card .ih-day--done .ih-day-dot { background: #f5b82e; }
+.ih-card .ih-day--frozen .ih-day-dot { background: #7dd3fc; }
+.ih-card .ih-day--today .ih-day-dot { background: transparent; border: 2px solid #f5b82e; }
+.ih-card .ih-day-letter { font-size: .68rem; font-weight: 600; color: #c7d2ee; }
+.ih-card .ih-day--today .ih-day-letter { color: #fff; font-weight: 700; }
+.ih-day-dot svg { display: block; }
+.ih-day--done .ih-day-dot { color: #9a3412; }
+.ih-day--frozen .ih-day-dot { color: #075985; }
+.ep-countdown { display: flex; grid-template-columns: none; align-items: center; justify-content: space-between; gap: .75rem; width: 100%; min-height: 48px; padding: .6rem .85rem; border: 0; border-radius: 16px; background: #e8eefc; color: #1e3a8a; font: inherit; text-align: start; cursor: pointer; box-shadow: none; }
+.ep-countdown.is-soon { background: #fdecc8; color: #7a4300; border: 0; }
+.ep-countdown-text b { font-size: .92rem; font-weight: 700; }
+.ep-countdown-text small { color: inherit; font-weight: 400; font-size: .8rem; opacity: .9; }
+.ep-countdown-edit { flex: none; font-size: .82rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.ic-nav .ic-link { min-width: 44px; min-height: 44px; }
+/* English course material inside an Arabic page: headings and short titles align to the page; long reading text stays left to right. */
+[data-ielts-language="ar"] :is(.ic-cover-title, .ic-cover-sub, .ic-locked-card h2, .ic-locked-card .ic-muted, .ic-task-body b, .iv-head h1)[lang="en"] { display: block; text-align: right; }

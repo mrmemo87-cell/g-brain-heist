@@ -11,6 +11,9 @@ import '../../styles/ielts-feedback.css';
 import '../../styles/ielts-speaking-transcript.css';
 import { DISPLAY_DATE, displayDateLocale } from '../../utils/displayDate';
 import IeltsTeacherPageBar from '../../components/ielts/teacher/IeltsTeacherPageBar';
+import { withIeltsLocale } from '../../i18n/ielts/IeltsLocale';
+import { useIeltsLocale } from '../../i18n/ielts/IeltsLocaleContext';
+import { ieltsDateLocale } from '../../i18n/ielts/translate';
 const emptyObservations = (): WritingObservations => Object.fromEntries(IELTS_WRITING_CRITERIA.map(({ key }) => [key, { status: 'insufficient_evidence', comment: '', evidence: [] }])) as WritingObservations;
 const IeltsWritingScreenerReview: React.FC = () => {
   const { attemptId } = useParams<{ attemptId?: string }>();
@@ -119,20 +122,30 @@ const IeltsWritingScreenerReview: React.FC = () => {
     catch (reason) { setError(reason instanceof Error ? reason.message : 'The starting band did not save. Please try again.'); }
     finally { setSavingBand(false); }
   };
+  // The student opens the same address to read their own feedback: they get student words and a way back to Journey,
+  // never the teacher's review desk.
+  const studentView = Boolean(attemptId && result && !result.can_review);
+  // The learner's view follows the page language; the teacher's review desk stays English (IELTS Visual & UX Bible 14.62).
+  const locale = useIeltsLocale();
+  const { t } = locale;
+  const learnerPage = studentView || Boolean(attemptId && !result);
+  const page = learnerPage ? { dir: locale.dir, lang: locale.language, 'data-ielts-language': locale.language, 'data-no-interface-translation': 'true' } : {};
+  // An essay that did not open: nobody knows yet whose view this is, so the header stays neutral.
+  const unopened = Boolean(attemptId && !loading && !result);
   const pendingCount = queue.filter(row => row.review_status === 'pending').length;
   const visibleQueue = queueFilter === 'pending' ? queue.filter(row => row.review_status === 'pending') : queue;
-  return <><IeltsTeacherPageBar active="reviews" /><main className="writing-review"><div className="wr-shell">
+  return <>{!studentView && <IeltsTeacherPageBar active="reviews" />}<main className="writing-review" {...page}><div className="wr-shell">
     <header className="wr-header">
-      <a href={attemptId ? '/ielts/writing-screener/reviews' : '/ielts'} className="wr-back">← {attemptId ? 'All essays' : 'Back to IELTS'}</a>
-      <div className="wr-header-content"><div><p className="wr-eyebrow">Brains Heist · Writing review</p><h1>{attemptId ? 'Turn an essay into a next step.' : 'A clearer next step for every writer.'}</h1><p className="wr-intro">{attemptId ? 'Read the original. Notice what matters. Share feedback the student can use.' : 'Review an essay, support your observations and give one focused practice step.'}</p></div><div className="wr-header-icon"><svg aria-hidden="true" viewBox="0 0 48 48" fill="none"><path d="M12 10h17l7 7v23H12zM29 10v8h7M18 25h12M18 31h9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/><path d="m30 29 8-8 4 4-8 8-6 2z" fill="#dbeafe" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round"/></svg></div></div>
-      {attemptId && result && <div className="wr-header-footer"><span className="wr-pill">{dirty ? 'Changes not shared' : result.review_status === 'pending' ? 'Awaiting your feedback' : 'Feedback shared'}</span><span>Submitted {new Date(result.submitted_at).toLocaleDateString(displayDateLocale(), DISPLAY_DATE)}</span><span>One Task 2 essay · Confidence: low</span></div>}
+      {attemptId && loading ? <span className="wr-back" aria-hidden="true">&nbsp;</span> : <a href={studentView ? '/ielts/journey' : unopened ? '/ielts' : attemptId ? '/ielts/writing-screener/reviews' : '/ielts'} className="wr-back"><span aria-hidden="true" className="ielts-go">←</span> {studentView ? t('My journey') : unopened ? t('Back to IELTS') : attemptId ? 'All essays' : 'Back to IELTS'}</a>}
+      <div className="wr-header-content"><div><p className="wr-eyebrow">Brains Heist · {studentView ? t('Your Writing check') : attemptId && (loading || unopened) ? 'IELTS' : 'Writing review'}</p><h1>{attemptId && loading ? t('Opening the essay…') : unopened ? t('No essay available') : studentView ? t('Your essay and feedback') : attemptId ? 'Turn an essay into a next step.' : 'A clearer next step for every writer.'}</h1><p className="wr-intro">{attemptId && (loading || unopened) ? '' : studentView ? t(result?.review_status === 'pending' ? 'Your essay is saved. Your teacher’s feedback appears here after review.' : 'Read what your teacher said, then use the next step in your practice.') : attemptId ? 'Read the original. Notice what matters. Share feedback the student can use.' : 'Review an essay, support your observations and give one focused practice step.'}</p></div><div className="wr-header-icon"><svg aria-hidden="true" viewBox="0 0 48 48" fill="none"><path d="M12 10h17l7 7v23H12zM29 10v8h7M18 25h12M18 31h9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/><path d="m30 29 8-8 4 4-8 8-6 2z" fill="#dbeafe" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round"/></svg></div></div>
+      {attemptId && result && <div className="wr-header-footer"><span className="wr-pill">{dirty ? 'Changes not shared' : result.review_status === 'pending' ? (studentView ? t('Waiting for your teacher') : 'Awaiting your feedback') : studentView ? t('Feedback ready') : 'Feedback shared'}</span><span>{studentView ? t('Submitted {date}', { date: new Date(result.submitted_at).toLocaleDateString(ieltsDateLocale(locale.language), DISPLAY_DATE) }) : `Submitted ${new Date(result.submitted_at).toLocaleDateString(displayDateLocale(), DISPLAY_DATE)}`}</span><span>{studentView ? `${t('One Task 2 essay')} · ${t('Confidence: low')}` : 'One Task 2 essay · Confidence: low'}</span></div>}
     </header>
-    {error && <div role="alert" className="wr-alert"><strong>{error}</strong>{!result && <button type="button" onClick={() => setRetry(n => n + 1)} className="wr-secondary">Try again</button>}</div>}
-    {loading ? <div className="wr-card wr-empty" role="status"><p>Opening your Writing workspace…</p></div> : !attemptId ? <section aria-labelledby="queue-heading">
+    {error && <div role="alert" className="wr-alert"><strong>{learnerPage ? locale.known(error) : error}</strong>{!result && <button type="button" onClick={() => setRetry(n => n + 1)} className="wr-secondary">{learnerPage ? t('Try again') : 'Try again'}</button>}</div>}
+    {loading ? <div className="wr-card wr-empty" role="status"><p>{attemptId ? t('Opening the essay…') : 'Opening your Writing workspace…'}</p></div> : !attemptId ? <section aria-labelledby="queue-heading">
       <div className="wr-queue-toolbar"><h2 id="queue-heading">Your review desk</h2><div className="wr-filters"><button type="button" aria-pressed={queueFilter === 'pending'} onClick={() => setQueueFilter('pending')}>Awaiting review · {pendingCount}</button><button type="button" aria-pressed={queueFilter === 'all'} onClick={() => setQueueFilter('all')}>All essays</button></div></div>
       {!visibleQueue.length && <div className="wr-card wr-empty"><h3>{queueFilter === 'pending' && queue.length ? 'You’re up to date.' : 'No essays here yet.'}</h3><p>{queueFilter === 'pending' && queue.length ? 'Open All essays to revisit feedback you have shared.' : 'Submitted Writing essays will appear here when they are available for you to review.'}</p></div>}
       <div className="wr-queue-list">{visibleQueue.map(row => <article key={row.attempt_id} className="wr-card wr-queue-row"><div className="wr-avatar" aria-hidden="true">{(row.student_name ?? 'Student').slice(0, 1).toUpperCase()}</div><div className="wr-queue-copy"><h3>{row.student_name ?? 'Student essay'}</h3><p>{row.word_count} words · {new Date(row.submitted_at).toLocaleDateString(displayDateLocale(), DISPLAY_DATE)}</p><span className="wr-pill">{row.review_status === 'pending' ? 'Awaiting review' : 'Feedback shared'}</span>{row.evidence_kind === 'same_prompt_practice' && <span className="wr-practice">Same-prompt practice</span>}</div><button type="button" onClick={() => navigate(`/ielts/writing-screener/reviews/${row.attempt_id}`)} className="wr-primary">{row.review_status === 'pending' ? 'Review essay →' : 'Open feedback →'}</button></article>)}</div>
-    </section> : !result ? <div className="wr-card wr-empty"><h2>No essay available</h2><p>This submission could not be opened. Return to the review desk to choose an available essay.</p></div> : !result.can_review ? <IeltsWritingResult result={result} /> : <IeltsWritingReviewWorkspace
+    </section> : !result ? <div className="wr-card wr-empty"><p>{t('This essay could not be opened. Go back and open it again from your saved work.')}</p></div> : !result.can_review ? <IeltsWritingResult result={result} /> : <IeltsWritingReviewWorkspace
       result={result} observations={observations} activeCriterion={activeCriterion} onCriterion={setActiveCriterion}
       selected={selected} onSelect={setSelected} onEdit={edit} nextStep={nextStep}
       onNextStep={(value: string) => { setNextStep(value); reviewId.current = null; setSaved(false); setDirty(true); setAiConfirmed(false); }}
@@ -146,4 +159,4 @@ const IeltsWritingScreenerReview: React.FC = () => {
     />}
   </div></main></>;
 };
-export default IeltsWritingScreenerReview;
+export default withIeltsLocale(IeltsWritingScreenerReview);

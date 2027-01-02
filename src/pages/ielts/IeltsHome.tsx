@@ -1,9 +1,8 @@
-import IeltsSkillTrack from '../../components/ielts/IeltsSkillTrack';
+import { IS_IELTS_APP } from '../../lib/appFlavor';
 import { ieltsMaterialTitle } from "../../../services/ieltsMaterialCode";
 import '../../styles/ielts-design-system.css';
 import { lazyRetry } from '../../utils/lazyRetry';
 const IeltsProgrammeWorkspace = lazyRetry(() => import('./IeltsProgrammeWorkspace'), 'IeltsProgrammeWorkspace');
-import IeltsScreenerHub from '../../components/ielts/IeltsScreenerHub';
 import IeltsCourseEntryCard from '../../components/ielts/IeltsCourseEntryCard';
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -28,14 +27,11 @@ import { trackIeltsFunnelEvent } from '../../../services/ieltsFunnelAnalytics';
 import { fetchIeltsDashboardSummary, type IeltsDashboardSummary } from '../../../services/ieltsDashboardService';
 import { schoolAdminIeltsUrl } from '../../lib/schoolAdminIeltsNavigation';
 import IeltsAnimatedHero from '../../components/ielts/IeltsAnimatedHero';
-import IeltsPrimeDashboard from '../../components/ielts/IeltsPrimeDashboard';
-import IeltsSchoolLearnerLinks from '../../components/ielts/IeltsSchoolLearnerLinks';
-import IeltsStudentShell from '../../components/ielts/student/IeltsStudentShell';
-import IeltsStudentHome from '../../components/ielts/student/IeltsStudentHome';
-import IeltsHomeSpeakingMock from '../../components/ielts/student/IeltsHomeSpeakingMock';
+import { IeltsStudentHomePage } from '../../components/ielts/student/IeltsStudentHome';
+import IeltsReadingEntry from '../../components/ielts/IeltsReadingEntry';
+import IeltsToday from '../../components/ielts/student/IeltsToday';
 import { createIeltsViewCache } from '../../lib/ieltsViewCache';
 import { useIeltsAccount } from '../../lib/ieltsAudience';
-import { displayDateLocale } from '../../utils/displayDate';
 
 /**
  * What this learner's IELTS home looked like on the last visit in this tab. Returning to Home paints it at once
@@ -511,6 +507,15 @@ const IeltsHome: React.FC = () => {
     openTask('/ielts/listening-screener', false);
   };
 
+  // One front door: a signed-out visitor gets the same start page the adverts lead to, not a second, different pitch.
+  const sendToFrontDoor = authResolved && !isAuthenticated && typeof window !== 'undefined' && !window.location.search && !window.location.hash;
+  useEffect(() => {
+    if (!sendToFrontDoor) return;
+    const native = Boolean((window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.());
+    if (native) { navigate('/ielts/start', { replace: true }); return; }
+    try { window.location.replace('/ielts-prep'); } catch { /* stay on this page */ }
+  }, [sendToFrontDoor, navigate]);
+
   const shouldShowDashboardLoading = !authResolved || (isAuthenticated && !isIeltsAdminLandingRole && (
     !profileContextLoaded
     || (!isSchoolStudentWorkspace && (dashboardLoading || (!dashboardLoaded && !dashboardSummary)))
@@ -547,52 +552,12 @@ const IeltsHome: React.FC = () => {
 
 
   if (isSchoolStudentWorkspace) {
-    return <IeltsStudentShell active="home"><IeltsStudentHome key={authUserId + '-home'} /></IeltsStudentShell>;
+    return <IeltsStudentHomePage key={authUserId + '-home'} />;
   }
 
-  const formatDate = (value?: string | null) => {
-    if (!value) return 'Not available yet';
-    if (value === 'Practice activity available') return value;
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? 'Not available yet' : date.toLocaleDateString(displayDateLocale(), { month: 'short', day: 'numeric', year: 'numeric' });
-  };
-
+  // Learners without a school IELTS teacher: one Home for free, Prime and lapsed plans (Visual & UX Bible 14.58).
   if (isAuthenticated && dashboardSummary && !isIeltsAdminLandingRole) {
-    const summary = dashboardSummary;
-    const activePrime = summary.isPrimeActive;
-    const lapsedPrime = Boolean(summary.subscription.status && summary.subscription.status !== 'active');
-    const recommendedSkill = summary.weakestSkill || 'reading';
-    const recommendedRoute = '/ielts/course';
-    const taskTotal = Object.values(summary.tasks).reduce((sum, list) => sum + list.length, 0);
-    const completedTotal = Object.values(summary.skillProgress).reduce((sum, progress) => sum + progress.completedTaskCount, 0);
-    const shell: React.CSSProperties = { minHeight: '100vh', background: 'var(--bh-ielts-background)', color: 'var(--bh-ielts-foreground)', fontFamily: 'var(--bh-ielts-font-body)', padding: 'clamp(1rem,3vw,2rem)' };
-    const whiteCard: React.CSSProperties = { background: 'rgba(255,255,255,0.92)', border: '1px solid rgba(148,163,184,0.28)', borderRadius: '1.25rem', padding: '1.1rem', boxShadow: '0 18px 45px rgba(15,23,42,0.08)' };
-    const skillCards = [
-      { skill: 'reading' as const, label: 'Reading', benefit: 'Build speed, scanning, and evidence matching.', progress: summary.skillProgress.reading },
-      { skill: 'writing' as const, label: 'Writing', benefit: 'Structure essays and get feedback when Prime tools are available.', progress: summary.skillProgress.writing },
-      { skill: 'listening' as const, label: 'Listening', benefit: 'Improve detail accuracy and distractor control.', progress: summary.skillProgress.listening },
-      { skill: 'speaking' as const, label: 'Speaking', benefit: 'Practise fluent answers with clear response patterns.', progress: summary.skillProgress.speaking },
-    ];
-    if (!summary.diagnostic.completed) {
-      return <IeltsStudentShell active="home" eyebrow="Brains Heist IELTS" title="Your IELTS home" lead="Your course, your starting checks and saved results in one place."><div style={{ display: 'grid', gap: '1rem' }}><IeltsHomeSpeakingMock /><IeltsCourseEntryCard onNavigate={navigate} /><IeltsScreenerHub key={authUserId} />{schoolLearner && <IeltsSchoolLearnerLinks onNavigate={navigate} />}</div></IeltsStudentShell>;
-    }
-    if (activePrime) {
-      return (
-        <IeltsPrimeDashboard
-          summary={summary}
-          lapsedPrime={lapsedPrime}
-          taskTotal={taskTotal}
-          completedTotal={completedTotal}
-          recommendedSkill={recommendedSkill}
-          recommendedRoute={recommendedRoute}
-          onNavigate={navigate}
-          onRedirectToPrime={redirectToPrime}
-          formatDate={formatDate}
-          showSchoolLinks={schoolLearner}
-        />
-      );
-    }
-    return <div style={shell}><main style={{ maxWidth: 1120, margin: '0 auto', display: 'grid', gap: '1rem' }}><section style={{ ...whiteCard, background: 'linear-gradient(135deg,#0f172a,#172554 48%,#4c1d95)', color: '#fff', padding: 'clamp(1.3rem,4vw,2.2rem)' }}><div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}><div><span style={{ display: 'inline-flex', background: activePrime ? 'rgba(34,197,94,.16)' : 'rgba(251,191,36,.16)', border: '1px solid rgba(255,255,255,.22)', borderRadius: 999, padding: '.35rem .7rem', fontWeight: 700, color: activePrime ? '#bbf7d0' : '#fde68a' }}>{activePrime ? 'IELTS Prime Active' : lapsedPrime ? 'Prime access needs renewal' : 'Listening screener complete'}</span><h1 style={{ margin: '.8rem 0 .35rem', fontSize: 'clamp(2rem,5vw,3.7rem)', letterSpacing: '-0.05em' }}>Welcome back, {summary.displayName || 'IELTS learner'}.</h1><p style={{ margin: 0, color: '#cbd5e1' }}>{activePrime ? 'Continue your premium IELTS practice dashboard.' : 'Your screener gives you one useful practice signal. Broader evidence is needed before Brains Heist shows IELTS readiness.'}</p></div><button type="button" onClick={() => navigate(recommendedRoute)} style={{ alignSelf: 'center', background: '#fff', color: '#312e81', border: 0, borderRadius: 999, padding: '.9rem 1.15rem', fontWeight: 700, cursor: 'pointer' }}>Continue Learning →</button></div><div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: '.75rem', marginTop: '1.1rem' }}>{[['Screener score', summary.diagnostic.practiceScorePercent !== null ? `${Math.round(summary.diagnostic.practiceScorePercent)}%` : 'Completed'], ['Target Band', summary.targetBand ? `${summary.targetBand}.0` : 'Set when ready'], ['Plan', summary.subscription.plan || (activePrime ? 'Prime access active' : 'Free')], ['Status', summary.subscription.status || (activePrime ? 'active' : 'free')], ['Started', formatDate((summary.subscription as any).current_period_start)], ['Renewal', formatDate(summary.subscription.current_period_end)]].map(([k,v]) => <div key={k} style={{ background: 'rgba(15,23,42,.48)', border: '1px solid rgba(148,163,184,.22)', borderRadius: '.9rem', padding: '.85rem' }}><div style={{ color: '#94a3b8', fontSize: '.72rem', fontWeight: 700, textTransform: 'uppercase' }}>{k}</div><div style={{ color: '#fff', fontWeight: 700, marginTop: '.2rem' }}>{v}</div></div>)}</div></section><IeltsHomeSpeakingMock /><IeltsCourseEntryCard onNavigate={navigate} /><IeltsScreenerHub key={authUserId} />{schoolLearner && <IeltsSchoolLearnerLinks onNavigate={navigate} />}<section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: '1rem' }}><div style={whiteCard}><b>Listening screener complete</b><p>Completed {formatDate(summary.diagnostic.completedAt)}</p></div><div style={whiteCard}><b>Tasks completed</b><p>{completedTotal} completed · {taskTotal || 'No'} available</p></div><div style={whiteCard}><b>Suggested next track</b><p>{recommendedSkill ? recommendedSkill[0].toUpperCase()+recommendedSkill.slice(1) : 'Reading'}</p></div><div style={whiteCard}><b>Recent activity</b><p>{formatDate(summary.recentActivity)}</p></div></section><section style={whiteCard}><h2 style={{ marginTop: 0 }}>{activePrime ? 'Skill tracks' : 'Your screener result and next step'}</h2>{!activePrime && <p style={{ color: '#475569' }}>IELTS Prime helps turn this practice signal into a broader study path. Prime sections are previewed below without pretending the screener is a full readiness result.</p>}<div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(230px,1fr))', gap: '.8rem' }}>{skillCards.map(card => <IeltsSkillTrack key={card.skill} label={card.label} benefit={card.benefit} progress={card.progress} locked={!activePrime && ['writing','speaking'].includes(card.skill)} onNavigate={navigate} onUnlock={redirectToPrime}/>)}</div></section>{!activePrime && <section style={{ ...whiteCard, borderColor: '#c4b5fd' }}><h2 style={{ marginTop: 0 }}>{lapsedPrime ? 'Renew IELTS Prime' : 'Unlock IELTS Prime'}</h2><p style={{ color: '#475569' }}>Writing feedback, Speaking practice, full progress tracking, and a structured IELTS improvement plan are available with Prime. Readiness estimates appear only when the evidence is sufficient.</p><button type="button" onClick={redirectToPrime} style={{ background: 'linear-gradient(135deg,#7c3aed,#2563eb)', color: '#fff', border: 0, borderRadius: 999, padding: '.85rem 1.1rem', fontWeight: 700, cursor: 'pointer' }}>{lapsedPrime ? 'Renew IELTS Prime' : 'Explore IELTS Prime'}</button></section>}{activePrime && summary.subscription.management_url && <a href={summary.subscription.management_url} style={{ color: '#334155', fontWeight: 700 }}>Manage subscription</a>}{ieltsAccount?.inSchool && <button onClick={() => navigate('/')} style={{ padding: '.75rem', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '.75rem', cursor: 'pointer' }}>← Back to Brains Heist Game</button>}</main></div>;
+    return <IeltsToday key={authUserId ?? 'me'} summary={dashboardSummary} onPrime={redirectToPrime} />;
   }
 
   const shouldShowSchoolTools = schoolLearner || canOpenReviewQueue;
@@ -702,7 +667,7 @@ const IeltsHome: React.FC = () => {
           </details>
         ) : null}
 
-        {ieltsAccount?.inSchool && <button onClick={() => navigate('/')} style={{ width: '100%', padding: '0.75rem', background: '#ffffff', color: '#475569', border: '1px solid #e2e8f0', borderRadius: '0.75rem', cursor: 'pointer', fontWeight: 700 }}>← Back to Brains Heist Game</button>}
+        {ieltsAccount?.inSchool && !IS_IELTS_APP && <button onClick={() => navigate('/')} style={{ width: '100%', padding: '0.75rem', background: '#ffffff', color: '#475569', border: '1px solid #e2e8f0', borderRadius: '0.75rem', cursor: 'pointer', fontWeight: 700 }}>← Back to Brains Heist Game</button>}
       </main>
     </div>
   );

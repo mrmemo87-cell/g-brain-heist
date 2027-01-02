@@ -35,14 +35,13 @@ async function mount(path,habits){
  return{dom,w,bodies,errors,wait};
 }
 
-test('the course map shows the streak, today\'s goal and freezes, and the sheet changes the daily goal',async()=>{
+test('the course shows the streak as a chip; its sheet has the week, the freezes and changes the daily goal',async()=>{
  const m=await mount('/ielts/course',[habit()]);try{
-  await m.wait(()=>m.w.document.querySelector('.ih-bar:not(.ih-bar--loading)'));
-  const bar=m.w.document.querySelector('.ih-bar');
-  assert.match(bar.textContent,/4 day streak/);
-  assert.match(bar.textContent,/One step today makes it 5 days in a row\./);
-  assert.match(bar.textContent,/0\/20/);
-  assert.ok(bar.classList.contains('is-waiting'),'an unlit streak gently pulses');
+  await m.wait(()=>m.w.document.querySelector('.ih-chip:not(.ih-chip--loading)'));
+  const bar=m.w.document.querySelector('.ih-chip');
+  assert.equal(bar.querySelector('b').textContent,'4');
+  assert.match(bar.getAttribute('aria-label'),/4 day streak\. Open streak details/);
+  assert.ok(!bar.classList.contains('is-lit'),'the flame is lit only after today\'s practice');
   assert.doesNotMatch(m.w.document.body.textContent,/lose|lost|disappoint/i,'no guilt wording');
   bar.click();
   await m.wait(()=>m.w.document.querySelector('.ih-sheet'));
@@ -69,7 +68,7 @@ test('finishing a step shows the XP earned and celebrates the streak once a day'
   await m.wait(()=>check()&&!check().disabled);
   check().click();
   await m.wait(()=>m.w.document.querySelector('.iv-xp'));
-  assert.match(m.w.document.querySelector('.iv-xp').textContent,/\+15 XP · 🔥 5/);
+  assert.match(m.w.document.querySelector('.iv-xp').textContent,/\+15 XP · Streak: 5/);
   await m.wait(()=>m.w.document.querySelector('.ih-celebrate'));
   assert.match(m.w.document.querySelector('.ih-celebrate').textContent,/Streak extended!/);
   assert.match(m.w.document.querySelector('.ih-celebrate').textContent,/5 days in a row/);
@@ -96,7 +95,7 @@ test('the weekly league shows the ladder, both zones, the learner and last week\
   m.w.localStorage.clear();
   await m.wait(()=>m.w.document.querySelector('.lg-result'));
   assert.match(m.w.document.querySelector('.lg-result').textContent,/Promoted to Silver!/);
-  assert.match(m.w.document.querySelector('.lg-result').textContent,/#2 with 210 XP/);
+  assert.match(m.w.document.querySelector('.lg-result').textContent,/place 2 with 210 XP/);
   m.w.document.querySelector('.lg-result button').click();
   await m.wait(()=>!m.w.document.querySelector('.lg-result'));
   assert.equal(m.w.localStorage.getItem('bh_ielts_league_result_seen_v1'),'2026-10-26','shown once per week');
@@ -105,7 +104,7 @@ test('the weekly league shows the ladder, both zones, the learner and last week\
   assert.match(m.w.document.querySelector('.lg-zone--up').textContent,/Promotion zone/);
   assert.match(m.w.document.querySelector('.lg-zone--down').textContent,/Demotion zone/);
   assert.equal(m.w.document.querySelectorAll('.lg-row.is-down').length,5);
-  assert.match(m.w.document.querySelector('.lg-hero').textContent,/Top 5 move up to Gold/);
+  assert.match(m.w.document.querySelector('.lg-hero').textContent,/The top 5 move up to Gold/);
   assert.equal(m.w.document.querySelectorAll('.lg-rung').length,8);
   assert.match(m.w.document.body.textContent,/first name and initial/);
   assert.deepEqual(m.errors,[]);
@@ -140,7 +139,7 @@ test('a new independent learner gets a three-question welcome; the plan becomes 
   assert.equal(sent.p_module,'academic');assert.equal(sent.p_target,6.5);assert.equal(sent.p_exam_date,null);
   assert.deepEqual(sent.p_acquisition,{utm_source:'instagram',utm_campaign:'nov'},'the ad campaign is recorded once');
   await m.wait(()=>m.w.document.querySelector('.ep-countdown'));
-  assert.match(m.w.document.querySelector('.ep-countdown').textContent,/43 days to your test/);
+  assert.match(m.w.document.querySelector('.ep-countdown').textContent,/Days to your test: 43/);
   assert.match(m.w.document.querySelector('.ep-countdown').textContent,/Academic · goal 6\.5/);
   assert.equal(m.w.document.querySelector('.isn-back'),null,'independent learners are not sent back into the game');
   assert.deepEqual(m.errors,[]);

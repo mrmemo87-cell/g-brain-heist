@@ -24,7 +24,7 @@ async function mount(width, saved={}, visits=[]) {
  w.eval(bundle.outputFiles[0].text);
  const wait=async f=>{for(let i=0;i<150;i++){if(f())return;await new Promise(r=>setTimeout(r,10));}throw Error('UI did not settle: '+w.document.body.textContent+' '+errors.join(','));};
  const button=(label)=>[...w.document.querySelectorAll('button')].find(b=>b.textContent.trim()===label);
- await wait(()=>button('Resume screener'));button('Resume screener').click();await wait(()=>w.document.querySelector('#reading-q1'));
+ await wait(()=>button('Resume check'));button('Resume check').click();await wait(()=>w.document.querySelector('#reading-q1'));
  await wait(()=>visits.includes('p2') ? !button('Submit screener').disabled : button('Open Passage 2'));
  return{w,calls,wait,button,errors,close(){w.root.unmount();w.close();}};
 }
@@ -40,9 +40,9 @@ for(const width of [375,768,1440])test(`Reading at ${width}px shows both passage
   await wait(()=>w.document.activeElement.id==='reading-passage-title');
   assert.equal(w.localStorage.getItem('ielts_reading_passage_attempt'),'p2');
   button('Submit screener').click();await wait(()=>w.document.querySelector('[role=dialog]'));
-  assert.match(w.document.querySelector('[role=dialog]').textContent,/6 questions are unanswered/);
+  assert.match(w.document.querySelector('[role=dialog]').textContent,/Unanswered questions: 6\./);
   assert.equal(calls.filter(c=>c.fn==='rpc_ielts_submit_attempt').length,0);
-  button('Cancel').click();await wait(()=>!w.document.querySelector('[role=dialog]'));
+  button('Keep answering').click();await wait(()=>!w.document.querySelector('[role=dialog]'));
   button('Passage 1 · 6/6 answered').click();await wait(()=>w.document.querySelector('#reading-q1'));
   assert.equal(w.document.querySelector('#reading-q1').value,'saved answer');
   button('Submit screener').click();await wait(()=>w.document.querySelector('[role=dialog]'));
@@ -60,7 +60,7 @@ test('fully answered Reading submits without an incomplete warning, including ra
 test('empty submission requires explicit acknowledgement and Escape returns to the saved work',async()=>{
  const ui=await mount(375);
  try{assert.equal(ui.button('Submit screener').disabled,true);ui.button('Submit screener').click();assert.equal(ui.w.document.querySelector('[role=dialog]'),null);ui.button('Open Passage 2').click();await ui.wait(()=>!ui.button('Submit screener').disabled);ui.button('Submit screener').click();await ui.wait(()=>ui.w.document.querySelector('[role=dialog]'));
- assert.match(ui.w.document.querySelector('[role=dialog]').textContent,/12 questions are unanswered/);
+ assert.match(ui.w.document.querySelector('[role=dialog]').textContent,/Unanswered questions: 12\./);
  ui.w.document.dispatchEvent(new ui.w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await ui.wait(()=>!ui.w.document.querySelector('[role=dialog]'));
  assert.equal(ui.calls.filter(c=>c.fn==='rpc_ielts_submit_attempt').length,0);assert.ok(ui.w.document.querySelector('#reading-q7'));
  }finally{ui.close();}

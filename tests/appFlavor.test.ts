@@ -1,13 +1,29 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { paperAppRedirect, readAppFlavor } from "../src/lib/appFlavor";
+import { ieltsAppRedirect, isIeltsAppPath, paperAppRedirect, readAppFlavor } from "../src/lib/appFlavor";
 import { printFrameState } from "../src/native/paperPrint";
 
-test("only an explicit paper build is the Paper app", () => {
+test("only an explicit paper or ielts build is one of the small apps", () => {
   assert.equal(readAppFlavor("paper"), "paper");
   assert.equal(readAppFlavor(" Paper "), "paper");
+  assert.equal(readAppFlavor("ielts"), "ielts");
+  assert.equal(readAppFlavor(" IELTS "), "ielts");
   assert.equal(readAppFlavor(undefined), "main");
-  assert.equal(readAppFlavor("ielts"), "main");
+  assert.equal(readAppFlavor("school"), "main");
+});
+
+test("the IELTS app sends every page outside IELTS to the IELTS home, keeping sign-in details", () => {
+  assert.equal(ieltsAppRedirect("/"), "/ielts");
+  assert.equal(ieltsAppRedirect("/teacher"), "/ielts");
+  assert.equal(ieltsAppRedirect("/paper"), "/ielts");
+  assert.equal(ieltsAppRedirect("/ielts-prep"), "/ielts");
+  assert.equal(ieltsAppRedirect("/", "?tab=shop", "#access_token=abc"), "/ielts?tab=shop#access_token=abc");
+  for (const kept of ["/ielts", "/ielts/course", "/ielts/exam/abc", "/ielts/website", "/auth/callback", "/auth/reset", "/privacy.html", "/terms.html", "/refund.html", "/delete-account.html"]) {
+    assert.equal(ieltsAppRedirect(kept), null, kept);
+    assert.equal(isIeltsAppPath(kept), true, kept);
+  }
+  assert.equal(isIeltsAppPath("/ieltsx"), false);
+  assert.equal(isIeltsAppPath("/pricing.html"), false);
 });
 
 test("the Paper app sends every page outside the tool to it, keeping sign-in details", () => {

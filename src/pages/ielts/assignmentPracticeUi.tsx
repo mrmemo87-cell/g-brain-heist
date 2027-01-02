@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { useIeltsLocale } from '../../i18n/ielts/IeltsLocaleContext';
 import type { IeltsPracticeAssignmentProgress } from '../../../services/ieltsPracticeAssignmentService';
 import {
   buildNextAssignmentItemRoute,
@@ -54,7 +55,7 @@ export const AssignmentProgressBar = ({ summary, label, style, testId }: Assignm
   <div style={style} data-testid={testId}>
     <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', marginBottom: '0.4rem', fontSize: '0.875rem', fontWeight: 700 }}>
       <span>{label ?? `${summary.completedCount} of ${summary.totalCount} completed`}</span>
-      <span>{summary.percentage}%</span>
+      <span dir="ltr">{summary.percentage}%</span>
     </div>
     <div
       data-testid={testId ? `${testId}-bar` : undefined}
@@ -75,14 +76,15 @@ export type AssignmentItemStatus = 'assigned' | 'in_progress' | 'completed';
 const itemBadgeStyles: Record<AssignmentItemStatus, { label: string; background: string; border: string; color: string }> = {
   assigned: { label: 'Assigned', background: '#f8fafc', border: '#cbd5e1', color: '#475569' },
   in_progress: { label: 'In progress', background: '#eff6ff', border: '#93c5fd', color: '#1d4ed8' },
-  completed: { label: '✓ Completed', background: '#dcfce7', border: '#86efac', color: '#166534' },
+  completed: { label: 'Completed', background: '#dcfce7', border: '#86efac', color: '#166534' },
 };
 
 export const AssignmentItemStatusBadge = ({ status }: { status: AssignmentItemStatus }) => {
+  const { known } = useIeltsLocale();
   const badge = itemBadgeStyles[status];
   return (
     <span style={{ backgroundColor: badge.background, border: `1px solid ${badge.border}`, color: badge.color, borderRadius: '9999px', padding: '0.3rem 0.65rem', fontSize: '0.75rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
-      {badge.label}
+      {status === 'completed' && <span aria-hidden="true">✓ </span>}{known(badge.label)}
     </span>
   );
 };
@@ -110,6 +112,8 @@ export const AssignmentCompletionStatus = ({
   onNavigate,
   style,
 }: AssignmentCompletionStatusProps) => {
+  // Translated on a translated practice page; English wherever else this block is shown.
+  const { t } = useIeltsLocale();
   if (!context.isAssignedPractice) {
     return null;
   }
@@ -130,11 +134,11 @@ export const AssignmentCompletionStatus = ({
       padding: 'clamp(1rem, 3vw, 1.25rem)',
       marginBottom: '1.5rem',
       color: summary.allItemsComplete ? '#166534' : '#1e40af',
-      textAlign: 'left',
+      textAlign: 'start',
       ...style,
     }}>
       <p style={{ margin: '0 0 0.35rem', textTransform: 'uppercase', letterSpacing: '0.08em', fontSize: '0.75rem', fontWeight: 700 }}>
-        School Assignment Progress
+        {t('School Assignment Progress')}
       </p>
       {context.assignmentTitle && (
         <h2 style={{ margin: '0 0 0.35rem', fontSize: '1.125rem', fontWeight: 700, color: summary.allItemsComplete ? '#14532d' : '#1e3a8a' }}>
@@ -143,21 +147,21 @@ export const AssignmentCompletionStatus = ({
       )}
       {dueDate && (
         <p style={{ margin: '0 0 0.75rem', fontSize: '0.875rem', fontWeight: 700 }}>
-          Due: {dueDate}
+          {t('Due: {date}', { date: dueDate })}
         </p>
       )}
       <h3 style={{ margin: '0 0 0.5rem', fontSize: '1rem', fontWeight: 700 }}>
-        {(completionError || submissionNotice) ? 'Assignment item needs attention' : summary.allItemsComplete ? 'Assignment item completed' : 'Assignment item submitted'}
+        {(completionError || submissionNotice) ? t('Assignment item needs attention') : summary.allItemsComplete ? t('Assignment item completed') : t('Assignment item submitted')}
       </h3>
-      <AssignmentProgressBar summary={summary} label={`${summary.completedCount} of ${summary.totalCount} assignment items completed`} style={{ marginBottom: '0.75rem' }} />
+      <AssignmentProgressBar summary={summary} label={t('{done} of {total} assignment items completed', { done: summary.completedCount, total: summary.totalCount })} style={{ marginBottom: '0.75rem' }} />
       {summary.allItemsComplete && (
         <p style={{ margin: '0.5rem 0 0', fontWeight: 700 }}>
-          School assignment completed
+          {t('School assignment completed')}
         </p>
       )}
       {completionError && (
         <p style={{ margin: '0.75rem 0 0', color: '#92400e', fontSize: '0.875rem' }}>
-          Your practice result was saved, but assignment item completion could not be confirmed: {completionError}
+          {t('Your practice result was saved, but assignment item completion could not be confirmed: {error}', { error: completionError })}
         </p>
       )}
       {submissionNotice && !completionError && (
@@ -173,7 +177,7 @@ export const AssignmentCompletionStatus = ({
             onClick={() => onNavigate?.(nextItemRoute)}
             style={{ background: '#2563eb', color: '#ffffff', border: 'none', borderRadius: '0.5rem', padding: '0.65rem 1rem', fontWeight: 700, cursor: 'pointer' }}
           >
-            Continue to next assignment item
+            {t('Continue to next assignment item')}
           </button>
         )}
         <button
@@ -182,7 +186,7 @@ export const AssignmentCompletionStatus = ({
           onClick={() => onNavigate?.('/ielts/practice/assigned')}
           style={{ background: '#ffffff', color: '#1e40af', border: '1px solid #93c5fd', borderRadius: '0.5rem', padding: '0.65rem 1rem', fontWeight: 700, cursor: 'pointer' }}
         >
-          Back to assigned practice
+          {t('Back to assigned practice')}
         </button>
       </div>
     </div>

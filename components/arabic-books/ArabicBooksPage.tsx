@@ -1,10 +1,7 @@
 import React from 'react';
 import {
-  ARABIC_BOOKS,
+  kidsBooksFor,
   ARABIC_BOOK_LEVELS,
-  ARABIC_L3_BOOKS,
-  ARABIC_L4_BOOKS,
-  ARABIC_L5_BOOKS,
   ARABIC_KG_BOOKS,
   ARABIC_ADULT_BOOKS,
   ARABIC_GRAMMAR_BOOKS,
@@ -215,7 +212,7 @@ const ArabicBooksPage: React.FC = () => {
         {ARABIC_BOOK_LEVELS.map((level) => <section key={level.id}>
           <h2 className="lvl">{level.title}</h2>
           <div className="grid">
-            {ARABIC_BOOKS.map((b) => {
+            {kidsBooksFor(level.id).map((b) => {
               const path = `${level.id}/${b.kind}.pdf`;
               const fname = `العربية-للأطفال-${b.title.replace(/\s+/g, '-')}-${level.title.replace(/\s+/g, '-')}.pdf`;
               return <article key={path} className="bk" style={{ ['--c' as string]: b.color } as React.CSSProperties}>
@@ -247,7 +244,7 @@ const ArabicBooksPage: React.FC = () => {
         <section>
           <h2 className="lvl">المستوى الثالث</h2>
           <div className="grid">
-            {ARABIC_L3_BOOKS.map((b) => {
+            {kidsBooksFor('l3').map((b) => {
               const path = `l3/${b.kind}.pdf`;
               const fname = `العربية-للأطفال-${b.title.replace(/\s+/g, '-')}-المستوى-الثالث.pdf`;
               return <article key={path} className="bk" style={{ ['--c' as string]: b.color } as React.CSSProperties}>
@@ -289,7 +286,7 @@ const ArabicBooksPage: React.FC = () => {
         <section>
           <h2 className="lvl">المستوى الرابع</h2>
           <div className="grid">
-            {ARABIC_L4_BOOKS.map((b) => {
+            {kidsBooksFor('l4').map((b) => {
               const path = `l4/${b.kind}.pdf`;
               const fname = `العربية-للأطفال-${b.title.replace(/\s+/g, '-')}-المستوى-الرابع.pdf`;
               return <article key={path} className="bk" style={{ ['--c' as string]: b.color } as React.CSSProperties}>
@@ -331,7 +328,7 @@ const ArabicBooksPage: React.FC = () => {
         <section>
           <h2 className="lvl">المستوى الخامس</h2>
           <div className="grid">
-            {ARABIC_L5_BOOKS.map((b) => {
+            {kidsBooksFor('l5').map((b) => {
               const path = `l5/${b.kind}.pdf`;
               const fname = `العربية-للأطفال-${b.title.replace(/\s+/g, '-')}-المستوى-الخامس.pdf`;
               return <article key={path} className="bk" style={{ ['--c' as string]: b.color } as React.CSSProperties}>

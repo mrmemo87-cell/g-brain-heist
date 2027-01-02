@@ -22,7 +22,7 @@ test('direct student extra practice route access blocked when disabled', () => {
     routes.indexOf("path: '/ielts/trial-test-2'"),
     routes.indexOf("path: '/ielts/apply-prime'")
   );
-  assert.match(guard, /Extra Practice is currently disabled by your school\./, 'guard should show lock message');
+  assert.match(guard, /Your school has switched Extra Practice off for now\./, 'guard should show lock message');
 
   assert.match(routes, /path: '\/ielts\/trial-test'[\s\S]*?<IeltsExtraPracticeGuard>/i, '/ielts/trial-test should be wrapped by IeltsExtraPracticeGuard');
   assert.match(freeDiagnosticRoute, /<TrialListeningTask2 \/>/i, '/ielts/trial-test-2 should render the free diagnostic directly');
@@ -89,8 +89,12 @@ test('Extra Practice restriction gates only the catalog and keeps the authentica
   assert.match(home, /Extra Practice is currently disabled by your school\. Assigned work and your IELTS journey remain available\./, 'the catalog should explain the school restriction without hiding other tools');
   assert.match(home, /setExtraPracticeRetry/, 'verification failures must offer a retry');
   assert.doesNotMatch(publicLandingPreamble, /extraPracticeAccessError/, 'the obsolete page-level access alert must stay removed');
-  assert.match(home, /showSchoolLinks=\{schoolLearner\}/, 'Prime dashboard users with a school IELTS seat keep school assignment and journey links');
-  assert.match(home, /schoolLearner && <IeltsSchoolLearnerLinks onNavigate=\{navigate\} \/>/, 'non-Prime and pre-diagnostic dashboard users with a school IELTS seat keep school assignment and journey links');
+  // Since Visual & UX Bible 1.40.0 this dashboard is one Home inside the student shell, whose navigation carries the
+  // Assignments, Targeted and Journey tabs for every learner with a school IELTS seat.
+  const today = read('src/components/ielts/student/IeltsToday.tsx');
+  assert.match(today, /<IeltsStudentShell active="home">/, 'the dashboard keeps the student navigation');
+  const shell = read('src/components/ielts/student/IeltsStudentShell.tsx');
+  assert.match(shell, /TABS\.filter\(\(t\) => schoolLearner \|\| t\.id === active \|\| !SCHOOL_ONLY_TABS\.includes\(t\.id\)\)/, 'learners with a school IELTS seat keep assignment and journey links');
 
   const schoolLinks = read('src/components/ielts/IeltsSchoolLearnerLinks.tsx');
   assert.match(schoolLinks, /route: '\/ielts\/practice\/assigned'/, 'school dashboard links should open assigned work');

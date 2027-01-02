@@ -19,11 +19,13 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    // Two apps are built from this project. They share the code in src/main; each has its own name,
+    // Three apps are built from this project. They share the code in src/main; each has its own name,
     // icon and Play Store identity.
     //   brainsheist : Brains Heist (com.brainsheist.app), the full app.
     //   paper       : Brains Heist Paper (com.brainsheist.paper), the free paper-quiz tool for teachers.
     //                 Its web content is built with VITE_APP_FLAVOR=paper (see docs/mobile/README.md).
+    //   ielts       : Brains Heist IELTS (com.brainsheist.ielts), IELTS practice for learners.
+    //                 Its web content is built with VITE_APP_FLAVOR=ielts.
     flavorDimensions = ["product"]
     productFlavors {
         brainsheist {
@@ -33,6 +35,11 @@ android {
             dimension "product"
             applicationId "com.brainsheist.paper"
             manifestPlaceholders = [urlScheme: "brainsheistpaper"]
+        }
+        ielts {
+            dimension "product"
+            applicationId "com.brainsheist.ielts"
+            manifestPlaceholders = [urlScheme: "brainsheistielts"]
         }
     }
     signingConfigs {

@@ -39,11 +39,34 @@ export function shipsInPaperApp(relativePath) {
   return PAPER_APP_FOLDERS.some((folder) => rel.startsWith(folder) || rel === folder.slice(0, -1) || `${rel}/` === folder);
 }
 
-/** `--flavor paper` on the command line, or BH_APP_FLAVOR=paper, builds the Paper app's folder. */
+// The Brains Heist IELTS app ships the app code, the IELTS lesson and mock-test files, Blaze's sounds (Blaze
+// himself is drawn by the app code),
+// and the four pages it links to: none of the game art, game sounds, school question banks, other courses or
+// marketing pages. Paths are relative to dist/.
+export const IELTS_APP_FILES = new Set([
+  'index.html', 'logo.png', 'favicon.png', 'manifest.webmanifest', 'static-localization.js', 'BRAINS-loader.webp',
+  'privacy.html', 'delete-account.html', 'terms.html', 'refund.html',
+  // The language button's picture: it is part of the shared page frame, so it is asked for on every page.
+  'retention/heist-companion-v1.webp',
+]);
+export const IELTS_APP_FOLDERS = ['assets/', 'icons/', 'ielts/', 'sounds/mascot/'];
+
+export function shipsInIeltsApp(relativePath) {
+  const rel = relativePath.split(path.sep).join('/');
+  if (/\.map$/i.test(rel)) return false;
+  if (IELTS_APP_FILES.has(rel)) return true;
+  const asFolder = rel.endsWith('/') ? rel : `${rel}/`;
+  // A folder is entered when it is one of the shipped folders, lies inside one, or leads to a shipped file or folder.
+  if (IELTS_APP_FOLDERS.some((folder) => rel.startsWith(folder) || asFolder === folder)) return true;
+  if (!rel.endsWith('/')) return false;
+  return IELTS_APP_FOLDERS.some((folder) => folder.startsWith(rel)) || [...IELTS_APP_FILES].some((file) => file.startsWith(rel));
+}
+
+/** `--flavor paper` or `--flavor ielts` on the command line, or BH_APP_FLAVOR, builds that app's folder. */
 export function flavorFrom(argv = process.argv, env = process.env) {
   const flag = argv.indexOf('--flavor');
-  const value = (flag >= 0 ? argv[flag + 1] : env.BH_APP_FLAVOR) || '';
-  return String(value).trim().toLowerCase() === 'paper' ? 'paper' : 'main';
+  const value = String((flag >= 0 ? argv[flag + 1] : env.BH_APP_FLAVOR) || '').trim().toLowerCase();
+  return value === 'paper' || value === 'ielts' ? value : 'main';
 }
 
 export function shipsInApp(relativePath) {
@@ -84,7 +107,7 @@ function main() {
     process.exit(1);
   }
   const flavor = flavorFrom();
-  const ships = flavor === 'paper' ? shipsInPaperApp : shipsInApp;
+  const ships = flavor === 'paper' ? shipsInPaperApp : flavor === 'ielts' ? shipsInIeltsApp : shipsInApp;
   fs.rmSync(target, { recursive: true, force: true });
   fs.cpSync(source, target, {
     recursive: true,
@@ -98,7 +121,7 @@ function main() {
   });
   rewriteTopLevelHtml(target);
   const mb = (bytes) => `${(bytes / 1e6).toFixed(1)} MB`;
-  console.log(`dist-native ready${flavor === 'paper' ? ' for the Paper app' : ''}: ${mb(sizeOf(target))} (web build dist/: ${mb(sizeOf(source))})`);
+  console.log(`dist-native ready${flavor === 'paper' ? ' for the Paper app' : flavor === 'ielts' ? ' for the IELTS app' : ''}: ${mb(sizeOf(target))} (web build dist/: ${mb(sizeOf(source))})`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

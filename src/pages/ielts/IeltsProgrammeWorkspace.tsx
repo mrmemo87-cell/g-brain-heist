@@ -1,3 +1,4 @@
+import { IS_IELTS_APP } from '../../lib/appFlavor';
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -409,7 +410,7 @@ export default function IeltsProgrammeWorkspace({
     <div className={`isn-page itn-page ${data ? "has-nav" : ""} ${embedded ? "itn-embedded" : ""}`} data-ielts-teacher-shell="">
       <div className="isn-glow" aria-hidden="true" />
       <header className="isn-top">
-        {!embedded ? <a className="isn-back" href="/"><span aria-hidden="true">←</span> Brains Heist</a> : <span />}
+        {!embedded ? <a className="isn-back" href={IS_IELTS_APP ? '/ielts/website' : '/'}><span aria-hidden="true">←</span> Brains Heist</a> : <span />}
         <span className="isn-brand" aria-label="Brains Heist IELTS teaching"><span className="isn-mark" aria-hidden="true">IELTS</span><span className="isn-brand-text">Teaching{school?.name ? <span className="itn-brand-school"> · {school.name}</span> : null}</span></span>
       </header>
       {data && <IeltsTeacherNav active={teacherNavActive} onNavigate={navigateTeacher} canManage={data.can_manage} schoolAdmin={!!adminTools} disabled={saving} reviewCount={waitingCount} />}

@@ -26,6 +26,9 @@ export default function IeltsWorkCard({ tone, chip, kicker, title, meta, note, n
   index?: number;
 }) {
   const known = SKILLS.includes(skill as Skill) ? (skill as Skill) : null;
+  // A label ending in an arrow gets a drawn arrow that is mirrored on an Arabic page.
+  const go = action ? /\s→$/.test(action.label) : false;
+  const label = action ? <>{action.label.replace(/\s→$/, '')}{go && <> <span aria-hidden="true" className="ielts-go">→</span></>}</> : null;
   return (
     <article className={'it-task isn-card isn-card--' + tone} style={{ ['--n' as string]: index } as React.CSSProperties}>
       <span className={'isn-skill isn-skill--' + (known ?? 'set')} aria-hidden="true">{known ? <IeltsSkillIcon skill={known} /> : <IeltsShellIcon name="practice" size={22} />}</span>
@@ -37,13 +40,13 @@ export default function IeltsWorkCard({ tone, chip, kicker, title, meta, note, n
         {note && (
           <details className="isn-note">
             <summary>{noteLabel}</summary>
-            <p>{note}</p>
+            <p lang="en" dir="ltr" translate="no">{note}</p>
           </details>
         )}
       </div>
       {action && (action.to
-        ? <Link className={'iw-action isn-action' + (action.quiet ? ' iw-action--quiet' : '')} to={action.to}>{action.label}</Link>
-        : <button type="button" className={'iw-action isn-action' + (action.quiet ? ' iw-action--quiet' : '')} onClick={action.onClick}>{action.label}</button>)}
+        ? <Link className={'iw-action isn-action' + (action.quiet ? ' iw-action--quiet' : '')} to={action.to}>{label}</Link>
+        : <button type="button" className={'iw-action isn-action' + (action.quiet ? ' iw-action--quiet' : '')} onClick={action.onClick}>{label}</button>)}
     </article>
   );
 }

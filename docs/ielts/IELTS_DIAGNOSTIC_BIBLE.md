@@ -1,8 +1,8 @@
 # Brains Heist IELTS Diagnostic Bible
 
 **Status:** LOCKED CANONICAL CONTRACT  
-**Version:** 2.10.0\
-**Effective date:** 2026-12-21\
+**Version:** 2.11.1\
+**Effective date:** 2026-12-30\
 **Scope:** Every Brains Heist IELTS diagnostic, screener, baseline assessment, band estimate, readiness estimate, result interpretation, weakness/strength conclusion, recommendation, school report, scoring service, AI evaluation prompt, question bank, audio asset, attempt table, RPC, migration, analytics event, and related UI.  
 **Audience:** Human developers, Codex/ChatGPT/Claude/other AI agents, content authors, reviewers, school pilot operators, and future maintainers.
 
@@ -871,6 +871,7 @@ but not silently as a complete IELTS Writing band.
 **How it must be labelled**
 - Every item carries the visible label **AI practice feedback: your teacher may adjust it**, with the model, prompt version and time recorded (section 10.2).
 - **Learners without a school (section 10.6)** see the label **Brains Heist feedback — an estimate, not an official IELTS result** instead, because no teacher will adjust it. Criterion ranges are labelled **Brains Heist practice estimate**. Model, prompt version and time are still recorded.
+- **Interface language (2.11.1).** The labels of this section and of sections 10.6 and 10.9 are shown in the learner's interface language (English, Russian or Arabic). The English wording above is the authority; each translation must say the same thing and no more: that it is practice feedback or an estimate, who may adjust or confirm it, and that it is not an official IELTS result. A translation may never drop or soften "not an official IELTS result". The feedback itself (comments, quotes from the learner's work, actions, the transcript, the essay with its highlights and corrections, and the names of the IELTS criteria) stays in English, because it is about the learner's English. The teacher's view stays in English.
 
 **Pronunciation**
 - Pronunciation feedback needs audio analysis. A transcript-only system must say that pronunciation was not assessed.
@@ -1576,6 +1577,8 @@ The default student dashboard centres on:
 
 Choose the primary action from the student's actual state: recover pending work, continue an active task, view newly shared feedback, complete an agreed practice step, gather missing evidence or await review. Do not start duplicate attempts, silently overwrite work or automatically play assessment audio.
 
+**A check with blank answers is done (2.11.0).** A submitted Listening or Reading starting check with at least one answer counts as completed in the student's own progress (Home, Journey, the check cards), so nobody is left at “3 of 4” with no way to finish. This is participation, not attainment and not confidence: the raw score, the number of items answered, the scoring run, the confidence and every teacher or school view are unchanged, and the student's card says **Some questions unanswered**. A check submitted with no answers at all, or whose conditions need a teacher's review, does not count. Repeating the same form stays practice.
+
 Keep broad skill coverage visible without equating “completed four checks” with a full baseline or an IELTS band. A separately attributed low-confidence teacher range may be shared only after section 9.4 passes; completion alone must never generate it. For independent students, show only supported review/practice routes; never invent an allocated school teacher. Respect entitlement and reviewed-content availability.
 
 ### 15B.2 Feedback that students can act on
@@ -2267,6 +2270,30 @@ The owner requested consistent course Bibles and preparation of Lesson 2 after t
 Affected components to review: teacher lesson packs, course inventory, intake/catch-up and planning sheets, future school-scoped lesson library and report handoff. No migration, live release, change to existing attempts/reviews, or capacity claim follows. Lesson 2 content remains a private review draft until its exact-version gates pass.
 
 ---
+
+### 22.39 Revision record — v2.11.1 (2026-12-30)
+
+**Authority.** Owner instructions 2026-12-29 and 2026-12-30 ("Russian / English switch", "Can we add Arabic too?", and approval of the order "feedback card rebuilt and translated first").
+
+**Why the old rule was insufficient.** Sections 10.5, 10.6 and 10.9 fix the visible labels in English only. A learner who reads the interface in Russian or Arabic is less likely to understand an English label that tells them the feedback is an estimate and not an official result, which is the purpose of the label.
+
+**What changed.** Section 10.5 gains "Interface language": the labels are shown in the learner's interface language in a faithful translation, with the English wording as the authority and "not an official IELTS result" never dropped or softened. The feedback itself and the teacher's view stay in English.
+
+**What did not change.** Which labels are shown and when; ranges instead of single numbers; no overall band; the AI estimated band for one Writing task; teacher confirmation; evidence rules; rate limits; prompts, models and scoring. Scoring impact: none.
+
+**Implementation to review.** `IeltsPracticeAiFeedback.tsx` and the entries of `src/i18n/ielts/messages.ts` that carry these labels (tested in `tests/ieltsLanguages.test.ts`). Remaining limitation: the Russian and Arabic wording has been read by one author only.
+
+### 22.38 Revision record — v2.11.0 (2026-12-29)
+
+**Authority.** Owner approval 2026-12-29 (10:05 Asia/Bishkek) of the recommendation that a starting check with blank answers counts as done, marked “some questions unanswered”, after a click-through as a student.
+
+**What changed.** Section 15B.1 gains “A check with blank answers is done”. In the same change, a finished assignment in Journey links only to the review of that assignment's own work (it matched any reviewed work of the same skill before), and a computer mock section whose timer has ended says so before the student opens it.
+
+**What did not change.** Scores, items answered, scoring runs, confidence, bands, learning states, automatic targeted practice, teacher and school views, reports, and the rule that a repeat is practice. Scoring impact: none.
+
+**Live picture on 2026-12-29 (read-only).** 52 marked checks from 26 students: 16 with some blanks, 6 with no answers, 5 fully answered but flagged for their conditions.
+
+**Implementation.** `startingPointCompleted`, `studentCoverageLabel`; `rpc_ielts_student_journey_entitlement_internal` and `rpc_ielts_mock_cbt_home` (migration `20261229100000_ielts_student_feedback_link_and_mock_time_over.sql`). Remaining limitation: a check that was empty or flagged still needs a teacher to arrange a fresh one.
 
 ### 22.37 Revision record — v2.10.0 (2026-12-21)
 

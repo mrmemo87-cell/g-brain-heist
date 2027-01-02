@@ -11,7 +11,8 @@ body.ielts-exam-mode {
   background: var(--bh-ielts-surface-muted);
   color: var(--bh-ielts-foreground);
   font-family: var(--bh-ielts-font-body);
-  padding-top: calc(72px + env(safe-area-inset-top));
+  /* The floating language button is not shown on IELTS pages, so no space is kept for it. */
+  padding-top: env(safe-area-inset-top);
 }
 
 .ielts-exam-frame .text-slate-500 {
@@ -45,3 +46,42 @@ body.ielts-exam-mode [data-global-language-control="true"] {
   bottom: auto !important;
   transform: none !important;
 }
+
+/* ── The door of the exam room: before a test opens and after it closes (Bible 14.67) ── */
+.xr-door { min-height: calc(100dvh - env(safe-area-inset-top)); display: grid; place-items: center; padding: 24px 16px calc(24px + env(safe-area-inset-bottom)); box-sizing: border-box; --xr-tone: var(--bh-ielts-primary); --xr-soft: #E8EEFB; }
+.xr-door[data-tone="wait"], .xr-door[data-tone="loading"] { --xr-tone: var(--bh-ielts-accent); --xr-soft: #E3F3F7; }
+.xr-door[data-tone="paused"] { --xr-tone: var(--bh-ielts-warning); --xr-soft: #FBF1D9; }
+.xr-door[data-tone="closed"] { --xr-tone: var(--bh-ielts-foreground-muted); --xr-soft: #EAEFF5; }
+.xr-door[data-tone="done"] { --xr-tone: var(--bh-ielts-success); --xr-soft: #DDF3EA; }
+.xr-door[data-tone="problem"] { --xr-tone: var(--bh-ielts-danger); --xr-soft: #FDECEA; }
+.xr-card { position: relative; overflow: hidden; width: min(100%, 560px); box-sizing: border-box; display: grid; gap: 14px; justify-items: start; text-align: start; padding: clamp(28px, 6vw, 44px) clamp(20px, 5vw, 40px) clamp(22px, 5vw, 36px); border: 1px solid var(--bh-ielts-border); border-radius: var(--bh-ielts-radius-lg); background: var(--bh-ielts-surface); box-shadow: var(--bh-ielts-shadow-md); color: var(--bh-ielts-foreground); line-height: 1.55; }
+.xr-card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 6px; background: var(--xr-tone); }
+.xr-card > * { margin: 0; min-width: 0; max-width: 100%; }
+.xr-badge { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; background: var(--xr-soft); color: var(--xr-tone); }
+.xr-door[data-tone="loading"] .xr-badge svg { animation: xr-turn 1.1s linear infinite; }
+@keyframes xr-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .xr-door[data-tone="loading"] .xr-badge svg { animation: none; } }
+.xr-eyebrow { font-size: .8125rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--xr-tone); }
+.xr-card h1 { font-size: clamp(1.5rem, 5.4vw, 2rem); font-weight: 700; line-height: 1.2; letter-spacing: -.02em; color: var(--bh-ielts-foreground); overflow-wrap: anywhere; }
+.xr-clock { font-family: var(--bh-ielts-font-mono); font-size: clamp(2.6rem, 13vw, 4rem); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: var(--xr-tone); }
+.xr-when { font-size: clamp(1.6rem, 7.4vw, 2.4rem); font-weight: 700; line-height: 1.15; color: var(--xr-tone); }
+.xr-body { font-size: 1.0625rem; color: var(--bh-ielts-foreground); }
+.xr-facts { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.xr-facts li { padding: 6px 12px; border-radius: var(--bh-ielts-radius-full); background: var(--bh-ielts-secondary); color: var(--bh-ielts-secondary-foreground); font-size: .9375rem; font-weight: 600; }
+.xr-rules { width: 100%; padding-top: 14px; border-top: 1px solid var(--bh-ielts-border); display: grid; gap: 10px; }
+.xr-rules h2 { margin: 0; font-size: 1rem; font-weight: 700; }
+.xr-rules ol { margin: 0; padding: 0; list-style: none; counter-reset: xr; display: grid; gap: 10px; }
+.xr-rules li { counter-increment: xr; display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: start; font-size: .9375rem; color: var(--bh-ielts-foreground-muted); }
+.xr-rules li::before { content: counter(xr); display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--xr-soft); color: var(--xr-tone); font-size: .8125rem; font-weight: 700; }
+.xr-alert { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid #F7C6C1; border-radius: var(--bh-ielts-radius-md); background: #FEF3F2; color: var(--bh-ielts-danger); font-size: .9375rem; font-weight: 600; }
+.xr-action.ix-button { width: 100%; min-height: 54px; margin-top: 4px; font-size: 1.0625rem; justify-content: center; }
+.xr-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--bh-ielts-primary); font-weight: 600; text-decoration: none; }
+.xr-fine { font-size: .875rem; color: var(--bh-ielts-foreground-muted); }
+.xr-code { font-family: var(--bh-ielts-font-mono); font-size: .75rem; color: var(--bh-ielts-foreground-muted); }
+.xr-result.isr-page { padding-top: clamp(20px, 4vw, 40px); }
+.xr-banner { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; text-align: start; }
+.xr-banner button { flex: none; min-height: 44px; min-width: 44px; margin: -10px 0; font-weight: 700; background: none; border: 0; color: inherit; cursor: pointer; text-decoration: underline; }
+[data-ielts-language="ar"] .xr-eyebrow { letter-spacing: 0; text-transform: none; }
+[data-ielts-language="ar"] .xr-door .ielts-go, [data-ielts-language="ar"].xr-result .ielts-go { display: inline-block; transform: scaleX(-1); }
+.ielts-exam-frame .ix-dialog :is(p, ul) + :is(p, ul) { margin-top: 10px; }
+.ielts-exam-frame .ix-dialog ul { margin-bottom: 0; padding: 0; list-style: none; font-weight: 600; }
