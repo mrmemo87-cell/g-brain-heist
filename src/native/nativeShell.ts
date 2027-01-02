@@ -12,7 +12,11 @@ export function startNativeShell(): void {
   void setUpStatusBar();
   void setUpAppEvents();
   // The Paper app is one small tool: no game screens to preload, no streak reminders, nothing to buy.
-  if (IS_PAPER_APP) return;
+  // It does check for newer web code and restarts into it (live updates, src/lib/paperLiveUpdate.ts).
+  if (IS_PAPER_APP) {
+    void import('./paperLiveUpdate').then(({ startPaperLiveUpdate }) => startPaperLiveUpdate()).catch(() => undefined);
+    return;
+  }
   // The IELTS app fetches its own pages ahead once a learner is inside (warmIeltsScreens); it has no game to preload.
   if (!IS_IELTS_APP) preloadScreensWhenSettled();
   void import('./effects/haptics').then(({ installTapHaptics }) => installTapHaptics()).catch(() => undefined);

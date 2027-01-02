@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
 
@@ -69,6 +69,24 @@ function writingGuidedReviewSpotlightSyncPlugin() {
   };
 }
 
+// Brains Heist Paper app builds (VITE_APP_FLAVOR=paper) start from src/paperAppMain.tsx instead of index.tsx,
+// and build only that page: the app and its live updates then carry just the Paper tool.
+const PAPER_APP_BUILD = String(process.env['VITE_APP_FLAVOR'] || '').trim().toLowerCase() === 'paper';
+function paperAppEntryPlugin(): Plugin {
+  return {
+    name: 'bh-paper-app-entry',
+    // "pre": swap the script before Vite reads it, so only the Paper entry is built.
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html) {
+        if (!PAPER_APP_BUILD) return html;
+        if (!html.includes('src="/index.tsx"')) throw new Error('index.html no longer loads /index.tsx: update paperAppEntryPlugin');
+        return html.replace('src="/index.tsx"', 'src="/src/paperAppMain.tsx"');
+      },
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
     // Env vars are read through import.meta.env (services/env.ts). No server-side
     // keys are defined into the client bundle; AI calls live in Supabase Edge Functions.
@@ -78,11 +96,11 @@ export default defineConfig(({ mode }) => {
         port: 3000,
         host: '0.0.0.0',
       },
-      plugins: [writingGuidedReviewSpotlightSyncPlugin(), react(), teacherAcademicWorkspacePlugin(), copyBiologyQuestionAssetsPlugin()],
+      plugins: [paperAppEntryPlugin(), writingGuidedReviewSpotlightSyncPlugin(), react(), teacherAcademicWorkspacePlugin(), copyBiologyQuestionAssetsPlugin()],
       build: {
         chunkSizeWarningLimit: 800,
         rollupOptions: {
-          input: {
+          input: PAPER_APP_BUILD ? ({ main: path.resolve(__dirname, 'index.html') } as Record<string, string>) : {
             main: path.resolve(__dirname, 'index.html'),
             booked: path.resolve(__dirname, 'booked.html'),
             academicProfile: path.resolve(__dirname, 'academic-profile.html'),

@@ -1,0 +1,4 @@
+{
+  "//": "Brains Heist Paper live updates. Raise minNativeVersion to the new Play version whenever a change needs the native app (a plugin, permission, icon, Android code): older apps then ask for a Google Play update instead of downloading code they cannot run. See src/lib/paperLiveUpdate.ts.",
+  "minNativeVersion": "1.0.3"
+}

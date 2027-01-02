@@ -100,6 +100,29 @@ The IELTS launcher icon in `android/app/src/ielts/res/mipmap-*` is a close-up of
 Use `publicSiteUrl('/api/...')` for anything that must reach the live website (Vercel `/api` routes,
 files that are not bundled in the app).
 
+## Paper app live updates (from 1.0.3)
+
+The Paper app updates its own web code without a Google Play release (Google allows this for code that runs
+in the WebView). Rules: `src/lib/paperLiveUpdate.ts`; start-up code: `src/native/paperLiveUpdate.ts`.
+
+- Every push to `main` runs **Paper app live update** (`.github/workflows/paper-live-update.yml`): it builds the
+  Paper code, zips `dist-native/` and uploads `paper-web-<build>.zip` and `paper-update.json` to the
+  [`paper-live`](https://github.com/mrmemo87-cell/g-brain-heist/releases/tag/paper-live) pre-release.
+- `<build>` is the commit time in seconds. APK/AAB builds bake the same number (`VITE_PAPER_WEB_BUILD`), so an
+  app never downloads the code it was built with, and an older build never replaces a newer one.
+- On launch the app reads the manifest; if it is newer it shows "Updating BH Paper…", downloads the zip
+  (checksum checked), and restarts into it. Code that fails to start is rolled back by the plugin and skipped
+  from then on. Plugin: `@capgo/capacitor-updater`, self-hosted, `autoUpdate: false`, `statsUrl: ''`.
+- **Native changes** (a plugin, a permission, the icon, Android code) cannot go out this way. Release a new
+  Play version and set `minNativeVersion` in `scripts/paper-live-update.json` to it in the same change: older
+  apps then show "Please update BH Paper" (once a day, dismissible) and keep their current code.
+- Paper builds start from `src/paperAppMain.tsx` (only the Paper screens), so the zip is about 1.5 MB.
+- Testing an update: **Android test APK → Run workflow** with channel `paper-live-test`. It puts the test app at
+  `releases/download/paper-live-test/brains-heist-paper-test.apk` and publishes the same code as a newer build
+  to that channel. Install it and open it: it should show "Updating BH Paper…", restart, and the footer then
+  shows `paper-live-test build <number>` one minute newer than before. Publishing is in
+  `scripts/paper-live-publish.sh`, shared by both workflows.
+
 ## Known gaps (next steps)
 
 1. **App size — done.** PNGs were shrunk in place with `scripts/optimize-png-assets.py` (434 MB → 122 MB,
